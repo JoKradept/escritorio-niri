@@ -71,7 +71,7 @@ Lanzador {
                         (!lanzador.conSalir ? bloques.itemAt(ventana.elegida) : ventana.elegida === 0 ? izquierda : bloques.itemAt(ventana.elegida - 1)).pulsar();
                     else e.accepted = false;
                 }
-                Rectangle { anchors.fill: parent; color: Tema.gris("#120d10"); opacity: 0.72 * Math.max(0, velo.valor) }
+                Rectangle { anchors.fill: parent; color: Tema.gris("#120d10"); opacity: Math.min(1, 0.72 * Tema.sombra) * Math.max(0, velo.valor) }
                 MouseArea { anchors.fill: parent; onClicked: lanzador.cerrar() }
 
                 Rectangle {

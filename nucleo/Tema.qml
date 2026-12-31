@@ -41,7 +41,10 @@ Singleton {
     readonly property color exito: "#88da20"
     readonly property color aviso: "#ffd966"
     readonly property color peligro: "#ff6666"
-    readonly property color velo: "#d0000000"
+    // Cuanto se oscurece lo que queda detras de un panel (ajustes > Aspecto): 0 nada, 1 como osu!.
+    readonly property real sombra: Preferencias.leer("aspecto.sombra", 1)
+    function velar(a) { return Qt.rgba(0, 0, 0, Math.min(1, a * sombra)); }
+    readonly property color velo: velar(0.82)
 
     // Colores de categoria (encabezados de columna, botones destacados), estilo osu!.
     readonly property color amarillo: "#ffd966"

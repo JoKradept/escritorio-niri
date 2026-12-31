@@ -253,9 +253,9 @@ Lanzador {
                     opacity: Math.max(0, Math.min(1, presencia.valor))
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.6) }
-                        GradientStop { position: 0.5; color: Qt.rgba(0, 0, 0, 0.45) }
-                        GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.6) }
+                        GradientStop { position: 0; color: Tema.velar(0.6) }
+                        GradientStop { position: 0.5; color: Tema.velar(0.45) }
+                        GradientStop { position: 1; color: Tema.velar(0.6) }
                     }
                     MouseArea { anchors.fill: parent; onClicked: if (!ventana.segundoClic()) { if (pie.opciones) pie.opciones = false; else lanzador.cerrar(); } }
                 }

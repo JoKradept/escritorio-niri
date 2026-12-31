@@ -50,7 +50,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.6)
+        color: Tema.velar(0.6)
         opacity: Math.max(0, Math.min(1, entra.valor))
         MouseArea { anchors.fill: parent; hoverEnabled: true }
     }

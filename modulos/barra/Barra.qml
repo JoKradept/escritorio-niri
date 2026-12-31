@@ -284,7 +284,7 @@ Scope {
                     anchors.fill: parent
                     opacity: Math.max(0, Math.min(1, velo.valor))
                     gradient: Gradient {
-                        GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.85) }
+                        GradientStop { position: 0; color: Tema.velar(0.85) }
                         GradientStop { position: 1; color: "transparent" }
                     }
                 }
@@ -336,7 +336,7 @@ Scope {
                         opacity: sale ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Movimiento.ms(degradado.sale ? 2500 : 200); easing.type: Easing.OutQuint } }
                         gradient: Gradient {
-                            GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.7) }
+                            GradientStop { position: 0; color: Tema.velar(0.7) }
                             GradientStop { position: 1; color: "transparent" }
                         }
                     }

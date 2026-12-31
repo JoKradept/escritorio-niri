@@ -92,7 +92,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.5)
+        color: Tema.velar(0.5)
         opacity: Math.max(0, Math.min(1, entra.valor))
         MouseArea { anchors.fill: parent; onClicked: lateral.cerrar() }
     }
