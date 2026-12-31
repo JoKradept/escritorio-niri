@@ -139,7 +139,7 @@ Scope {
                     predeterminado: 40
                     valor: Preferencias.leer("aplicaciones.disenoVolumen", 40)
                     textoValor: valor + "%"
-                    onMovido: v => ajustes.poner("disenoVolumen", Math.round(v), 40)
+                    onMovido: v => Sonidos.poner("aplicaciones.disenoVolumen", v / 100)
                 }
                 AjusteNota { text: "Se le pone a cada una en el menú: elígela y abre Opciones. Con varios fondos, se turnan. La canción no suena si ya hay música o si estás grabando." }
             }

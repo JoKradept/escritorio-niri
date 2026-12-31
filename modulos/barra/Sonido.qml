@@ -89,6 +89,30 @@ Cajon {
                 }
                 Rubro {
                     anidado: true
+                    titulo: "Sonidos del escritorio"
+                    verbos: ["Silenciar", "Activar", "Silenciado"]
+                    interruptor: true
+                    prendido: Sonidos.perfil !== "mudo"
+                    onAlternado: Sonidos.prender(!prendido)
+                    Repeater {
+                        // Las canciones del menu, solo si se usan.
+                        model: Preferencias.leer("aplicaciones.disenos", false) === true
+                            ? Sonidos.tipos.concat([{ clave: "aplicaciones.disenoVolumen", texto: "Canciones", icono: "󰎈" }]) : Sonidos.tipos
+                        RenglonBarra {
+                            required property var modelData
+                            icono: apagado ? "󰖁" : modelData.icono
+                            apagado: Sonidos.mudos.includes(modelData.clave)
+                            ayuda: apagado ? "Activar" : "Silenciar"
+                            texto: modelData.texto
+                            predeterminado: 0.4
+                            valor: Sonidos.cuanto(modelData.clave)
+                            onMovido: v => Sonidos.poner(modelData.clave, v)
+                            onAlternado: Sonidos.silenciar(modelData.clave, !apagado)
+                        }
+                    }
+                }
+                Rubro {
+                    anidado: true
                     titulo: "Aplicaciones"
                     recogido: true
                     cuenta: panel.apps.length

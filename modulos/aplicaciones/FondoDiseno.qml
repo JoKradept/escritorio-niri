@@ -74,7 +74,7 @@ Item {
     }
 
     // ---- la cancion, repetida. Callada si ya suena un reproductor o se esta grabando.
-    readonly property string cancion: saliendo || Paneles.grabando !== null || Mpris.players.values.some(p => p.isPlaying) ? "" : puesto?.cancion ?? ""
+    readonly property string cancion: saliendo || Paneles.grabando !== null || Sonidos.mudos.includes("aplicaciones.disenoVolumen") || Mpris.players.values.some(p => p.isPlaying) ? "" : puesto?.cancion ?? ""
     onCancionChanged: ponla()
     function ponla() {
         if (toca.running) { if (toca.ruta !== cancion) toca.running = false; }

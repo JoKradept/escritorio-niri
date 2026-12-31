@@ -44,19 +44,24 @@ Lanzador {
                     valor: Sonidos.perfil
                     onElegido: v => Preferencias.poner("sonidos.perfil", v === "suave" ? undefined : v)
                 }
-                Ajuste {
-                    Layout.fillWidth: true
-                    etiqueta: "Volumen"
-                    palabras: "sonidos de la interfaz efectos sound effects volume"
-                    minimo: 0
-                    maximo: 100
-                    paso: 5
-                    predeterminado: 40
-                    valor: Sonidos.volumen * 100
-                    textoValor: Math.round(valor) + "%"
-                    onMovido: v => { Preferencias.poner("sonidos.volumen", Math.round(v) === 40 ? undefined : Math.round(v)); Sonidos.toca("default-select", 1, 120); }
+                Repeater {
+                    model: Sonidos.tipos
+                    Ajuste {
+                        required property var modelData
+                        property bool disponible: Sonidos.perfil !== "mudo"
+                        Layout.fillWidth: true
+                        etiqueta: modelData.texto
+                        palabras: "sonidos volumen " + modelData.palabras
+                        minimo: 0
+                        maximo: 100
+                        paso: 5
+                        predeterminado: 40
+                        valor: Sonidos.cuanto(modelData.clave) * 100
+                        textoValor: Sonidos.mudos.includes(modelData.clave) ? "en silencio" : Math.round(valor) + "%"
+                        onMovido: v => Sonidos.poner(modelData.clave, v / 100)
+                    }
                 }
-                AjusteNota { text: "Son los de osu!. Suave suena más bajito y se calla al pasar el ratón, escribir y mover barras. Mientras grabas la pantalla no suena nada." }
+                AjusteNota { text: "Son los de osu!. Suave suena más bajito y se calla al pasar el ratón, escribir y mover barras. Mientras grabas la pantalla no suena nada. Los volúmenes también están en la barra, en Audio." }
             }
         }
     }

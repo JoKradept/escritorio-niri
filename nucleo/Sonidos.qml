@@ -13,20 +13,46 @@ Singleton {
     id: sonidos
 
     readonly property string perfil: Preferencias.leer("sonidos.perfil", "suave")
-    readonly property real volumen: Preferencias.leer("sonidos.volumen", 40) / 100
     // Grabando se callan: saldrian en el video.
-    readonly property bool callado: perfil === "mudo" || volumen <= 0 || Paneles.grabando !== null
+    readonly property bool callado: perfil === "mudo" || Paneles.grabando !== null
+    // Cada tipo con su volumen, como en un telefono. La clave es la del ajuste (0 a 100).
+    readonly property var tipos: [
+        { clave: "sonidos.volumen", texto: "Interfaz", palabras: "clics paneles teclas efectos sound effects volume", icono: "󰍽", muestra: "default-select" },
+        { clave: "sonidos.avisos", texto: "Notificaciones", palabras: "avisos notification volume", icono: "󰂚", muestra: "notification-default" },
+        { clave: "sonidos.capturas", texto: "Capturas", palabras: "obturador cámara foto shutter volume", icono: "󰄀", muestra: "shutter" }
+    ]
+    readonly property var mudos: Preferencias.leer("sonidos.mudos", [])      // claves silenciadas: conservan su volumen
+    function cuanto(clave) { return Preferencias.leer(clave, 40) / 100; }
+    function silenciar(clave, si) {
+        const l = mudos.filter(m => m !== clave).concat(si ? [clave] : []);
+        Preferencias.poner("sonidos.mudos", l.length ? l : undefined);
+    }
+    function poner(clave, v) {
+        const n = Math.round(v * 100);
+        Preferencias.poner(clave, n === 40 ? undefined : n);
+        if (mudos.includes(clave)) silenciar(clave, false);
+        const t = tipos.find(t => t.clave === clave);
+        if (t) toca(t.muestra, 1, 150);
+    }
+    // Apagar y prender todos: al prender regresa el perfil que habia.
+    function prender(si) {
+        const antes = Preferencias.leer("sonidos.perfilAntes", "suave");
+        Preferencias.ponerVarias(si ? { "sonidos.perfil": antes === "suave" ? undefined : antes, "sonidos.perfilAntes": undefined }
+                                    : { "sonidos.perfil": "mudo", "sonidos.perfilAntes": perfil === "suave" ? undefined : perfil });
+    }
     readonly property bool completo: perfil === "osu" && !callado
     readonly property string carpeta: Quickshell.shellPath("nucleo/sonidos/")
     property var ultima: ({})           // cuando sono cada uno: el mismo no se repite antes de `espera` ms
 
     function toca(nombre, tono, espera) {
-        if (callado) return;
+        const clave = nombre.startsWith("notification") ? "sonidos.avisos" : nombre === "shutter" ? "sonidos.capturas" : "sonidos.volumen";
+        const v = cuanto(clave);
+        if (callado || v <= 0 || mudos.includes(clave)) return;
         const ahora = Date.now();
         if (ahora - (ultima[nombre] ?? 0) < (espera ?? 20)) return;
         ultima[nombre] = ahora;
         Quickshell.execDetached(["pw-cat", "-p", "--raw", "--format", "s16", "--channels", "2", "--latency", "20ms",
-            "--rate", "" + Math.round(44100 * (tono ?? 1)), "--volume", (volumen * (perfil === "osu" ? 1 : 0.6)).toFixed(3),
+            "--rate", "" + Math.round(44100 * (tono ?? 1)), "--volume", (v * (perfil === "osu" ? 1 : 0.6)).toFixed(3),
             "-P", "{ node.name=escritorio-sonidos application.name=Escritorio state.restore-props=false }", carpeta + nombre + ".raw"]);
     }
     // Las variaciones de tono son las de osu! (HoverSounds, HoverClickSounds, OsuSliderBar).
