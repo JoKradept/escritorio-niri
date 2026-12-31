@@ -37,6 +37,7 @@ Scope {
                         onCambiado: v => Preferencias.poner("apagar." + modelData.clave, v === predeterminado ? undefined : v)
                     }
                 }
+                AjusteSombra { clave: "apagar.sombra" }
                 AjusteInterruptor {
                     etiqueta: "Pedir confirmación"
                     detalle: "Un segundo clic antes de cerrar sesión, reiniciar o apagar."

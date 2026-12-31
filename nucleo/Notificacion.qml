@@ -403,7 +403,7 @@ Item {
                 if (ventana.modo === "imagen" && desdeDetalle) ventana.modo = "detalle";
                 else ventana.active = false;
             }
-            Rectangle { anchors.fill: parent; color: Tema.velo; opacity: abre.valor }
+            Rectangle { anchors.fill: parent; color: Tema.velar(0.82, "notificaciones.sombra"); opacity: abre.valor }
             MouseArea { anchors.fill: parent; onClicked: capa.atras() }
             Item {
                 anchors.fill: parent

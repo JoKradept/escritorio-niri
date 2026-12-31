@@ -143,17 +143,8 @@ Scope {
                     textoValor: Math.round(Tema.intensidad * 100) + "%"
                     onMovido: v => ajustes.guardar("aspecto.intensidad", ajustes.redondo(v), 1)
                 }
-                Ajuste {
-                    etiqueta: "Fondo oscuro"
-                    palabras: "oscurecer sombra velo detrás paneles menú atenuar transparente dim backdrop"
-                    minimo: 0
-                    maximo: 150
-                    paso: 10
-                    predeterminado: 100
-                    valor: Tema.sombra * 100
-                    textoValor: valor === 0 ? "nada" : Math.round(valor) + "%"
-                    onMovido: v => ajustes.guardar("aspecto.sombra", ajustes.redondo(v / 100), 1)
-                }
+                AjusteSombra { clave: "ajustes.sombra"; etiqueta: "Fondo oscuro aquí"; parteBarra: 0.5 }
+                AjusteSombra { clave: "permisos.sombra"; etiqueta: "Fondo oscuro en permisos"; parteBarra: 0.5; palabras: "contraseña compartir pantalla emparejar oscurecer sombra velo dim backdrop" }
                 AjusteInterruptor {
                     etiqueta: "Animaciones"
                     palabras: "movimiento sin animaciones reducir motion animations"
@@ -173,7 +164,7 @@ Scope {
                     textoValor: Movimiento.velocidad.toFixed(1) + "×"
                     onMovido: v => ajustes.conNiri("aspecto.velocidad", ajustes.redondo(v), 1)
                 }
-                AjusteNota { text: "Fondo oscuro es cuánto se oscurece lo de atrás al abrir un panel. El tono y las animaciones también cambian los colores y el movimiento de las ventanas." }
+                AjusteNota { text: "Los otros menús tienen su «Fondo oscuro» en su propia sección. Permisos: contraseñas, emparejar y compartir pantalla. El tono y las animaciones también cambian los colores y el movimiento de las ventanas." }
             }
             Apartado {
                 parte: true

@@ -60,6 +60,7 @@ Scope {
                     activo: ajustes.barra.mostrarInternet
                     onCambiado: v => ajustes.barra.ponerMostrarInternet(v)
                 }
+                AjusteSombra { clave: "barra.sombra" }
                 // Cuanto espera el cursor en la orilla: barra de 0 a 1 s (paso de 10 ms; 150 por defecto)
                 // y, para algo exacto o mas largo, escrito a mano en ms.
                 Ajuste {
@@ -275,6 +276,7 @@ Scope {
                     valor: ajustes.avisos.historial
                     onElegido: v => ajustes.poner("notificaciones.historial", v, 0)
                 }
+                AjusteSombra { clave: "notificaciones.sombra"; etiqueta: "Fondo oscuro de imágenes"; parteBarra: 0.5 }
                 // Apps silenciadas: no salen en pantalla (se guardan en el panel). Apagar le quita el silencio.
                 Texto {
                     Layout.fillWidth: true

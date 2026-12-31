@@ -66,6 +66,7 @@ Lanzador {
             Apartado {
                 titulo: "Volumen y brillo"
                 icono: "󰕾"
+                AjusteSombra { clave: "volumenes.sombra" }
                 Ajuste {
                     Layout.fillWidth: true
                     etiqueta: "Paso"
@@ -121,7 +122,7 @@ Lanzador {
                 Resorte { id: velo; inicio: 0; meta: ventana.saliendo ? 0 : 1; respuesta: ventana.saliendo ? 0.14 : 0.2; freno: 1 }
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: Tema.velar(0.75) }
+                    GradientStop { position: 0; color: Tema.velar(0.75, "volumenes.sombra") }
                     GradientStop { position: 1; color: "transparent" }
                 }
             }

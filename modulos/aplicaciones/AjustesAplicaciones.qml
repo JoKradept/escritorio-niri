@@ -63,6 +63,7 @@ Scope {
                     valor: ajustes.datos.guardado.arriba ?? "app"
                     onElegido: v => ajustes.datos.guardar({ arriba: v })
                 }
+                AjusteSombra { clave: "aplicaciones.sombra" }
                 AjusteInterruptor {
                     etiqueta: "Mostrar apps ocultas"
                     palabras: "escondidas hidden nodisplay launcher"

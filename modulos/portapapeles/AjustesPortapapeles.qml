@@ -78,6 +78,7 @@ Scope {
                     activo: ajustes.leer("alEncender", false) === true
                     onCambiado: v => ajustes.poner("alEncender", v, false)
                 }
+                AjusteSombra { clave: "portapapeles.sombra" }
                 AjusteBoton {
                     readonly property int van: ajustes.datos.cosas.filter(c => !ajustes.datos.fijas.includes(c.clave)).length
                     etiqueta: "Vaciar el historial"
