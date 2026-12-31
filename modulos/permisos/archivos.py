@@ -9,6 +9,14 @@ AQUI = os.path.dirname(os.path.realpath(__file__))
 IFAZ = "org.freedesktop.impl.portal.FileChooser"
 BIEN, CANCELADO, MAL = 0, 1, 2
 _args = "<arg type='o' direction='in'/>" + "<arg type='s' direction='in'/>" * 3 + "<arg type='a{sv}' direction='in'/><arg type='u' direction='out'/><arg type='a{sv}' direction='out'/>"
+# Con el tema de yazi de cada quien, si tiene.
+for _c in ("yazi", "yazi-carpeta"):
+    _tema, _suyo = os.path.join(AQUI, _c, "theme.toml"), os.path.expanduser("~/.config/yazi/theme.toml")
+    if os.path.exists(_suyo) and not os.path.lexists(_tema):
+        try:
+            os.symlink(_suyo, _tema)
+        except OSError:
+            pass
 XML = f"<interface name='{IFAZ}'>" + "".join(f"<method name='{m}'>{_args}</method>" for m in ("OpenFile", "SaveFile", "SaveFiles")) + "</interface>"
 
 
