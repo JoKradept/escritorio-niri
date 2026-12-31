@@ -95,8 +95,9 @@ Item {
                         activeFocusOnTab: false
                         titulo: fila.app.nombre
                         subtitulo: fila.app.detalle || fila.app.id
-                        imagen: fila.app.icono
-                        difuminar: true
+                        readonly property string foto: carrusel.datos.disenoDe(fila.app)?.fondos?.[0] ?? ""
+                        imagen: foto !== "" ? "file://" + foto.split("/").map(encodeURIComponent).join("/") : fila.app.icono
+                        difuminar: foto === ""
                         icono: fila.app.icono
                         glifo: "󰣆"
                         marca: fila.app.favorita ? "󰋑" : ""

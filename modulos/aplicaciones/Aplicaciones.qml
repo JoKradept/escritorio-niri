@@ -133,10 +133,20 @@ Lanzador {
                 orden = datos.guardado.orden;
                 agrupar = datos.guardado.agrupar;
                 primera();
+                regresar();
                 filtros.enfocar();
             }
             // Otro panel como este (el portapapeles) ya pudo tomar la barra: entonces no se le quita.
             Component.onDestruction: { datos.medir = false; if (lanzador.ventana === ventana) { lanzador.ventana = null; if (Paneles.activo === "" || Paneles.activo === "aplicaciones") Paneles.bajoBarra = false; } }
+
+            // De elegir archivos para su diseño. Si eso fallo al instante, esta ventana ni alcanzo a cerrarse.
+            function regresar() {
+                if (datos.volverA === "") return;
+                elegir(datos.volverA);
+                datos.volverA = "";
+                pie.opciones = true;
+            }
+            Connections { target: datos; function onVolverAChanged() { ventana.regresar(); } }
 
             function escribir(t) { filtros.texto = t; }
             function resumen() { return JSON.stringify({ n: cuantas, abierto: abierto, foco: foco, coleccion: coleccion, elegida: elegida, accion: accion, orden: orden, filas: filas.slice(0, 12).map(f => f.clave) }); }
@@ -231,6 +241,12 @@ Lanzador {
             Item {
                 id: escena
                 anchors.fill: parent
+                Loader {
+                    anchors.fill: parent
+                    active: datos.conDisenos
+                    opacity: Math.max(0, Math.min(1, presencia.valor))
+                    sourceComponent: FondoDiseno { diseno: datos.disenoDe(ventana.vista); saliendo: ventana.saliendo }
+                }
                 // ---- sin fondo propio (jk): se ve el escritorio, oscurecido para que se lea.
                 Rectangle {
                     anchors.fill: parent

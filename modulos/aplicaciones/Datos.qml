@@ -64,6 +64,41 @@ Scope {
         const f = guardado.favoritas;
         guardar({ favoritas: f.includes(app.id) ? f.filter(k => k !== app.id) : [...f, app.id] });
     }
+    // ---- diseño por aplicacion (opcional): sus fondos y su cancion, que se ven y suenan al elegirla (FondoDiseno)
+    readonly property bool conDisenos: Preferencias.leer("aplicaciones.disenos", false) === true
+    function disenoDe(app) { return conDisenos && app ? guardado.disenos?.[app.id] ?? null : null; }
+    function ponerDiseno(id, cambios) {
+        const d = Object.assign({}, guardado.disenos);
+        if (cambios) d[id] = Object.assign({}, d[id], cambios); else delete d[id];
+        guardar({ disenos: d });
+    }
+    property string volverA: ""             // la aplicacion en la que se abre el menu al regresar de elegir archivos
+    property string notaDiseno: ""
+    // El menu tapa todo y toma el teclado: se cierra mientras se eligen los archivos, y regresa.
+    function pedirDiseno(app, que) {
+        if (pide.running) return;
+        notaDiseno = "";
+        pide.id_ = app.id;
+        pide.que = que;
+        pide.running = true;
+        Paneles.activo = "";
+    }
+    Process {
+        id: pide
+        property string id_: ""
+        property string que: ""
+        command: ["python3", Quickshell.shellPath("modulos/aplicaciones/diseno.py"), que]
+        stdout: StdioCollector { id: pedido }
+        stderr: StdioCollector { id: quejas }
+        onExited: codigo => {
+            if (codigo === 0) {
+                try { const r = JSON.parse(pedido.text); datos.ponerDiseno(id_, que === "fondos" ? { fondos: r } : { cancion: r[0] }); } catch (e) {}
+            } else if (codigo === 2) datos.notaDiseno = que === "fondos" ? "Ese archivo no sirve: usa PNG, JPG o GIF." : "Ese archivo no sirve: usa MP3, FLAC, OGG, OPUS o WAV.";
+            else if (quejas.text.trim() !== "") datos.notaDiseno = "No se pudo abrir la ventana de archivos.";
+            datos.volverA = id_;
+            Paneles.abrir("aplicaciones");
+        }
+    }
     // Las que no salen al compartir pantalla: niri no las dibuja y se ve lo de atras (kind="hide", desde
     // niri 26.12). config.kdl incluye este archivo.
     FileView { id: reglas; path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/niri/privadas.kdl"; printErrors: false }

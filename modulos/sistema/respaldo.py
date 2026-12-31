@@ -20,7 +20,7 @@ ESTADOS = {
                "lupa": texto, "retraso": numero(0, 60), "nombre": lambda v: texto(v) and "/" not in v,
                "formato": uno("png", "jpg", "webp"), "apagadas": lista, "camara": uno("izquierda", "derecha"),
                "estilos": lambda v: isinstance(v, dict) and simple(v)},
-    "aplicaciones": {"orden": texto, "agrupar": texto, "arriba": texto},
+    "aplicaciones": {"orden": texto, "agrupar": texto, "arriba": texto, "abajo": texto},
 }
 
 

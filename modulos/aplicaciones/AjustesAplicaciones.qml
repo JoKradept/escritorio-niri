@@ -91,6 +91,46 @@ Scope {
             }
             Apartado {
                 parte: true
+                titulo: "Diseño por aplicación"
+                icono: "󰸉"
+                AjusteInterruptor {
+                    etiqueta: "Diseño por aplicación"
+                    detalle: "Fondos y canción propios al elegirla en el menú"
+                    palabras: "imagen gif canción música fondo cambiante tema theme background song"
+                    predeterminado: false
+                    activo: ajustes.datos.conDisenos
+                    onCambiado: v => ajustes.poner("disenos", v, false)
+                }
+                Ajuste {
+                    property bool disponible: ajustes.datos.conDisenos
+                    Layout.fillWidth: true
+                    etiqueta: "Turno"
+                    palabras: "diseño por aplicación cambiar de fondo segundos cambiante slideshow"
+                    minimo: 3
+                    maximo: 60
+                    paso: 1
+                    predeterminado: 10
+                    valor: Preferencias.leer("aplicaciones.disenoCada", 10)
+                    textoValor: "cada " + valor + " s"
+                    onMovido: v => ajustes.poner("disenoCada", Math.round(v), 10)
+                }
+                Ajuste {
+                    property bool disponible: ajustes.datos.conDisenos
+                    Layout.fillWidth: true
+                    etiqueta: "Volumen"
+                    palabras: "diseño por aplicación canción música volume"
+                    minimo: 0
+                    maximo: 100
+                    paso: 5
+                    predeterminado: 40
+                    valor: Preferencias.leer("aplicaciones.disenoVolumen", 40)
+                    textoValor: valor + "%"
+                    onMovido: v => ajustes.poner("disenoVolumen", Math.round(v), 40)
+                }
+                AjusteNota { text: "Se le pone a cada una en el menú: elígela y abre Opciones. Con varios fondos, se turnan. La canción no suena si ya hay música o si estás grabando." }
+            }
+            Apartado {
+                parte: true
                 titulo: "Categorías"
                 icono: "󰓹"
                 AjusteNota { text: "Prendida: su icono se ve siempre en la barra del menú. Apagada: sale al poner el cursor sobre «Todas». Las flechas cambian el orden." }

@@ -8,6 +8,8 @@ Item {
     property var datos
     property var cerrar
     property bool opciones: false
+    readonly property var diseno: datos.disenoDe(v.app)
+    onOpcionesChanged: if (!opciones) datos.notaDiseno = ""
     height: 50
 
     transform: Translate { y: entra.corrida }
@@ -66,6 +68,10 @@ Item {
             Fila { icono: "󰋑"; texto: pie.v.app?.favorita ? "Quitar de favoritas" : "Agregar a favoritas"; onPulsada: pie.datos.alternarFavorita(pie.v.app) }
             Fila { icono: pie.v.app?.privada ? "󰈈" : "󰈉"; texto: pie.v.app?.privada ? "Mostrar al compartir" : "Ocultar al compartir"; onPulsada: pie.datos.alternarPrivada(pie.v.app) }
             Fila { visible: pie.v.app !== null && pie.datos.ventanas(pie.v.app).length > 0; icono: "󰅖"; texto: "Cerrar sus ventanas"; onPulsada: pie.datos.ventanas(pie.v.app).forEach(x => x.close()) }
+            Fila { visible: pie.datos.conDisenos; icono: "󰸉"; texto: (pie.diseno?.fondos?.length ?? 0) > 0 ? "Cambiar fondos (" + pie.diseno.fondos.length + ")" : "Ponerle fondos"; onPulsada: pie.datos.pedirDiseno(pie.v.app, "fondos") }
+            Fila { visible: pie.datos.conDisenos; icono: "󰝚"; texto: pie.diseno?.cancion ? "Cambiar canción" : "Ponerle canción"; onPulsada: pie.datos.pedirDiseno(pie.v.app, "cancion") }
+            Fila { visible: pie.diseno !== null; icono: "󰅖"; texto: "Quitar su diseño"; onPulsada: pie.datos.ponerDiseno(pie.v.app.id, null) }
+            Letra { visible: text !== ""; width: parent.width; text: pie.datos.notaDiseno; osu: 14; tono: Tema.peligro; wrapMode: Text.Wrap }
             Fila { icono: "󰦛"; texto: "Olvidar cuánto la uso"; tono: Tema.peligro; onPulsada: pie.datos.olvidar(pie.v.app) }
         }
     }
