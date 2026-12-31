@@ -27,7 +27,9 @@ Scope {
             property var entradaPedida: null
             onSalidaChanged: salidaPedida = null
             onEntradaChanged: entradaPedida = null
-            function opciones(lista) { return lista.map(n => ({ valor: n.id, texto: Util.nombre(n) })); }
+            // En texto: si nada cambio no avisa, y el Selector abierto no se rehace con cada sonido que entra o sale.
+            readonly property string textoSalidas: JSON.stringify(salidas.map(n => ({ valor: n.id, texto: Util.nombre(n) })))
+            readonly property string textoEntradas: JSON.stringify(entradas.map(n => ({ valor: n.id, texto: Util.nombre(n) })))
 
             PwObjectTracker { objects: menu.aparatos }
             Flujos { id: flujos }
@@ -48,7 +50,7 @@ Scope {
                     Layout.bottomMargin: empuje
                     listaRecta: true
                     etiqueta: "Dispositivo"
-                    opciones: menu.opciones(menu.salidas)
+                    opciones: JSON.parse(menu.textoSalidas)
                     valor: (menu.salidaPedida ?? menu.salida)?.id
                     onElegido: v => { menu.salidaPedida = menu.salidas.find(n => n.id === v); Pipewire.preferredDefaultAudioSink = menu.salidaPedida; }
                 }
@@ -63,7 +65,7 @@ Scope {
                     Layout.bottomMargin: empuje
                     listaRecta: true
                     etiqueta: "Dispositivo"
-                    opciones: menu.opciones(menu.entradas)
+                    opciones: JSON.parse(menu.textoEntradas)
                     valor: (menu.entradaPedida ?? menu.entrada)?.id
                     onElegido: v => { menu.entradaPedida = menu.entradas.find(n => n.id === v); Pipewire.preferredDefaultAudioSource = menu.entradaPedida; }
                 }

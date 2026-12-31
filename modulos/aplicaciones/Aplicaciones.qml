@@ -79,10 +79,7 @@ Lanzador {
             property real desde: 0              // cuantas veces se ha abierto
             property real hasta: Infinity
             readonly property int masUsos: datos.masUsos
-            readonly property var categorias: {
-                const iconos = { "Juegos": "󰊗", "Desarrollo": "󰅩", "Internet": "󰖟", "Multimedia": "󰎁", "Gráficos": "󰏘", "Oficina": "󰈙", "Sistema": "󰒔", "Utilidades": "󰦬", "Otras": "󰇙" };
-                return [...new Set(datos.apps.filter(a => conOcultas || !a.oculta).map(a => a.categoria))].sort().map(c => ({ v: c, i: iconos[c] ?? "󰇙", t: c }));
-            }
+            readonly property var categorias: datos.categoriasDe(conOcultas)
             function pasa(a) {
                 return (conOcultas || !a.oculta) && a.usos >= desde && a.usos <= hasta
                     && (coleccion === "" || (coleccion === "favoritas" ? a.favorita : coleccion === "abiertas" ? datos.ventanas(a).length > 0 : a.usos === 0));

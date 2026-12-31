@@ -91,7 +91,7 @@ Lanzador {
                     textoValor: valor + "%"
                     onMovido: v => lanzador.poner("tope", Math.round(v), 100)
                 }
-                AjusteNota { text: "Es para la rueda en las perillas y sobre el brillo de la barra. El tope es del volumen general. Las teclas de volumen no cambian." }
+                AjusteNota { text: "Es para la rueda en las perillas y sobre los botones de volumen y brillo de la barra. El tope es del volumen general. Las teclas de volumen no cambian." }
             }
         }
     }

@@ -41,6 +41,15 @@ Scope {
         return i.startsWith("/") ? "file://" + i : Quickshell.iconPath(i, true);
     }
 
+    // Las categorias que hay, en el orden elegido (las nuevas, al final), como las pide Modos.
+    readonly property var fijas: Preferencias.leer("aplicaciones.fijas", [])
+    function categoriasDe(conOcultas) {
+        const iconos = { "Juegos": "󰊗", "Desarrollo": "󰅩", "Internet": "󰖟", "Multimedia": "󰎁", "Gráficos": "󰏘", "Oficina": "󰈙", "Sistema": "󰒔", "Utilidades": "󰦬", "Otras": "󰇙" };
+        const orden = Preferencias.leer("aplicaciones.ordenCategorias", []), lugar = c => orden.includes(c) ? orden.indexOf(c) : 99;
+        return [...new Set(apps.filter(a => conOcultas || !a.oculta).map(a => a.categoria))].sort((a, b) => lugar(a) - lugar(b) || a.localeCompare(b))
+            .map(c => ({ v: c, i: iconos[c] ?? "󰇙", t: c, recogido: !fijas.includes(c) }));
+    }
+
     // Del que mas se abre, para comparar.
     readonly property int masUsos: Math.max(1, ...apps.map(a => a.usos))
     readonly property int totalUsos: apps.reduce((n, a) => n + a.usos, 0)

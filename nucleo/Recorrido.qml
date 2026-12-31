@@ -20,6 +20,7 @@ Resorte {
     // Rueda por pasos: multiplos de 120, aunque traiga pixeles (hay ratones que mandan 120 y
     // 15 px a la vez). Si no, touchpad o rueda fina.
     function rueda(r) {
+        Paneles.rodado = Date.now();
         const pasos = r.angleDelta.y !== 0 && r.angleDelta.y % 120 === 0;
         mover(-(pasos || r.pixelDelta.y === 0 ? r.angleDelta.y / 120 * porMuesca : r.pixelDelta.y * finura));
     }

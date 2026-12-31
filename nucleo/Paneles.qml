@@ -24,6 +24,7 @@ Singleton {
     property var modos: []              // [{ v: valor, i: icono, t: texto }]
     property string modo: ""
     signal modoElegido(string v)
+    property double rodado: 0           // cuando se desplazo una lista por ultima vez: un control que llega bajo el raton no toma la rueda
 
     // Lo que el modulo grabar esta grabando ({ que, desde, ... }) o null; la barra lo muestra.
     property var grabando: null

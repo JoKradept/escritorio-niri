@@ -497,10 +497,25 @@ Scope {
                                 visible: barra.ver("audio")
                                 icono: barra.iconoAudio
                                 texto: "audio"
-                                detalle: "volumen, salidas y micrófono"
+                                detalle: (nivel >= 0 ? "volumen al " + Math.round(nivel * 100) + " % · " : "") + "la rueda lo cambia"
                                 nivel: barra.salidaAudio?.audio ? (barra.salidaAudio.audio.muted ? 0 : barra.salidaAudio.audio.volume) : -1
                                 activo: pantalla.abierto === "audio"
                                 onPulsado: pantalla.alternar("audio", bAudio)
+                                WheelHandler {
+                                    property real junta: 0
+                                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                                    onWheel: e => {
+                                        junta += e.angleDelta.y;
+                                        const n = Math.trunc(junta / 120), a = barra.salidaAudio?.audio;
+                                        junta -= n * 120;
+                                        if (n === 0 || !a) return;
+                                        // Lo amplificado (arriba del tope) no baja de golpe.
+                                        const tope = Math.max(Preferencias.leer("volumenes.tope", 100) / 100, a.volume);
+                                        a.volume = Math.max(0, Math.min(tope, a.volume + Preferencias.leer("volumenes.paso", 5) / 100 * n));
+                                        if (a.muted && n > 0) a.muted = false;
+                                        Sonidos.mueve(a.volume);
+                                    }
+                                }
                             }
                             BotonArriba {
                                 id: bEnergia

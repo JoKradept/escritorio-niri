@@ -21,7 +21,11 @@ Item {
     Timer { running: true; repeat: true; interval: 30000; onTriggered: ficha.ahora = new Date() }
 
     readonly property bool conProcesos: Preferencias.leer("aplicaciones.procesos", true) !== false
-    property string pestana: conProcesos ? "procesos" : "detalles"
+    // La de abajo: "detalles", "procesos" o "nada" (escondido). Se recuerda.
+    readonly property string pestana: {
+        const p = datos.guardado.abajo ?? "procesos";
+        return p === "procesos" && !conProcesos ? "detalles" : p;
+    }
     // La tarjeta de arriba: "app" (la elegida) o "equipo" (las graficas). Se recuerda.
     readonly property string arribaVe: datos.guardado.arriba ?? "app"
     Monitor { id: elMonitor; activo: !ficha.v.saliendo && (ficha.arribaVe === "equipo" || ficha.pestana === "procesos") }
@@ -135,10 +139,10 @@ Item {
             x: 16.5
             y: -2
             compacta: true
-            opciones: [{ valor: "detalles", texto: "Detalles" }].concat(ficha.conProcesos ? [{ valor: "procesos", texto: "Procesos" }] : [])
+            opciones: [{ valor: "detalles", texto: "Detalles" }].concat(ficha.conProcesos ? [{ valor: "procesos", texto: "Procesos" }] : [], [{ valor: "nada", texto: "Ocultar" }])
             valor: ficha.pestana
             activeFocusOnTab: false
-            onElegido: p => { ficha.pestana = p; ficha.v.enfocar(); }
+            onElegido: p => { ficha.datos.guardar({ abajo: p }); ficha.v.enfocar(); }
         }
         Row {
             id: controles

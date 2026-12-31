@@ -18,6 +18,7 @@ Item {
     property int cuenta: 0
     property color tono: "#ffffff"          // del icono, activo
     property color tonoReposo: "#ffffff"    // y si no
+    readonly property alias encima: area.containsMouse
     signal pulsado
 
     implicitWidth: nivel >= 0 ? 54 : 42

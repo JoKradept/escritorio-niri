@@ -21,6 +21,18 @@ Scope {
         listaRecta: true
     }
 
+    readonly property var categorias: datos.categoriasDe(Preferencias.leer("aplicaciones.ocultas", false) === true).map(c => c.v)
+    function mover(nombre, n) {
+        const l = [...categorias], i = l.indexOf(nombre);
+        if (i + n < 0 || i + n >= l.length) return;
+        l.splice(i + n, 0, l.splice(i, 1)[0]);
+        Preferencias.poner("aplicaciones.ordenCategorias", l);
+    }
+    function fijar(nombre, si) {
+        const l = datos.fijas.filter(c => c !== nombre).concat(si ? [nombre] : []);
+        Preferencias.poner("aplicaciones.fijas", l.length ? l : undefined);
+    }
+
     Component {
         id: bloque
         Bloque {
@@ -75,6 +87,30 @@ Scope {
                     confirmar: true
                     habilitado: total > 0
                     onPulsado: ajustes.datos.guardar({ usos: {}, ultimos: {}, acciones: {} })
+                }
+            }
+            Apartado {
+                parte: true
+                titulo: "Categorías"
+                icono: "󰓹"
+                AjusteNota { text: "Prendida: su icono se ve siempre en la barra del menú. Apagada: sale al poner el cursor sobre «Todas». Las flechas cambian el orden." }
+                Repeater {
+                    model: ScriptModel { values: ajustes.categorias }
+                    RowLayout {
+                        id: renglon
+                        required property string modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        spacing: 8
+                        AjusteInterruptor {
+                            etiqueta: renglon.modelData
+                            palabras: "categorías iconos barra menú siempre visible orden categories"
+                            activo: ajustes.datos.fijas.includes(renglon.modelData)
+                            onCambiado: v => ajustes.fijar(renglon.modelData, v)
+                        }
+                        BotonChico { enabled: renglon.index > 0; opacity: enabled ? 1 : 0.3; icono: "󰁝"; ayuda: "Antes"; onPulsado: ajustes.mover(renglon.modelData, -1) }
+                        BotonChico { enabled: renglon.index < ajustes.categorias.length - 1; opacity: enabled ? 1 : 0.3; icono: "󰁅"; ayuda: "Después"; onPulsado: ajustes.mover(renglon.modelData, 1) }
+                    }
                 }
             }
         }

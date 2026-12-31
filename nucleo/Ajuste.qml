@@ -205,7 +205,8 @@ Item {
         }
         onPositionChanged: m => { if (pressed && !repuesto && m.x >= barra.x - 20) ajuste.poner(aValor(m.x)); }
         onWheel: r => {
-            if (!ajuste.rueda) { r.accepted = false; return; }
+            // Solo sobre la barra: en lo demas, y mientras la lista se desplaza, la rueda es de la lista.
+            if (!ajuste.rueda || r.x < barra.x || Date.now() - Paneles.rodado < 400) { r.accepted = false; return; }
             ajuste.poner(ajuste.frenar(ajuste.valor + (r.angleDelta.y > 0 ? ajuste.paso : -ajuste.paso)));
         }
         onContainsMouseChanged: {

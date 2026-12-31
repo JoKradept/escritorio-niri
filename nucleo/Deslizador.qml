@@ -378,7 +378,7 @@ Item {
             topado = fuera;
         }
         onWheel: r => {
-            if (!deslizador.rueda) { r.accepted = false; return; }
+            if (!deslizador.rueda || Date.now() - Paneles.rodado < 400) { r.accepted = false; return; }
             deslizador.empujar(r.angleDelta.y > 0 ? 1 : -1);
         }
     }
