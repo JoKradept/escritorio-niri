@@ -7,6 +7,7 @@ QtObject {
     id: ritmo
     property bool activo: false
     property double t: 0
+    property int cada: 1            // 2: la mitad de los pasos, todos a la vez, para que la ventana se dibuje menos
     property bool contado: false
     function cuadrar(si) { if (si !== contado) { contado = si; Pulso.usan += si ? 1 : -1; } }
     onActivoChanged: cuadrar(activo)
@@ -15,6 +16,6 @@ QtObject {
     readonly property Connections oye: Connections {
         target: Pulso
         enabled: ritmo.activo
-        function onTChanged() { ritmo.t = Pulso.t; }
+        function onTChanged() { if (Pulso.paso % ritmo.cada === 0) ritmo.t = Pulso.t; }
     }
 }

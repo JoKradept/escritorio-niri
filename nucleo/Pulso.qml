@@ -9,6 +9,7 @@ Singleton {
     id: pulso
     property int usan: 0
     property double t: 0            // ms que lleva andando
+    property int paso: 0            // cuantos van: lo lento avanza en los pares (Ritmo.cada)
     property double ultimo: 0
     Timer {
         interval: 33
@@ -17,6 +18,7 @@ Singleton {
         onRunningChanged: pulso.ultimo = Date.now()
         onTriggered: {
             const ahora = Date.now();
+            pulso.paso++;
             pulso.t += Math.max(0, Math.min(100, ahora - pulso.ultimo));
             pulso.ultimo = ahora;
         }

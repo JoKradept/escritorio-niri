@@ -20,7 +20,8 @@ ShaderEffect {
     property real sesgo: 0                  // dentro de una Forma: su inclinacion, para que salgan derechos
 
     fragmentShader: Qt.resolvedUrl("sombras/triangulos.frag.qsb")
-    Ritmo { id: ritmo; activo: tri.mover && tri.visible && (tri.Window.window?.visible ?? false) }
+    // Si en un paso ni avanzan medio punto, con la mitad de los pasos se ven igual.
+    Ritmo { id: ritmo; cada: tri.paso / (tri.vuelta * 0.8) * 33 < 0.5 ? 2 : 1; activo: tri.mover && tri.visible && (tri.Window.window?.visible ?? false) }
 
     // El dibujo se repite cada `paso` de alto para que al dar la vuelta no se note.
     readonly property real paso: Math.max(140, height * 2)

@@ -26,7 +26,7 @@ Scope {
             Loader {
                 anchors.fill: parent
                 active: ventana.tipo === "triangulos" || (ventana.tipo === "imagen" && (ventana.ruta === "" || (foto.item !== null && foto.item.status === Image.Error)))
-                sourceComponent: FondoTriangulos { nombre: ventana.modelData.name }
+                sourceComponent: TriangulosQuietos { pantalla: ventana.modelData }
             }
             Loader {
                 id: foto

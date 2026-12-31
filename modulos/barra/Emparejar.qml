@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Bluetooth
 import qs.nucleo
 
 // Emparejar por Bluetooth: corre agente-bluetooth.py (el agente de BlueZ) y muestra lo que pregunta:
@@ -29,16 +30,18 @@ Scope {
     }
     Timer { id: despedida; interval: 220; onTriggered: { emparejar.pregunta = null; emparejar.saliendo = false; } }
 
+    // Con el Bluetooth apagado nadie se empareja: el agente (16 MB) no corre.
+    readonly property bool hace: Bluetooth.defaultAdapter?.enabled ?? false
     Process {
         id: agente
         command: ["python3", Quickshell.shellPath("modulos/barra/agente-bluetooth.py")]
-        running: true
+        running: emparejar.hace
         stdinEnabled: true
         stdout: SplitParser { onRead: linea => emparejar.llega(linea) }
         stderr: SplitParser { onRead: linea => console.warn("agente-bluetooth: " + linea) }
         onExited: { emparejar.irse(); otraVez.start(); }
     }
-    Timer { id: otraVez; interval: 5000; onTriggered: agente.running = true }
+    Timer { id: otraVez; interval: 5000; onTriggered: agente.running = Qt.binding(() => emparejar.hace) }
 
     LazyLoader {
         active: emparejar.pregunta !== null && emparejar.pantalla !== null

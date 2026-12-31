@@ -54,6 +54,9 @@ modulos/<nombre>/  un módulo; no importa a otros módulos, solo qs.nucleo
 El atajo sugerido de cada módulo está en su `modulo.json`. Lo que se elige en los ajustes se guarda en
 `~/.config/escritorio/ajustes.json`.
 
+Para que gaste menos memoria, arráncalo con `MALLOC_CONF="narenas:2,dirty_decay_ms:500,muzzy_decay_ms:0,background_thread:true,thp:never"`
+en el entorno: en reposo baja de unos 220 a unos 160 MB (medido con dos pantallas de 1080p y NVIDIA).
+
 ## Módulos
 
 | Módulo | Qué hace | Necesita |
