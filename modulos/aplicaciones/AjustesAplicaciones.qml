@@ -118,6 +118,19 @@ Scope {
                 Ajuste {
                     property bool disponible: ajustes.datos.conDisenos
                     Layout.fillWidth: true
+                    etiqueta: "Desenfocar"
+                    palabras: "diseño por aplicación difuminar difuminación borroso fondos blur"
+                    minimo: 0
+                    maximo: 100
+                    paso: 5
+                    predeterminado: 0
+                    valor: Preferencias.leer("aplicaciones.disenoDesenfoque", 0) * 100
+                    textoValor: valor === 0 ? "nada" : Math.round(valor) + "%"
+                    onMovido: v => ajustes.poner("disenoDesenfoque", Math.round(v) / 100, 0)
+                }
+                Ajuste {
+                    property bool disponible: ajustes.datos.conDisenos
+                    Layout.fillWidth: true
                     etiqueta: "Volumen"
                     palabras: "diseño por aplicación canción música volume"
                     minimo: 0

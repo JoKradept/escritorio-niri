@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import qs.nucleo
@@ -26,6 +27,8 @@ Item {
         onTriggered: fondo.turno++
     }
 
+    readonly property real desenfoque: Preferencias.leer("aplicaciones.disenoDesenfoque", 0)     // de todas las apps
+
     // Dos cuadros: el nuevo se carga en el que no se ve, y cuando esta listo se cruzan.
     property int cual: 0
     onQuiereChanged: {
@@ -51,14 +54,17 @@ Item {
             Behavior on opacity { NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
             onOpacityChanged: if (opacity === 0 && !seVe && ruta !== fondo.quiere) ruta = ""     // suelta la memoria
             visible: opacity > 0
+            layer.enabled: fondo.desenfoque > 0
+            layer.effect: MultiEffect { blurEnabled: true; blur: fondo.desenfoque; blurMax: 48; autoPaddingEnabled: false }
             sourceComponent: /\.gif$/i.test(ruta) ? animada : quieta
             Component { id: animada; AnimatedImage { source: cuadro.ruta; fillMode: Image.PreserveAspectCrop; cache: false; asynchronous: true; paused: fondo.saliendo } }
             Component {
                 id: quieta
                 Image {
                     source: cuadro.ruta
-                    // Se lee a la medida de la pantalla: nitida y sin gastar de mas.
-                    sourceSize: Qt.size(Math.ceil(fondo.width * Screen.devicePixelRatio), Math.ceil(fondo.height * Screen.devicePixelRatio))
+                    // Se lee a la medida de la pantalla: nitida y sin gastar de mas. Desenfocada admite menos puntos.
+                    readonly property real puntos: Screen.devicePixelRatio / (1 + 3 * fondo.desenfoque)
+                    sourceSize: Qt.size(Math.ceil(fondo.width * puntos), Math.ceil(fondo.height * puntos))
                     fillMode: Image.PreserveAspectCrop
                     cache: false
                     asynchronous: true
