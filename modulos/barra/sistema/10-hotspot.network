@@ -1,0 +1,18 @@
+# Hotspot de la barra (modulo barra): cuando iwd pone la tarjeta WiFi en modo punto de acceso,
+# networkd le da la direccion 10.42.0.1, reparte direcciones por DHCP y comparte la salida (NAT).
+# En modo normal (station) no aplica: sigue 20-wlan.network.
+[Match]
+Name=wlan*
+WLANInterfaceType=ap
+
+[Network]
+Address=10.42.0.1/24
+DHCPServer=yes
+IPMasquerade=ipv4
+ConfigureWithoutCarrier=yes
+
+[DHCPServer]
+PoolOffset=10
+PoolSize=100
+EmitDNS=yes
+DNS=1.1.1.1 9.9.9.9

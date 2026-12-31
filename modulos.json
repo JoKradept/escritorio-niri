@@ -1,0 +1,20 @@
+{
+  "permisos": true,
+  "fondo": true,
+  "ajustes": true,
+  "pantallas": true,
+  "audio": true,
+  "paleta": true,
+  "animaciones": true,
+  "aplicaciones": true,
+  "barra": true,
+  "portapapeles": true,
+  "grabar": true,
+  "bloqueo": true,
+  "apagar": true,
+  "aspecto": true,
+  "ventanas": true,
+  "dispositivos": true,
+  "energia": true,
+  "sistema": true
+}

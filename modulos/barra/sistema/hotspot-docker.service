@@ -1,0 +1,17 @@
+# Docker bloquea el reenvio de paquetes (FORWARD en DROP): esto deja pasar el trafico del hotspot.
+# Se vuelve a poner cada vez que Docker arranca.
+[Unit]
+Description=Dejar pasar el hotspot de la barra a traves de Docker
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/iptables -I DOCKER-USER -i wlan+ -j ACCEPT
+ExecStart=/usr/bin/iptables -I DOCKER-USER -o wlan+ -j ACCEPT
+ExecStop=-/usr/bin/iptables -D DOCKER-USER -i wlan+ -j ACCEPT
+ExecStop=-/usr/bin/iptables -D DOCKER-USER -o wlan+ -j ACCEPT
+
+[Install]
+WantedBy=docker.service

@@ -1,0 +1,34 @@
+#!/bin/sh
+# Lo que greetd abre como pantalla de inicio. Si la grafica falla, pide la contrasena en texto.
+export ENTRADA_RAIZ="${ENTRADA_RAIZ:-/usr/share/escritorio-entrada}"
+export ENTRADA_MARCA="$XDG_RUNTIME_DIR/entrada-lista"
+export XDG_CACHE_HOME="$XDG_RUNTIME_DIR/entrada-cache"
+# El servicio "pantallas" de la sesion deja aqui como quedaron las pantallas, para arrancar igual.
+PANTALLAS=/var/lib/escritorio-entrada/pantallas.kdl
+CONF="$XDG_RUNTIME_DIR/entrada-niri.kdl"
+LOG="$XDG_RUNTIME_DIR/entrada.log"
+rm -f "$ENTRADA_MARCA"
+: >"$LOG"
+cp "$ENTRADA_RAIZ/niri.kdl" "$CONF"
+# Pantallas conectadas ahora, contadas como las cuenta el servicio: los puertos cambian de numero.
+laptop=0; externas=0
+for e in /sys/class/drm/card*-*/status; do
+    [ "$(cat "$e")" = connected ] || continue
+    d=${e%/status}; d=${d##*/}; d=${d#*-}
+    case $d in eDP*|LVDS*|DSI*) laptop=$((laptop + 1)) ;; *) externas=$((externas + 1)) ;; esac
+done
+conectadas="laptop=$laptop externas=$externas"
+# Solo si son las mismas pantallas que cuando se escribio (si no, podria dejarlas todas apagadas),
+# y solo bloques output con valores simples: nada que pueda abrir programas como "greeter".
+if [ -r "$PANTALLAS" ] && grep -qxF "// conectadas: $conectadas" "$PANTALLAS" && ! grep -Evq '^(//.*|output "[^"\\]*" \{|    (off|variable-refresh-rate|mode "[0-9]+x[0-9]+@[0-9.]+"|scale [0-9.]+|transform "[a-z0-9-]+"|position x=-?[0-9]+ y=-?[0-9]+)|\})$' "$PANTALLAS"; then
+    cat "$PANTALLAS" >>"$CONF"
+    niri validate -c "$CONF" >>"$LOG" 2>&1 || cp "$ENTRADA_RAIZ/niri.kdl" "$CONF"
+fi
+# Sin configuracion valida niri usaria la suya, con atajos para abrir programas: mejor no abrirlo.
+if niri validate -c "$CONF" >>"$LOG" 2>&1; then
+    niri -c "$CONF" >>"$LOG" 2>&1
+fi
+# Al journal, para revisar despues: journalctl -t escritorio-entrada
+{ echo "pantallas: $conectadas"; cat "$LOG"; } | systemd-cat -t escritorio-entrada
+[ -e "$ENTRADA_MARCA" ] && exit 0
+exec agreety --cmd niri-session

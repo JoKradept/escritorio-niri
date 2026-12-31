@@ -1,0 +1,14 @@
+{
+  "nombre": "ajustes",
+  "descripcion": "Barra lateral de ajustes con las secciones de los demás módulos y buscador.",
+  "requiere": [],
+  "ipc": {
+    "target": "ajustes",
+    "funciones": [
+      "alternar",
+      "abrir",
+      "cerrar"
+    ]
+  },
+  "atajo_sugerido": "Mod+O { spawn \"qs\" \"-c\" \"escritorio\" \"ipc\" \"call\" \"ajustes\" \"alternar\"; }"
+}

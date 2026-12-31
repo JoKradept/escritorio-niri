@@ -1,0 +1,10 @@
+// niri minimo para la pantalla de inicio de sesion. Sin atajos: solo el formulario.
+input {
+    keyboard { numlock; }
+    touchpad { tap; natural-scroll; accel-profile "flat"; }
+    mouse { accel-profile "flat"; }
+}
+hotkey-overlay { skip-at-startup; }
+layout { background-color "#1d171b"; }
+// Al entrar, el formulario termina bien, deja la marca y niri se cierra: ahi greetd abre la sesion.
+spawn-sh-at-startup "qs -p \"$ENTRADA_RAIZ\" && touch \"$ENTRADA_MARCA\"; niri msg action quit --skip-confirmation"

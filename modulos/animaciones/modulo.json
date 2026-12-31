@@ -1,0 +1,6 @@
+{
+  "nombre": "animaciones",
+  "descripcion": "Muestras de animación de Opcion para comparar con osu!.",
+  "requiere": [],
+  "ipc": { "target": "animaciones", "funciones": ["alternar", "abrir", "cerrar"] }
+}

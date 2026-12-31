@@ -1,0 +1,5 @@
+{
+  "nombre": "permisos",
+  "descripcion": "Contraseñas (administrador, rbw, llavero) y qué pantalla compartir, con el estilo de la UI.",
+  "requiere": ["python-gobject", "gcr", "polkit", "xdg-desktop-portal"]
+}

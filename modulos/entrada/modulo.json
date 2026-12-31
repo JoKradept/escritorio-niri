@@ -1,0 +1,5 @@
+{
+  "nombre": "entrada",
+  "descripcion": "Pantalla de inicio de sesión (greetd). No se activa en modulos.json: se instala aparte con sistema/instalar.sh.",
+  "requiere": ["greetd"]
+}

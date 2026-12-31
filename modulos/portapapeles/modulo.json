@@ -1,0 +1,8 @@
+{
+  "nombre": "portapapeles",
+  "descripcion": "Historial del portapapeles: lo que copias, texto e imágenes, para volver a pegarlo.",
+  "requiere": ["wl-clipboard", "file", "python3", "jq"],
+  "ipc": { "target": "portapapeles", "funciones": ["alternar", "abrir", "cerrar"] },
+  "atajo_sugerido": "Mod+Alt+V { spawn \"qs\" \"-c\" \"escritorio\" \"ipc\" \"call\" \"portapapeles\" \"alternar\"; }",
+  "notas": "Lo que un gestor de contraseñas marca como secreto no se guarda. Se guarda en ~/.local/state/quickshell/by-shell/.../portapapeles/."
+}

@@ -1,0 +1,6 @@
+[mgr]
+prepend_keymap = [
+	{ on = "<Enter>", run = "plugin elegir", desc = "Entrar o elegir" },
+	{ on = "o", run = "plugin elegir", desc = "Entrar o elegir" },
+	{ on = "<Esc>", run = "escape", desc = "Desmarcar" },
+]

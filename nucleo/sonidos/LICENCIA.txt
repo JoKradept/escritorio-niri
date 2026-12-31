@@ -1,0 +1,7 @@
+Sonidos de osu! (https://github.com/ppy/osu-resources), de ppy Pty Ltd y colaboradores.
+Licencia: Creative Commons Atribucion-NoComercial 4.0 (CC BY-NC 4.0)
+https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+Se pueden compartir dando credito y sin fines comerciales.
+Cambio: convertidos de WAV y MP3 a PCM sin cabecera (s16, 44100 Hz, estereo), con el mismo nombre:
+  ffmpeg -i nombre.wav -f s16le -ar 44100 -ac 2 nombre.raw

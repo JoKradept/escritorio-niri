@@ -1,0 +1,6 @@
+{
+  "nombre": "apagar",
+  "descripcion": "Menú de apagar como el menú principal de osu!: bloquear, suspender, hibernar, reiniciar, apagar y cerrar sesión. Cuáles salen se elige en los ajustes. Lo que corta el trabajo pide un segundo clic, si no se quita.",
+  "requiere": ["systemd", "niri", "bloqueo"],
+  "ipc": { "target": "apagar", "funciones": ["alternar", "abrir", "cerrar"] }
+}

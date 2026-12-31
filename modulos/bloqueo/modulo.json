@@ -1,0 +1,7 @@
+{
+  "nombre": "bloqueo",
+  "descripcion": "Bloqueo de pantalla con la forma del menú principal de osu!: la hora sobre la galleta, la música abajo y las notificaciones arriba (solo de qué app son). Corre aparte de la UI (bloqueo.qml): si la UI falla, sigue bloqueado; si falla el bloqueo, systemd lo levanta otra vez.",
+  "requiere": ["systemd (usuario)", "PAM (servicio login)", "python-gobject (opcional: bloquear al cerrar la tapa)", "barra (opcional: notificaciones)"],
+  "ipc": { "target": "bloqueo", "funciones": ["bloquear", "suspender", "hibernar"] },
+  "atajo_sugerido": "Mod+Alt+L { spawn \"qs\" \"-c\" \"escritorio\" \"ipc\" \"call\" \"bloqueo\" \"bloquear\"; }"
+}

@@ -1,0 +1,7 @@
+{
+  "nombre": "paleta",
+  "descripcion": "Muestra todos los componentes de nucleo/ en sus estados, para revisar el estilo.",
+  "requiere": [],
+  "ipc": { "target": "paleta", "funciones": ["alternar", "abrir", "cerrar"] },
+  "atajo_sugerido": "Mod+Shift+C { spawn \"qs\" \"-c\" \"escritorio\" \"ipc\" \"call\" \"paleta\" \"alternar\"; }"
+}

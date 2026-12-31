@@ -1,0 +1,80 @@
+import QtQuick
+import qs.nucleo
+
+// Pie del juego: Atras, los tres botones y la galleta, que abre la aplicacion elegida.
+Item {
+    id: pie
+    property var v
+    property var datos
+    property var cerrar
+    property bool opciones: false
+    height: 50
+
+    transform: Translate { y: entra.corrida }
+    Llegada { id: entra; distancia: 90; respuesta: 0.45; freno: 1 }
+    Component.onCompleted: entra.entrar(0)
+
+    Rectangle { anchors.fill: parent; color: Tema.fondo }
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
+    BotonVolver { x: 19.5; y: -11.5; activeFocusOnTab: false; onPulsado: pie.cerrar() }
+    Row {
+        x: 304
+        y: -15
+        spacing: 7
+        BotonPie { texto: "Favoritas"; icono: "󰋑"; tono: "#b2ff66"; activeFocusOnTab: false; activo: pie.v.coleccion === "favoritas"; onPulsado: { pie.v.coleccion = activo ? "" : "favoritas"; pie.v.enfocar(); } }
+        BotonPie { texto: "Apagar"; icono: "󰐥"; tono: Tema.girar("#66ccff"); activeFocusOnTab: false; onPulsado: Paneles.abrir("apagar") }
+        BotonPie { texto: "Opciones"; icono: "󰒓"; tono: Tema.girar("#8c66ff"); activeFocusOnTab: false; activo: pie.opciones; onPulsado: pie.opciones = !pie.opciones }
+    }
+
+    // Ventanita de Opciones: sale de su boton, hacia arriba.
+    Item {
+        id: caja
+        x: 556
+        width: 230
+        height: lista.height + 20
+        y: -26 - height + 14 * (1 - sale.valor)
+        opacity: Math.max(0, Math.min(1, sale.valor))
+        visible: opacity > 0.01
+        Resorte { id: sale; meta: pie.opciones && pie.v.app ? 1 : 0; respuesta: 0.28; freno: 0.8 }
+        Rectangle { anchors.fill: parent; radius: 10; color: Tema.fondo; border.width: 2; border.color: Tema.girar("#8c66ff") }
+        MouseArea { anchors.fill: parent }
+        Column {
+            id: lista
+            x: 10
+            y: 10
+            width: parent.width - 20
+            spacing: 6
+            Letra { text: pie.v.app?.nombre ?? ""; width: parent.width; osu: 18; peso: Font.Bold }
+            component Fila: Item {
+                id: fila
+                property string icono
+                property string texto
+                property color tono: Tema.texto
+                signal pulsada
+                width: parent.width
+                height: 32
+                Rectangle { anchors.fill: parent; radius: 6; color: zona.containsMouse ? Tema.superficie2 : Tema.superficie; Behavior on color { Tinte {} } }
+                Row {
+                    x: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 9
+                    Icono { anchors.verticalCenter: parent.verticalCenter; text: fila.icono; tono: fila.tono }
+                    Letra { anchors.verticalCenter: parent.verticalCenter; text: fila.texto; osu: 16; peso: Font.DemiBold; tono: fila.tono }
+                }
+                MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { pie.opciones = false; fila.pulsada(); pie.v.enfocar(); } }
+            }
+            Fila { icono: "󰋑"; texto: pie.v.app?.favorita ? "Quitar de favoritas" : "Agregar a favoritas"; onPulsada: pie.datos.alternarFavorita(pie.v.app) }
+            Fila { icono: pie.v.app?.privada ? "󰈈" : "󰈉"; texto: pie.v.app?.privada ? "Mostrar al compartir" : "Ocultar al compartir"; onPulsada: pie.datos.alternarPrivada(pie.v.app) }
+            Fila { visible: pie.v.app !== null && pie.datos.ventanas(pie.v.app).length > 0; icono: "󰅖"; texto: "Cerrar sus ventanas"; onPulsada: pie.datos.ventanas(pie.v.app).forEach(x => x.close()) }
+            Fila { icono: "󰦛"; texto: "Olvidar cuánto la uso"; tono: Tema.peligro; onPulsada: pie.datos.olvidar(pie.v.app) }
+        }
+    }
+
+    Logo {
+        lado: 187
+        visible: !Paneles.galletaFuera
+        x: parent.width - 76.5 - lado / 2
+        y: 14 - lado / 2
+        onPulsado: pie.v.abrir()
+    }
+}

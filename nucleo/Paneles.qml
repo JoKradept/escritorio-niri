@@ -1,0 +1,41 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+
+// Que panel esta abierto. Solo uno a la vez: abrir otro cierra el anterior.
+Singleton {
+    property string activo: ""
+    // Pedir que se abra otro panel (p. ej. desde un boton): lo atiende su Lanzador.
+    signal pedido(string nombre)
+    function abrir(nombre) { pedido(nombre); }
+    // Lo mismo que un atajo de niri, en esta misma instancia: Paneles.llamar("grabar", "alternar")
+    function llamar(...que) { Quickshell.execDetached(["qs", "ipc", "--pid", "" + Quickshell.processId, "call", ...que]); }
+
+    // Abrir un programa. La UI reiniciada con otra escala la lleva en su entorno: los demas no deben heredarla.
+    function lanzar(orden, carpeta) {
+        Quickshell.execDetached({ command: orden, workingDirectory: carpeta ?? "", environment: { QT_SCALE_FACTOR: null, ESCRITORIO_ESCALA: null } });
+    }
+
+    // Un panel de pantalla completa puede dejar arriba la barra de tareas y prestarle sus modos (el menu
+    // de aplicaciones, sus categorias). El panel pone `bajoBarra`, `modos` y `modo`; la barra, `hayBarra`.
+    property bool hayBarra: false
+    property bool bajoBarra: false
+    property var modos: []              // [{ v: valor, i: icono, t: texto }]
+    property string modo: ""
+    signal modoElegido(string v)
+
+    // Lo que el modulo grabar esta grabando ({ que, desde, ... }) o null; la barra lo muestra.
+    property var grabando: null
+
+    // El menu de apagar se llevo la galleta: la del menu de aplicaciones no se ve, para que sea la misma.
+    property bool galletaFuera: false
+
+    // Ventanas que salen encima de todo desde otra (p. ej. los detalles de una notificacion): mientras
+    // haya alguna, quien se cierra al perder el cursor debe esperar.
+    property int encimaDeTodo: 0
+
+    property string pantalla: ""        // puerto donde esta el panel abierto
+    property string preferida: ""       // a donde irse si su pantalla desaparece ("" = la primera)
+    signal mudar(string puerto)         // pasar el panel abierto a otra pantalla
+}

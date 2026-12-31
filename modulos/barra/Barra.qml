@@ -1,0 +1,674 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Bluetooth
+import Quickshell.Services.Mpris
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
+import qs.nucleo
+
+// Modulo "barra": la barra de tareas de arriba, como la barra superior de osu!.
+// Escondida: sale al dejar el cursor 0.75 s en la orilla de arriba de una pantalla, y se va al salir.
+// Fijada (boton de la derecha): solo en la pantalla principal del servicio `pantallas`, y niri le
+// deja su espacio. Tambien es el servidor de notificaciones (Avisos). Lo fijado se recuerda en ~/.local/state.
+Scope {
+    id: barra
+
+    property int espera: 150                    // ms en la orilla antes de salir (en los ajustes)
+    property bool fija: false
+    property string principal: ""               // puerto de la pantalla principal
+
+    // ---- lo que se recuerda
+    FileView {
+        id: archivo
+        path: Quickshell.statePath("barra.json")
+        blockLoading: true
+        printErrors: false
+        onLoaded: {
+            try {
+                const d = JSON.parse(text());
+                barra.fija = d.fija === true;
+                barra.mostrarInternet = d.mostrarInternet === true;
+                if (Array.isArray(d.fijos)) barra.fijos = d.fijos.filter(k => k !== "microfono");    // ya no existe
+                if (typeof d.espera === "number") barra.espera = d.espera;
+            } catch (e) {}
+        }
+    }
+    function guardar() { archivo.setText(JSON.stringify({ fija: fija, fijos: fijos, espera: espera, mostrarInternet: mostrarInternet }) + "\n"); }
+    property bool mostrarInternet: false        // que salga en lo que se graba o comparte
+    readonly property bool internetPrivada: !mostrarInternet || wf.compartiendo !== ""
+    function ponerMostrarInternet(si) { mostrarInternet = si; guardar(); }
+    function ponerEspera(ms) { espera = ms; guardar(); }
+    function fijar(si) { fija = si; guardar(); }
+    // Lo que se ve siempre, aunque la barra este escondida (clic derecho en la barra para fijarlo):
+    // "compartiendo", "graficas", "musica", "avisos", "reloj".
+    property var fijos: []
+    function alternarFijo(clave) {
+        fijos = fijos.includes(clave) ? fijos.filter(k => k !== clave) : [...fijos, clave];
+        guardar();
+    }
+
+    // Lo que sale en la barra (en los ajustes); de fabrica, todo.
+    function ver(que) { return Preferencias.leer("barra." + que, true) !== false; }
+    readonly property bool doceHoras: ver("doceHoras")
+    readonly property bool conSegundos: ver("segundos")
+
+    IpcHandler {
+        target: "barra"
+        function fijar(): void { barra.fijar(true); }
+        function soltar(): void { barra.fijar(false); }
+        function alternar(): void { barra.fijar(!barra.fija); }
+        // Abrir una ventanita con el teclado (en la pantalla principal):
+        //   qs -c escritorio ipc call barra abrir internet      (musica, audio, usb, energia, avisos)
+        function abrir(que: string): void { barra.pedir(que); }
+    }
+    signal pedir(string que)
+
+    // ---- la pantalla principal, del servicio pantallas (sin el, la primera)
+    Socket {
+        id: pantallas
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/pantallas.sock"
+        connected: true
+        onConnectedChanged: {
+            if (connected) { write('{"cmd":"suscribir"}\n'); flush(); }
+            else reconectar.start();
+        }
+        onError: reconectar.start()
+        parser: SplitParser {
+            onRead: linea => {
+                try {
+                    const r = JSON.parse(linea);
+                    if (r.ok) barra.principal = (r.pantallas.find(p => p.principal && p.encendida) ?? {}).puerto ?? "";
+                } catch (e) {}
+            }
+        }
+    }
+    Timer { id: reconectar; interval: 3000; onTriggered: if (!pantallas.connected) pantallas.connected = true }
+    readonly property string dondeFija: Quickshell.screens.some(s => s.name === principal) ? principal : (Quickshell.screens[0]?.name ?? "")
+
+    Niri { id: wm }
+    Conexiones { id: cnx; atento: barra.hayInternetAbierto }
+    Recursos { id: rec; activo: barra.fijos.includes("graficas") }     // en la barra ya no estan: solo si se fijan
+    Avisos { id: avs; compartiendo: wm.compartiendo }
+    AjustesBarra { barra: barra; avisos: avs; con: cnx }
+    AjustesRed { barra: barra; con: cnx; wifi: wf }
+    Emparejar { pantalla: Quickshell.screens.find(s => s.name === barra.dondeFija) ?? null }
+    Wifi { id: wf; abierta: barra.hayInternetAbierto }
+    property bool hayInternetAbierto: false
+
+    // ---- musica: todos los reproductores (playerctld solo copia al ultimo: no se cuenta)
+    readonly property var reproductores: Mpris.players.values.filter(p => !p.dbusName.includes("playerctld"))
+    property string elegido: ""
+    readonly property var reproductor: reproductores.find(p => p.dbusName === elegido)
+                                       ?? reproductores.find(p => p.isPlaying) ?? reproductores[0] ?? null
+
+    // ---- audio y bluetooth, para los iconos
+    readonly property var salidaAudio: Pipewire.defaultAudioSink
+    PwObjectTracker { objects: barra.salidaAudio ? [barra.salidaAudio] : [] }
+    readonly property string iconoAudio: {
+        const a = salidaAudio?.audio;
+        if (!a || a.muted || a.volume <= 0.001) return "󰖁";
+        return a.volume < 0.34 ? "󰕿" : a.volume < 0.67 ? "󰖀" : "󰕾";
+    }
+    readonly property var bt: Bluetooth.defaultAdapter
+    readonly property int btConectados: bt ? bt.devices.values.filter(d => d.connected).length : 0
+
+    // Junto a la fecha, solo mientras se gasta: enchufada no hace falta.
+    readonly property string bateria: UPower.onBattery && UPower.displayDevice?.isLaptopBattery ? Math.round(UPower.displayDevice.percentage * 100) + " %" : ""
+
+    readonly property bool hayPila: UPower.displayDevice?.isLaptopBattery ?? false
+    readonly property real carga: UPower.displayDevice?.percentage ?? 0
+
+    function abrirModulo(nombre) { if (Paneles.activo === nombre) Paneles.activo = ""; else Paneles.abrir(nombre); }
+    Component.onCompleted: Paneles.hayBarra = true
+    Component.onDestruction: Paneles.hayBarra = false
+    function gib(v) { return v.toFixed(v < 10 ? 1 : 0) + " GiB"; }
+
+    // Pantallas donde la barra se ve ahora, y donde tiene una ventanita abierta (las ponen las pantallas).
+    property var vistaEn: []
+    property var abiertaEn: []
+    function marcar(lista, nombre, si) { return si ? [...lista.filter(x => x !== nombre), nombre] : lista.filter(x => x !== nombre); }
+    // Las notificaciones bajan cuando la barra se asoma y se esconden mientras hay una ventanita abierta.
+    readonly property int arribaAvisos: fija || vistaEn.includes(dondeFija) ? Tema.altoBarra(Quickshell.screens.find(s => s.name === dondeFija)) + 8 : 8
+    readonly property bool apartarAvisos: abiertaEn.includes(dondeFija)
+
+    // ---- avisos en pantalla: en la principal. Dos ventanas por la regla de niri (ver Globos).
+    LazyLoader {
+        active: avs.privado
+        Globos { screen: Quickshell.screens.find(s => s.name === barra.dondeFija) ?? null; avisos: avs; privada: true; arriba: barra.arribaAvisos; apartado: barra.apartarAvisos }
+    }
+    LazyLoader {
+        active: !avs.privado
+        Globos { screen: Quickshell.screens.find(s => s.name === barra.dondeFija) ?? null; avisos: avs; privada: false; arriba: barra.arribaAvisos; apartado: barra.apartarAvisos }
+    }
+
+    Variants {
+        model: Quickshell.screens
+        Scope {
+            id: pantalla
+            required property var modelData
+            readonly property string nombre: modelData.name
+            readonly property bool fijaAqui: barra.fija && barra.dondeFija === nombre
+            property bool llamada: false        // salio por la orilla
+            readonly property real u: Tema.escalaBarra(modelData)
+            readonly property int alto: Tema.altoBarra(modelData)
+            // Con el menu de aplicaciones abierto en esta pantalla la barra es su cabecera.
+            readonly property bool conMenu: Paneles.bajoBarra && Paneles.pantalla === nombre
+            // Al cerrarse el menu, si el cursor sigue en la barra, se queda hasta que salga.
+            onConMenuChanged: if (conMenu) ir(""); else if (cuerpoHover.hovered) llamada = true
+            readonly property bool mostrar: fijaAqui || conMenu || llamada || abierto !== ""
+            onMostrarChanged: barra.vistaEn = barra.marcar(barra.vistaEn, nombre, mostrar)
+            onAbiertoChanged: {
+                barra.abiertaEn = barra.marcar(barra.abiertaEn, nombre, abierto !== "");
+                if (abierto === "") porTeclado = false;
+            }
+
+            // Ventanita abierta: "grabar", "internet", "musica", "audio", "usb", "energia", "avisos" o "".
+            property string abierto: ""
+            // La que se esta yendo: sigue viva un instante para salir hacia arriba.
+            property string saliendo: ""
+            Timer { id: despedida; interval: 220; onTriggered: pantalla.saliendo = "" }
+            // Unico lugar que cambia `abierto`. Antes de cambiarlo marca la que se va (si no, se destruye sin
+            // animarse) y prende el velo (niri apila por orden de llegada: asi queda debajo).
+            function ir(que) {
+                if (que === abierto) return;
+                if (abierto !== "") { saliendo = abierto; despedida.restart(); }
+                Sonidos.toca(que !== "" ? "overlay-pop-in" : "overlay-pop-out");
+                velado = que !== "";
+                abierto = que;
+            }
+            property real ancla: 0
+            // Abierta con el teclado: no se cierra hasta que el raton entre y salga (o Esc).
+            property bool porTeclado: false
+            Connections {
+                target: barra
+                function onPedir(que) {
+                    if (pantalla.nombre !== barra.dondeFija) return;
+                    que = ({ bluetooth: "internet", musica: barra.reproductor ? "musica" : "audio", brillo: "energia", bateria: "energia" })[que] ?? que;
+                    const b = ({ grabar: bGrabar, internet: bInternet, musica: bMusica, audio: bAudio, usb: bUsb, energia: bEnergia, avisos: bAvisos })[que];
+                    if (!b) return;
+                    pantalla.porTeclado = pantalla.abierto !== que;
+                    if (pantalla.mostrar) { pantalla.alternar(que, b); return; }
+                    // Escondida, los botones aun no tienen lugar: primero sale la barra y luego la ventanita.
+                    pantalla.llamada = true;
+                    pedida.que = que; pedida.boton = b; pedida.restart();
+                }
+            }
+            Timer { id: pedida; property string que: ""; property var boton: null; interval: 120; onTriggered: pantalla.alternar(que, boton) }
+            function alternar(que, boton) {
+                if (conMenu) Paneles.activo = "";      // la ventanita sale en lugar del menu
+                if (abierto === que) { ir(""); return; }
+                // Un boton quitado en los ajustes no tiene lugar: la ventanita sale a la derecha.
+                ancla = boton.visible ? boton.mapToItem(null, boton.width / 2, 0).x : modelData.width;
+                ir(que);
+                if (que === "avisos") avs.visto();
+            }
+            // Menu de un icono de la bandeja.
+            property var iconoMenu: null
+            property real anclaMenu: 0
+            property bool menuSaliendo: false
+            function abrirMenu(icono, x) { quitarMenu.stop(); menuSaliendo = false; anclaMenu = x; iconoMenu = icono; ir(""); }
+            function cerrarMenu() { if (iconoMenu) { menuSaliendo = true; quitarMenu.restart(); } }
+            Timer { id: quitarMenu; interval: 200; onTriggered: pantalla.iconoMenu = null }
+            LazyLoader {
+                active: pantalla.iconoMenu !== null
+                Menu {
+                    screen: pantalla.modelData
+                    menu: pantalla.iconoMenu?.menu ?? null
+                    ancla: pantalla.anclaMenu
+                    arriba: pantalla.alto + 4
+                    saliendo: pantalla.menuSaliendo
+                    onCerrar: pantalla.cerrarMenu()
+                }
+            }
+
+            // Se cierra si el cursor no esta ni en la barra ni en la ventanita (ni hay un menu abierto).
+            readonly property bool encima: cuerpoHover.hovered || (iconoMenu !== null && !menuSaliendo) || (normal.item?.encima ?? false)
+                                           || (avisosPriv.item?.encima ?? false) || (avisosPub.item?.encima ?? false)
+                                           || (internetPriv.item?.encima ?? false) || (internetPub.item?.encima ?? false) || (grabar.item?.encima ?? false)
+            onEncimaChanged: {
+                if (encima) { irse.stop(); porTeclado = false; }
+                else if (!porTeclado) irse.restart();
+            }
+            Timer {
+                id: irse
+                interval: 300
+                onTriggered: {
+                    // Con los detalles de una notificacion abiertos encima, espera a que se cierren.
+                    if (Paneles.encimaDeTodo > 0) return;
+                    pantalla.ir("");
+                    if (!pantalla.fijaAqui) pantalla.llamada = false;
+                }
+            }
+            Connections {
+                target: Paneles
+                function onEncimaDeTodoChanged() { if (Paneles.encimaDeTodo === 0 && !pantalla.encima && !pantalla.porTeclado) irse.restart(); }
+            }
+
+            // Orilla de arriba: 2 px que esperan al cursor. Si la barra ya se ve, no hace falta.
+            PanelWindow {
+                screen: pantalla.modelData
+                visible: !pantalla.mostrar
+                anchors { top: true; left: true; right: true }
+                implicitHeight: 2
+                exclusionMode: ExclusionMode.Ignore
+                color: "transparent"
+                WlrLayershell.layer: WlrLayer.Top
+                WlrLayershell.namespace: "escritorio-barra-orilla"
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onEntered: llegar.restart()
+                    onExited: llegar.stop()
+                }
+                Timer { id: llegar; interval: Math.max(1, barra.espera); onTriggered: pantalla.llamada = true }
+            }
+
+            // Velo detras de la ventanita: negro bajo la barra que se pierde hacia abajo, como el de
+            // Super+A. No recibe el raton, y se queda al pasar de una ventanita a otra.
+            property bool velado: false
+            PanelWindow {
+                screen: pantalla.modelData
+                visible: pantalla.velado || velo.valor > 0.01
+                anchors { top: true; bottom: true; left: true; right: true }
+                margins.top: pantalla.alto
+                exclusionMode: ExclusionMode.Ignore
+                color: "transparent"
+                WlrLayershell.layer: WlrLayer.Top
+                WlrLayershell.namespace: "escritorio-barra-velo"
+                mask: Region {}
+                Resorte { id: velo; inicio: 0; meta: pantalla.velado ? 1 : 0; respuesta: pantalla.velado ? 0.2 : 0.14; freno: 1 }
+                Rectangle {
+                    anchors.fill: parent
+                    opacity: Math.max(0, Math.min(1, velo.valor))
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.85) }
+                        GradientStop { position: 1; color: "transparent" }
+                    }
+                }
+            }
+
+            PanelWindow {
+                id: ventana
+                screen: pantalla.modelData
+                visible: pantalla.mostrar || entra.valor > 0.01
+                anchors { top: true; left: true; right: true }
+                // Abajo sobra lugar (transparente y sin recibir clics, ver mask) para lo que baja al pasar
+                // el cursor.
+                implicitHeight: pantalla.alto + 56
+                // Solo fijada le pide espacio a niri; asomada pasa por encima sin mover ventanas.
+                // (Escribir exclusiveZone obliga el modo Normal: por eso la zona es 0 si no esta fijada.)
+                exclusionMode: ExclusionMode.Normal
+                exclusiveZone: pantalla.fijaAqui ? pantalla.alto : 0
+                color: "transparent"
+                WlrLayershell.layer: pantalla.conMenu || pantalla.velado ? WlrLayer.Overlay : WlrLayer.Top
+                WlrLayershell.namespace: "escritorio-barra"
+                mask: Region { item: cuerpo }
+
+                // Con el cursor en la barra: los rotulos de los botones (RotuloArriba) y el degradado que deja
+                // leerlos (Toolbar.cs). Es un popup para quedar encima del menu y de las ventanitas.
+                readonly property Item rotulos: capaRotulos
+                PopupWindow {
+                    anchor.window: ventana
+                    anchor.onAnchoring: {       // QT_SCALE_FACTOR corre el ancla en el segundo monitor (ver Globo)
+                        const de = 1 - 1 / (parseFloat(Quickshell.env("QT_SCALE_FACTOR")) || 1);
+                        anchor.rect.x = pantalla.modelData.x * de;
+                        anchor.rect.y = pantalla.alto + pantalla.modelData.y * de;
+                    }
+                    anchor.rect.width: 1
+                    anchor.rect.height: 1
+                    anchor.edges: Edges.Top | Edges.Left
+                    anchor.gravity: Edges.Bottom | Edges.Right
+                    anchor.adjustment: PopupAdjustment.None
+                    // Nunca 0 (la ventana lo vale un instante al volver a salir): niri desconecta a toda la UI.
+                    implicitWidth: Math.max(1, pantalla.modelData.width)
+                    implicitHeight: Math.max(1, 80 * pantalla.u)
+                    color: "transparent"
+                    mask: Region {}
+                    visible: cuerpoHover.hovered || degradado.opacity > 0
+                    Rectangle {
+                        id: degradado
+                        // Con una ventanita abierta solo oscurece mientras hay un rotulo que leer.
+                        readonly property bool sale: cuerpoHover.hovered && (!pantalla.velado || capaRotulos.dueno !== null)
+                        anchors.fill: parent
+                        opacity: sale ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Movimiento.ms(degradado.sale ? 2500 : 200); easing.type: Easing.OutQuint } }
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.7) }
+                            GradientStop { position: 1; color: "transparent" }
+                        }
+                    }
+                    Item {
+                        id: capaRotulos
+                        property Item dueno: null   // el rotulo que se esta mostrando
+                        scale: pantalla.u
+                        transformOrigin: Item.TopLeft
+                    }
+                }
+
+                Resorte { id: entra; meta: pantalla.mostrar ? 1 : 0; respuesta: 0.2; freno: 0.9 }   // mas rapido que "suave"
+
+                Item {
+                    id: cuerpo
+                    width: parent.width
+                    height: pantalla.alto
+                    y: -(pantalla.alto + 16) * (1 - entra.valor)
+                    opacity: Math.min(1, entra.valor * 1.5)
+                    HoverHandler { id: cuerpoHover }
+
+                    FondoBarra { anchors.fill: parent; conSombra: !pantalla.conMenu }
+
+                    // Por dentro va en unidades de osu! (42 de alto) y se agranda junto, como el menu.
+                    Item {
+                        id: dentro
+                        width: cuerpo.width / pantalla.u
+                        height: 42
+                        scale: pantalla.u
+                        transformOrigin: Item.TopLeft
+
+                        // ---- izquierda: ajustes e inicio
+                        Row {
+                            id: izquierda
+                            x: 8
+                            BotonArriba { icono: "󰢻"; texto: "ajustes"; detalle: "cambia el escritorio a tu gusto"; atajo: Atajos.de("ajustes"); onPulsado: barra.abrirModulo("ajustes") }
+                            Item { width: 17; height: 1 }
+                            BotonArriba {
+                                icono: pantalla.conMenu ? "󰚡" : "󰀻"
+                                texto: pantalla.conMenu ? "volver al escritorio" : "aplicaciones"
+                                detalle: pantalla.conMenu ? "" : "abre tus programas"
+                                atajo: pantalla.conMenu ? "" : Atajos.de("aplicaciones")
+                                // Con el portapapeles (o el menu) abierto, cierra el que este.
+                                onPulsado: if (pantalla.conMenu) Paneles.activo = ""; else barra.abrirModulo("aplicaciones")
+                            }
+                        }
+
+                        // ---- centro: el escritorio, o las categorias mientras el menu esta abierto
+                        Resorte { id: cambio; meta: pantalla.conMenu ? 1 : 0; respuesta: 0.22; freno: 1 }
+                        Item {
+                            id: centro
+                            anchors.left: izquierda.right
+                            anchors.right: derecha.left
+                            height: 42
+                            clip: cambio.valor > 0.01 && cambio.valor < 0.99
+
+                            RowLayout {
+                                width: parent.width
+                                height: 42
+                                y: 42 * cambio.valor
+                                opacity: Math.max(0, 1 - cambio.valor)
+                                visible: opacity > 0.01
+                                spacing: 4
+                                Espacios { visible: barra.ver("espacios"); Layout.fillHeight: true; niri: wm; salida: pantalla.nombre }
+                                Tareas {
+                                    visible: barra.ver("ventanas")
+                                    Layout.leftMargin: 6
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    niri: wm
+                                    espacio: wm.activoDe(pantalla.nombre)?.id ?? -1
+                                }
+                            }
+
+                            Item {
+                                width: parent.width
+                                height: 42
+                                y: -42 * (1 - cambio.valor)
+                                opacity: Math.max(0, Math.min(1, cambio.valor))
+                                visible: opacity > 0.01
+                                Modos { lista: Paneles.modos; activo: Paneles.modo; onElegido: x => Paneles.modoElegido(x) }
+                                Row {
+                                    anchors.right: parent.right
+                                    BotonArriba { icono: "󰅌"; texto: "portapapeles"; detalle: "todo lo que has copiado"; atajo: Atajos.de("portapapeles"); onPulsado: Paneles.llamar("portapapeles", "alternar") }
+                                }
+                            }
+                        }
+
+                        // ---- derecha: el estado, el usuario, el reloj y las notificaciones
+                        Row {
+                            id: derecha
+                            anchors.right: parent.right
+                            anchors.rightMargin: 4
+                            height: 42
+                            // Lo que suena; el clic en el titulo abre su tarjeta, donde se elige el reproductor.
+                            Musica {
+                                id: bMusica
+                                readonly property bool hay: barra.reproductor !== null
+                                onHayChanged: if (!hay && pantalla.abierto === "musica") pantalla.ir("")
+                                abierta: pantalla.abierto === "musica"
+                                reproductor: barra.ver("musica") ? barra.reproductor : null
+                                cuantos: barra.reproductores.length
+                                onAbrir: pantalla.alternar("musica", bMusica)
+                                Fijar { clave: "musica"; duena: barra }
+                            }
+                            // Lo de segundo plano, solo en el escritorio (el menu tiene lo suyo).
+                            Bandeja {
+                                visible: barra.ver("bandeja") && !pantalla.conMenu && cuantos > 0
+                                viva: pantalla.mostrar
+                                onPedirMenu: (icono, x) => pantalla.abrirMenu(icono, x)
+                            }
+                            // Compartiendo o grabando pantalla.
+                            // Grabar, capturar y lo que se comparte. Sin nada en curso abre el dialogo; grabando o
+                            // compartiendo sale en rojo, tambien fuera del menu, y abre su ventanita.
+                            BotonArriba {
+                                id: bGrabar
+                                readonly property bool enCurso: wm.compartiendo || Paneles.grabando !== null
+                                visible: pantalla.conMenu || enCurso || pantalla.abierto === "grabar"
+                                icono: Paneles.grabando ? "󰑊" : wm.compartiendo ? "󰄘" : "󰄄"
+                                texto: Paneles.grabando ? "grabando" : wm.compartiendo ? "compartiendo" : "grabar o capturar"
+                                detalle: enCurso ? "detenlo o toma una captura" : "video o foto de la pantalla"
+                                atajo: enCurso ? "" : Atajos.de("grabar")
+                                tonoReposo: enCurso ? Tema.rojo : "#ffffff"
+                                activo: pantalla.abierto === "grabar"
+                                onPulsado: {
+                                    if (enCurso || activo) { pantalla.alternar("grabar", bGrabar); return; }
+                                    Paneles.activo = "";
+                                    Paneles.llamar("grabar", "alternar");
+                                }
+                                Fijar { clave: "compartiendo"; duena: barra }
+                            }
+                            // VPN de WireGuard activa: escudo verde junto a internet.
+                            BotonArriba {
+                                visible: cnx.vpn && barra.ver("vpn")
+                                icono: "󰦝"; texto: "vpn activa"; detalle: cnx.vpns.map(v => v.nombre).join(", ")
+                                tonoReposo: Tema.exito
+                                onPulsado: pantalla.alternar("internet", bInternet)
+                            }
+                            BotonArriba {
+                                id: bInternet
+                                visible: barra.ver("internet")
+                                icono: cnx.iconoRed; texto: "conexiones"
+                                detalle: cnx.avion ? "modo avión" : "internet, bluetooth y vpn" + (barra.btConectados > 0 ? " · " + barra.btConectados + (barra.btConectados > 1 ? " aparatos conectados" : " aparato conectado") : "")
+                                cuenta: barra.btConectados
+                                activo: pantalla.abierto === "internet"
+                                onPulsado: pantalla.alternar("internet", bInternet)
+                            }
+                            BotonArriba {
+                                id: bUsb
+                                visible: cnx.memorias.length > 0 && barra.ver("usb")
+                                icono: "󰕓"; texto: "usb"; detalle: "tus memorias conectadas"
+                                cuenta: cnx.memorias.length
+                                activo: pantalla.abierto === "usb"
+                                onPulsado: pantalla.alternar("usb", bUsb)
+                            }
+                            BotonArriba {
+                                id: bAudio
+                                visible: barra.ver("audio")
+                                icono: barra.iconoAudio
+                                texto: "audio"
+                                detalle: "volumen, salidas y micrófono"
+                                nivel: barra.salidaAudio?.audio ? (barra.salidaAudio.audio.muted ? 0 : barra.salidaAudio.audio.volume) : -1
+                                activo: pantalla.abierto === "audio"
+                                onPulsado: pantalla.alternar("audio", bAudio)
+                            }
+                            BotonArriba {
+                                id: bEnergia
+                                visible: barra.ver("energia")
+                                // Sin bateria (una de escritorio) es solo el brillo.
+                                icono: barra.hayPila ? Tema.pila(barra.carga, !UPower.onBattery) : "󰖨"
+                                texto: barra.hayPila ? "energía" : "brillo"
+                                detalle: (barra.hayPila ? "batería al " + Math.round(barra.carga * 100) + " % · " : "") + "la rueda cambia el brillo"
+                                tonoReposo: barra.hayPila && UPower.onBattery && barra.carga <= 0.2 ? Tema.rojo : "#ffffff"
+                                activo: pantalla.abierto === "energia"
+                                onPulsado: pantalla.alternar("energia", bEnergia)
+                                WheelHandler {
+                                    // 5 % por muesca; el touchpad manda pedacitos, que se juntan.
+                                    property real junta: 0
+                                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                                    onWheel: e => {
+                                        junta += e.angleDelta.y;
+                                        const n = Math.trunc(junta / 120);
+                                        junta -= n * 120;
+                                        if (n !== 0) Brillo.mover(Preferencias.leer("volumenes.paso", 5) / 100 * n);
+                                    }
+                                }
+                            }
+                            Item { width: 10; height: 1 }
+                            Reloj {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: barra.ver("reloj")
+                                extra: barra.ver("bateria") ? barra.bateria : ""
+                                conFecha: barra.ver("fecha")
+                                doceHoras: barra.doceHoras
+                                segundos: barra.conSegundos
+                                conRotulo: true
+                                Fijar { clave: "reloj"; duena: barra }
+                            }
+                            BotonArriba {
+                                id: bAvisos
+                                visible: barra.ver("avisos")
+                                icono: avs.modo === "nomolestar" ? "󰂛" : avs.modo === "discreto" ? "󰂠" : (avs.sinVer > 0 ? "󰂞" : "󰂚")
+                                texto: "notificaciones"
+                                detalle: avs.sinVer > 0 ? avs.sinVer + " sin ver" : "lo que te han avisado"
+                                cuenta: avs.sinVer
+                                activo: pantalla.abierto === "avisos"
+                                onPulsado: pantalla.alternar("avisos", bAvisos)
+                                Fijar { clave: "avisos"; duena: barra }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---- lo fijado: una pastilla arriba a la derecha de la principal, mientras la barra no se ve
+            Component {
+                id: cCompartiendo
+                BotonBarra {
+                    visible: wm.compartiendo || Paneles.grabando !== null
+                    implicitWidth: visible ? 40 : 0
+                    icono: "󰄘"; texto: "Compartiendo o grabando pantalla"
+                    activo: true
+                    tono: Tema.rojo
+                }
+            }
+            Component {
+                id: cGraficas
+                Row {
+                    spacing: 4
+                    Grafica { series: [rec.ram, rec.swap]; tonos: [Tema.lima, Tema.naranja]; implicitWidth: 48; implicitHeight: 22 }
+                    Grafica { series: [rec.cpu, rec.gpu]; tonos: [Tema.azul, Tema.rosa]; implicitWidth: 48; implicitHeight: 22 }
+                }
+            }
+            Component { id: cMusicaFija; Musica { reproductor: barra.reproductor; cuantos: barra.reproductores.length; implicitHeight: 40; onAbrir: barra.pedir("musica") } }
+            Component {
+                id: cAvisosFijo
+                BotonBarra {
+                    visible: avs.sinVer > 0
+                    implicitWidth: visible ? 40 : 0
+                    icono: "󰂞"; texto: "Notificaciones"; tono: Tema.rosa
+                    cuenta: avs.sinVer
+                    activo: true
+                }
+            }
+            Component { id: cRelojFijo; Reloj { conFecha: false; doceHoras: barra.doceHoras; segundos: barra.conSegundos } }
+            PanelWindow {
+                screen: pantalla.modelData
+                visible: pantalla.nombre === barra.dondeFija && !pantalla.mostrar && entra.valor < 0.01 && fijas.width > 0
+                anchors { top: true; right: true }
+                margins { top: 6; right: 8 }
+                implicitWidth: fijas.width + 20
+                implicitHeight: 48
+                exclusionMode: ExclusionMode.Ignore
+                color: "transparent"
+                WlrLayershell.layer: WlrLayer.Top
+                WlrLayershell.namespace: "escritorio-barra-fijos"
+                Forma {
+                    anchors.fill: parent
+                    inclinacion: 0
+                    sombra: true
+                    color: Tema.alfa(Tema.fondoAlto, 0.92)
+                }
+                Row {
+                    id: fijas
+                    x: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+                    Repeater {
+                        model: barra.fijos
+                        Loader {
+                            required property string modelData
+                            anchors.verticalCenter: parent?.verticalCenter
+                            sourceComponent: ({ compartiendo: cCompartiendo, graficas: cGraficas,
+                                                musica: cMusicaFija, avisos: cAvisosFijo, reloj: cRelojFijo })[modelData] ?? null
+                        }
+                    }
+                }
+            }
+
+            // ---- las ventanitas
+            Component { id: cInternet; Internet { con: cnx; wifi: wf; onCerrar: { pantalla.ir(""); pantalla.llamada = false; } } }
+            Component { id: cMusica; Reproduciendo { reproductores: barra.reproductores; reproductor: barra.reproductor; onElegir: d => barra.elegido = d } }
+            Component { id: cSonido; Sonido {} }
+            Component { id: cEnergia; Energia {} }
+            Component { id: cUsb; Memorias { con: cnx } }
+            Component { id: cAvisos; Notificaciones { avisos: avs; compartiendo: wm.compartiendo } }
+
+            LazyLoader {
+                id: normal
+                readonly property var suyas: ["musica", "audio", "usb", "energia"]
+                // No llamarla `dentro`: hay un Item con ese id, QML toma el Item y nunca se cerraba.
+                readonly property bool abierta: suyas.includes(pantalla.abierto)
+                active: abierta || suyas.includes(pantalla.saliendo)
+                Tablero {
+                    screen: pantalla.modelData
+                    ancla: pantalla.ancla
+                    arriba: pantalla.alto
+                    contenido: ({ musica: cMusica, audio: cSonido, usb: cUsb, energia: cEnergia })[normal.abierta ? pantalla.abierto : pantalla.saliendo] ?? null
+                    saliendo: !normal.abierta
+                    onCerrar: pantalla.ir("")
+                }
+            }
+            // La de grabar tambien: que no salga en lo que se esta compartiendo.
+            LazyLoader {
+                id: grabar
+                active: pantalla.abierto === "grabar" || pantalla.saliendo === "grabar"
+                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: true; contenido: cGrabando; saliendo: pantalla.abierto !== "grabar" }
+            }
+            Component { id: cGrabando; Grabando { niri: wm; onCerrar: { pantalla.ir(""); pantalla.llamada = false; } } }
+            // Internet: privada salvo que se pida en los ajustes. Con el QR siempre: lleva la contrasena.
+            LazyLoader {
+                id: internetPriv
+                active: (pantalla.abierto === "internet" || pantalla.saliendo === "internet") && barra.internetPrivada
+                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: true; contenido: cInternet; saliendo: pantalla.abierto !== "internet" }
+            }
+            LazyLoader {
+                id: internetPub
+                active: (pantalla.abierto === "internet" || pantalla.saliendo === "internet") && !barra.internetPrivada
+                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: false; contenido: cInternet; saliendo: pantalla.abierto !== "internet" }
+            }
+            readonly property bool conInternet: abierto === "internet" || saliendo === "internet"
+            onConInternetChanged: barra.hayInternetAbierto = conInternet
+            LazyLoader {
+                id: avisosPriv
+                active: (pantalla.abierto === "avisos" || pantalla.saliendo === "avisos") && avs.privado
+                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: true; contenido: cAvisos; saliendo: pantalla.abierto !== "avisos" }
+            }
+            LazyLoader {
+                id: avisosPub
+                active: (pantalla.abierto === "avisos" || pantalla.saliendo === "avisos") && !avs.privado
+                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: false; contenido: cAvisos; saliendo: pantalla.abierto !== "avisos" }
+            }
+        }
+    }
+}

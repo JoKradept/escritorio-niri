@@ -1,0 +1,31 @@
+// node modulos/ventanas/prueba.js   revisa el KDL (con niri validate) y las filas de atajos.
+const fs = require("fs"), os = require("os"), assert = require("assert"), { execFileSync } = require("child_process");
+const carga = (f, n) => new Function(fs.readFileSync(__dirname + "/" + f, "utf8").replace(".pragma library", "") + "return {" + n + "};")();
+const V = carga("ventanas.js", "fabrica, kdl"), A = carga("atajos.js", "filas");
+
+const base = { "layout.gaps": [14], "layout.border.off": [true], "window-rule.geometry-corner-radius": [12], "input.focus-follows-mouse.max-scroll-amount": ["0%"] };
+const f = V.fabrica(base);
+assert.deepStrictEqual([f.espacio, f.radio, f.borde, f.sigue, f.limite, f.anillo, f.ancho], [14, 12, false, true, 0, true, "base"]);
+assert.strictEqual(V.kdl({}, base), "\n");
+assert(V.kdl({ bordeAncho: 6 }, base).includes("off"), "el ancho solo no debe prender el borde");
+assert(!V.kdl({ espacio: "1; quit" }, base).includes("quit"));
+
+const todo = V.kdl({ espacio: 20, ancho: 0.66667, centrar: "always", unica: false, izquierda: 8, anillo: false, anilloAncho: 5, borde: true, bordeAncho: 2,
+    sombra: true, sombraSuave: 10, sombraTamano: 2, radio: 0, opacidad: 90, sigue: true, limite: -1, salta: true, regresa: true, vacio: true,
+    esquina: "no", zoom: 40, pegar: false, ayuda: false, pestanas: "tabbed", lado: "top", unaSola: true }, base);
+const tmp = fs.mkdtempSync(os.tmpdir() + "/ventanas-") + "/t.kdl";
+for (const texto of [todo, V.kdl({ esquina: "bottom-right", pegar: true, ayuda: true }, {})]) {
+    fs.writeFileSync(tmp, texto);
+    execFileSync("/usr/bin/niri", ["validate", "-c", tmp], { stdio: "pipe" });
+}
+fs.rmSync(require("path").dirname(tmp), { recursive: true });
+
+const b = (teclas, accion, args = [], titulo = "") => ({ teclas, accion, args, titulo });
+const filas = A.filas([b("Mod+1", "focus-workspace", ["1"]), b("Mod+2", "focus-workspace", ["2"]), b("Mod+3", "focus-workspace", ["3"]),
+    b("Mod+Left", "focus-column-left"), b("Mod+H", "focus-column-left"),
+    b("XF86AudioLowerVolume", "spawn-sh", ["wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1-"])]);
+assert.deepStrictEqual(filas.map(x => x.texto), ["Enfocar la columna de la izquierda", "Ir al espacio de trabajo (por número)", "Bajar el volumen"]);
+assert.deepStrictEqual(filas[0].combos, [["Super", "←"], ["Super", "H"]]);
+assert.deepStrictEqual(filas[1].combos, [["Super", "1 – 3"]]);
+assert(filas[0].palabras.includes("Super izquierda"));
+console.log("bien");

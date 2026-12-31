@@ -1,0 +1,6 @@
+[mgr]
+prepend_keymap = [
+	{ on = "<Enter>", run = "enter", desc = "Entrar" },
+	{ on = "s", run = "quit", desc = "Guardar aquí" },
+	{ on = "q", run = "quit --no-cwd-file", desc = "Cancelar" },
+]

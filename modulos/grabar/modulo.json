@@ -1,0 +1,8 @@
+{
+  "nombre": "grabar",
+  "descripcion": "Capturar y grabar la pantalla con la distribución de Spectacle (KDE): sección, dibujos encima, guardar, copiar y leer texto; el video, con pausa, cámara, repetición y recorte. Cada función se prende y apaga en su configuración.",
+  "requiere": ["niri", "gpu-screen-recorder", "ffmpeg", "imagemagick", "wl-clipboard", "python-gobject (Guardar como)", "zbar (códigos QR)", "python-numpy (captura larga)", "tesseract y tesseract-data-spa (copiar texto; opcional)", "jq", "libnotify", "systemd (usuario)", "permisos u otro portal de ScreenCast (ventana)"],
+  "ipc": { "target": "grabar", "funciones": ["alternar", "foto", "detener", "pausa", "ultimos", "tomar", "editar", "recortar"] },
+  "atajo_sugerido": "Mod+S (video) y Mod+Shift+S (foto, `foto` en vez de `alternar`) { spawn \"qs\" \"-c\" \"escritorio\" \"ipc\" \"call\" \"grabar\" \"alternar\"; }",
+  "notas": "Con «Respetar apps ocultas» todo pasa por el portal y la sección se recorta al guardar. Sin él, pantalla y sección leen la imagen de la GPU y sale todo."
+}

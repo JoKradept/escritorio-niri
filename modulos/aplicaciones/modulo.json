@@ -1,0 +1,7 @@
+{
+  "nombre": "aplicaciones",
+  "descripcion": "Menú de aplicaciones en carrusel, como la selección de canciones de osu!.",
+  "requiere": ["kitty (solo para programas de terminal)"],
+  "ipc": { "target": "aplicaciones", "funciones": ["alternar", "abrir", "cerrar"] },
+  "atajo_sugerido": "Mod+Space { spawn \"qs\" \"-c\" \"escritorio\" \"ipc\" \"call\" \"aplicaciones\" \"alternar\"; }"
+}
