@@ -200,14 +200,14 @@ Cajon {
                     readonly property real inclinacion: 0
                     readonly property bool suya: modelData === panel.reproductor
                     Layout.fillWidth: true
-                    implicitHeight: 24
+                    implicitHeight: 28
                     Rectangle { anchors.fill: parent; color: Qt.rgba(1, 1, 1, toque.containsMouse ? 0.06 : 0) }
                     Row {
                         x: 15
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 8
                         Letra {
-                            width: Math.min(implicitWidth, fila.width - quien.implicitWidth - 40)
+                            width: Math.min(implicitWidth, fila.width - quien.implicitWidth - 76)
                             text: fila.modelData.trackTitle || "Sin título"
                             osu: 16
                             tono: fila.suya ? panel.amarillo : "#ffffff"
@@ -217,6 +217,16 @@ Cajon {
                     }
                     Suena { target: toque }
                     MouseArea { id: toque; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: panel.elegir(fila.modelData.dbusName) }
+                    BotonMusica {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        lado: 26
+                        icono: fila.modelData.isPlaying ? "󰏤" : "󰐊"; texto: fila.modelData.isPlaying ? "Pausa" : "Reproducir"
+                        activo: fila.modelData.isPlaying
+                        enabled: fila.modelData.canTogglePlaying
+                        onPulsado: fila.modelData.togglePlaying()
+                    }
                     activeFocusOnTab: true
                     Keys.onPressed: e => Tema.tecla(e, fila, () => panel.elegir(fila.modelData.dbusName))
                     Enfoque {}

@@ -100,7 +100,19 @@ Scope {
 
     // ---- musica: todos los reproductores (playerctld solo copia al ultimo: no se cuenta)
     readonly property var reproductores: Mpris.players.values.filter(p => !p.dbusName.includes("playerctld"))
-    property string elegido: ""
+    property string elegido: ""             // se queda en uno: pausarlo no salta a otro que ya sonaba
+    onReproductorChanged: Qt.callLater(() => { if (barra.reproductor) barra.elegido = barra.reproductor.dbusName; })
+    // Solo cambia solo cuando otro empieza a sonar y el de ahora esta callado.
+    Instantiator {
+        model: Mpris.players
+        QtObject {
+            required property var modelData
+            readonly property bool suena: modelData.isPlaying
+            onSuenaChanged: if (suena && !modelData.dbusName.includes("playerctld") && !barra.reproductor?.isPlaying) barra.elegido = modelData.dbusName
+        }
+    }
+    // El telefono: BlueZ no lo pone con los demas reproductores; mpris-proxy (de bluez-utils) si.
+    Process { running: barra.bt?.enabled ?? false; command: ["mpris-proxy"] }
     readonly property var reproductor: reproductores.find(p => p.dbusName === elegido)
                                        ?? reproductores.find(p => p.isPlaying) ?? reproductores[0] ?? null
 
