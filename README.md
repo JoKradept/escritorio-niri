@@ -164,3 +164,12 @@ pasar el ratón, escribir y mover barras). Un control los usa con `Suena { targe
 - Medidas, colores y animaciones de [osu!](https://github.com/ppy/osu), MIT: `nucleo/LICENCIA-osu.txt`.
 - Sonidos de [osu-resources](https://github.com/ppy/osu-resources), **CC BY-NC 4.0** (sin uso comercial): `nucleo/sonidos/LICENCIA.txt`.
 - Letras Quicksand y Michroma, OFL: `nucleo/fuentes/`.
+
+## Licencia
+
+Copyright (C) 2026 JoKradept. El código es libre bajo la [GPL](LICENSE), versión 3 o, si prefieres, una posterior: puedes
+usarlo, cambiarlo y compartirlo, y si repartes una versión modificada compartes también su código con la misma licencia.
+Se entrega sin garantía.
+
+No cubre lo que es de otros, que conserva la suya (ver Créditos). Los sonidos no permiten uso comercial: para vender algo
+basado en este repositorio hay que quitar `nucleo/sonidos/`.
