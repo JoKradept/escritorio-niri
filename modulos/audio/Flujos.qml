@@ -11,8 +11,10 @@ Scope {
     property var apps: []
     property bool lista: false
     readonly property var nodos: Pipewire.nodes.values.filter(n => n.audio !== null && n.isSink && n.isStream && n.name !== "escritorio-sonidos")
-    readonly property var enlaces: Pipewire.linkGroups.values
-    readonly property var sonando: enlaces.filter(e => e.source && e.state === PwLinkState.Active).map(e => e.source.id)
+    // Solo los de esas apps. Los de escritorio-sonidos duran un instante: pedir uno que ya se fue es un error de
+    // PipeWire, y Quickshell responde reiniciando toda la conexion (parpadeaban los aparatos y volumenes).
+    readonly property var enlaces: Pipewire.linkGroups.values.filter(e => nodos.includes(e.source))
+    readonly property var sonando: enlaces.filter(e => e.state === PwLinkState.Active).map(e => e.source.id)
 
     onNodosChanged: apps = Util.porApp(nodos, sonando, apps.map(a => a.clave))
     // PipeWire tarda un instante en decir que esta sonando.
