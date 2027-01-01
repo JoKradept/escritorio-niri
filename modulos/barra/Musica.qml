@@ -14,7 +14,7 @@ Item {
     signal abrir
 
     visible: reproductor !== null
-    implicitWidth: visible ? 232 : 0
+    implicitWidth: visible ? 268 : 0
     implicitHeight: 40
 
     Rectangle {
@@ -80,22 +80,18 @@ Item {
     Row {
         id: controles
         anchors.right: parent.right
-        anchors.rightMargin: 2
         anchors.verticalCenter: parent.verticalCenter
-        BotonBarra {
-            implicitWidth: 28; implicitHeight: 32; tonoReposo: "#ffffff"
-            icono: "󰒮"; texto: "Anterior"
+        BotonArriba {
+            icono: "󰒮"; texto: "anterior"
             opacity: musica.reproductor?.canGoPrevious ? 1 : 0.35
             onPulsado: if (musica.reproductor?.canGoPrevious) musica.reproductor.previous()
         }
-        BotonBarra {
-            implicitWidth: 28; implicitHeight: 32; tonoReposo: "#ffffff"
-            icono: musica.reproductor?.isPlaying ? "󰏤" : "󰐊"; texto: musica.reproductor?.isPlaying ? "Pausa" : "Reproducir"
+        BotonArriba {
+            icono: musica.reproductor?.isPlaying ? "󰏤" : "󰐊"; texto: musica.reproductor?.isPlaying ? "pausa" : "reproducir"
             onPulsado: if (musica.reproductor?.canTogglePlaying) musica.reproductor.togglePlaying()
         }
-        BotonBarra {
-            implicitWidth: 28; implicitHeight: 32; tonoReposo: "#ffffff"
-            icono: "󰒭"; texto: "Siguiente"
+        BotonArriba {
+            icono: "󰒭"; texto: "siguiente"
             opacity: musica.reproductor?.canGoNext ? 1 : 0.35
             onPulsado: if (musica.reproductor?.canGoNext) musica.reproductor.next()
         }
