@@ -16,6 +16,7 @@ Scope {
     property bool repite: false
     property bool encima: false         // sobre el menu o el portapapeles abierto, sin cerrarlo
     signal repetido
+    readonly property var lienzos: Lienzos      // que ya existan antes de abrir
 
     // Al cerrar, el panel sigue vivo un instante para irse con su animacion. Si se vuelve a
     // abrir en ese momento, regresa desde donde iba. El panel puede tener `saliendo`.
@@ -29,7 +30,7 @@ Scope {
     Timer { id: despedida; interval: lanzador.tarda; onTriggered: lanzador.saliendo = false }
 
     function abrir() {
-        if (!abierto) enfocada.running = true;
+        if (!abierto) enfocada.preguntar();
     }
     function cerrar() {
         abierto = false;
@@ -58,25 +59,15 @@ Scope {
         function cerrar(): void { lanzador.cerrar(); }
     }
 
-    Process {
+    PantallaFoco {
         id: enfocada
-        command: ["niri", "msg", "--json", "focused-output"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let nombre = "";
-                try {
-                    nombre = JSON.parse(text).name;
-                } catch (e) {}
-                const lista = Quickshell.screens;
-                lanzador.pantalla = lista.length ? lista[0] : null;
-                for (let i = 0; i < lista.length; i++)
-                    if (lista[i].name === nombre) lanzador.pantalla = lista[i];
-                const aqui = lanzador.pantalla?.name ?? "";
-                Paneles.debajo = lanzador.encima && Paneles.bajoBarra && Paneles.pantalla === aqui ? Paneles.activo : "";
-                Paneles.pantalla = aqui;
-                Paneles.activo = lanzador.nombre;
-                lanzador.abierto = true;
-            }
+        onHallada: p => {
+            lanzador.pantalla = p;
+            const aqui = p?.name ?? "";
+            Paneles.debajo = lanzador.encima && Paneles.bajoBarra && Paneles.pantalla === aqui ? Paneles.activo : "";
+            Paneles.pantalla = aqui;
+            Paneles.activo = lanzador.nombre;
+            lanzador.abierto = true;
         }
     }
 

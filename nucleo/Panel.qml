@@ -1,12 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 import qs.nucleo
 
-// Ventana de un modulo: velo oscuro y tarjeta inclinada (paralelogramo) con franja de
+// Panel de un modulo: velo oscuro y tarjeta inclinada (paralelogramo) con franja de
 // encabezado. Cada pieza del contenido se recorre siguiendo la diagonal de la tarjeta.
-PanelWindow {
+Hoja {
     id: panel
 
     property var pantalla
@@ -17,19 +16,10 @@ PanelWindow {
     property int ancho: 640
     default property alias contenido: cuerpo.data
     property alias accesorios: accesorios.data
-    property bool saliendo: false       // lo pone Lanzador al cerrar
     signal cerrar
     signal aceptar
 
     screen: pantalla
-    anchors { top: true; bottom: true; left: true; right: true }
-    exclusionMode: ExclusionMode.Ignore
-    color: "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    // Al irse suelta el teclado y el raton de inmediato.
-    WlrLayershell.keyboardFocus: saliendo ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
-    mask: saliendo ? sinRaton : null
-    Region { id: sinRaton }
 
     // 0 = fuera, 1 = en su lugar. Como NowPlayingOverlay: llega con rebote y se va encogiendo.
     Resorte {
@@ -40,7 +30,6 @@ PanelWindow {
         rebote: panel.saliendo ? 0 : 0.6
         readonly property real vista: { const f = Math.pow(1 - avance, 5); return panel.saliendo ? f : 1 - f; }
     }
-    WlrLayershell.namespace: "escritorio-" + titulo.toLowerCase()
 
     Rectangle {
         anchors.fill: parent

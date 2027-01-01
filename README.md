@@ -157,6 +157,7 @@ caracter de **toda** la UI (las duraciones de osu!) se edita solo `Movimiento.qm
 | `Portada` | Imagen que al cambiar entra de lado (reproductor) |
 | `Relieve` | Capa de afuera del relieve |
 | `BarraScroll` | Barra de scroll inclinada (Seccion, Selector) |
+| `Hoja` | Panel de pantalla completa dentro de un Lanzador, en lugar de `PanelWindow`: vive en la ventana de su pantalla que ya existe (`Lienzos`). Crear una ventana detiene la UI unos 30 ms en NVIDIA |
 | `Lateral` | Barra lateral de alto completo desde la izquierda, como la configuracion de osu! (va en un Lanzador, igual que Panel) |
 | `Subtitulo` | Titulo de un grupo de controles dentro de un Apartado |
 | `Secciones` · `Bloque` | Un modulo aporta sus Apartados a los ajustes sin que nadie lo importe |

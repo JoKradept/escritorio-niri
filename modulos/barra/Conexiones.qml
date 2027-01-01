@@ -208,7 +208,7 @@ Scope {
     // `ip monitor` avisa de cada cambio; se juntan los avisos seguidos en una sola lectura.
     Process {
         running: true
-        command: ["ip", "monitor", "link", "address", "route"]
+        command: ["setpriv", "--pdeathsig", "TERM", "ip", "monitor", "link", "address", "route"]
         stdout: SplitParser { onRead: junta.restart() }
     }
     Timer { id: junta; interval: 400; onTriggered: con.releerRed() }
@@ -237,7 +237,7 @@ Scope {
     Timer { id: otraUsb; interval: 600; onTriggered: con.releerUsb() }
     Process {
         running: true
-        command: ["udevadm", "monitor", "--udev", "--subsystem-match=block"]
+        command: ["setpriv", "--pdeathsig", "TERM", "udevadm", "monitor", "--udev", "--subsystem-match=block"]
         stdout: SplitParser { onRead: juntaUsb.restart() }
     }
     Timer { id: juntaUsb; interval: 500; onTriggered: con.releerUsb() }

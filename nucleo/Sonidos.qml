@@ -51,7 +51,7 @@ Singleton {
         const ahora = Date.now();
         if (ahora - (ultima[nombre] ?? 0) < (espera ?? 20)) return;
         ultima[nombre] = ahora;
-        Quickshell.execDetached(["pw-cat", "-p", "--raw", "--format", "s16", "--channels", "2", "--latency", "20ms",
+        Quickshell.execDetached(["timeout", "10", "pw-cat", "-p", "--raw", "--format", "s16", "--channels", "2", "--latency", "20ms",
             "--rate", "" + Math.round(44100 * (tono ?? 1)), "--volume", (v * (perfil === "osu" ? 1 : 0.6)).toFixed(3),
             "-P", "{ node.name=escritorio-sonidos application.name=Escritorio state.restore-props=false }", carpeta + nombre + ".raw"]);
     }

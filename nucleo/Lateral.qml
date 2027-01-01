@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 import qs.nucleo
 
 // Barra lateral de alto completo que entra desde la izquierda, como la configuracion de osu!.
@@ -10,7 +9,7 @@ import qs.nucleo
 // A la izquierda lleva el indice de sus Apartados (los `parte: true` van metidos): un clic va a la seccion. La activa es
 // la que queda arriba al desplazarse (SectionsContainer de osu!). Si sus Bloques traen `grupo`, cada grupo lleva su letrero y las subsecciones solo salen en la activa.
 // Arriba, un buscador que filtra los controles por su etiqueta. Si no cabe, se desplaza.
-PanelWindow {
+Hoja {
     id: lateral
 
     property var pantalla
@@ -78,21 +77,12 @@ PanelWindow {
         seccion = a.soloTitulo ? apartados.slice(i + 1).find(b => !b.soloTitulo) ?? seccion : a;
         clicado = seccion;
     }
-    property bool saliendo: false       // lo pone Lanzador al cerrar
     readonly property bool desborda: rec.maximo > 0
     default property alias contenido: cuerpo.data
     signal cerrar
 
     screen: pantalla
-    anchors { top: true; bottom: true; left: true; right: true }
-    margins.top: Paneles.hayBarra ? Tema.altoBarra(pantalla) : 0        // la barra se queda a la vista, como en osu!
-    exclusionMode: ExclusionMode.Ignore
-    color: "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "escritorio-" + titulo.toLowerCase()
-    WlrLayershell.keyboardFocus: saliendo ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
-    mask: saliendo ? sinRaton : null
-    Region { id: sinRaton }
+    arriba: Paneles.hayBarra ? Tema.altoBarra(pantalla) : 0        // la barra se queda a la vista, como en osu!
 
     // Las dos barras entran y salen igual que en osu! (TRANSITION_LENGTH 600).
     property real e: 0

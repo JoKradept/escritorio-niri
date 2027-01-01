@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import qs.nucleo
 import "util.js" as Util
 import "cuentas.js" as Cuentas
@@ -13,6 +12,7 @@ import "cuentas.js" as Cuentas
 Lanzador {
     id: lanzador
     nombre: "aplicaciones"
+    tarda: Movimiento.ms(520)          // destruirlo detiene la UI un momento: despues de que la barra acabo de subir
 
     property var ventana: null
     Datos { id: datos }
@@ -33,29 +33,21 @@ Lanzador {
     }
 
     panel: Component {
-        PanelWindow {
+        Hoja {
             id: ventana
 
             screen: lanzador.pantalla
-            anchors { top: true; bottom: true; left: true; right: true }
             // La barra de tareas se queda arriba, en su franja; el menu ocupa lo demas.
             readonly property int franja: Paneles.hayBarra ? Tema.altoBarra(lanzador.pantalla) : 0
-            margins.top: franja
-            exclusionMode: ExclusionMode.Ignore
-            color: "transparent"
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: saliendo || tapada ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
-            property bool saliendo: false       // lo pone Lanzador al cerrar
+            arriba: franja
+            sinTeclado: tapada
             // Con los ajustes encima se corre un poco (SIDE_OVERLAY_OFFSET_RATIO).
             readonly property bool tapada: Paneles.tapado("aplicaciones")
             onTapadaChanged: if (!tapada) enfocar()
             property real corre: tapada ? 28.5 * u : 0
             Behavior on corre { NumberAnimation { duration: Movimiento.ms(1000); easing.type: Easing.OutExpo } }
-            mask: saliendo ? sinRaton : null
-            Region { id: sinRaton }
             // Lo de atras, borroso como el fondo de la seleccion de canciones de osu!. Lo hace niri.
-            BackgroundEffect.blurRegion: saliendo || Preferencias.leer("aplicaciones.difuminado", true) !== true ? null : completa
-            Region { id: completa; width: ventana.width; height: ventana.height }
+            difuso: Preferencias.leer("aplicaciones.difuminado", true) === true
             // 0 = fuera, 1 = en su lugar. Las tarjetas entran por su cuenta; al cerrar se van juntas.
             Resorte {
                 id: presencia
@@ -63,7 +55,6 @@ Lanzador {
                 meta: ventana.saliendo ? 0 : 1
                 dura: ventana.saliendo ? 600 : 300
             }
-            WlrLayershell.namespace: "escritorio-aplicaciones"
 
             // Desde el principio con lo guardado: si cambia despues, la lista se arma dos veces.
             property string orden: datos.guardado.orden

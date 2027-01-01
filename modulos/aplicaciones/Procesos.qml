@@ -104,7 +104,7 @@ Item {
         width: parent.width
         height: parent.height - 50 - (vista.suyo ? 116 : 0)
         // Los renglones se crean conforme se baja: son 60 y caben unos 8.
-        property int hechos: 0
+        property int hechos: 1
         readonly property int alcanza: Math.ceil((Math.max(rueda.valor, rueda.meta) + height) / 54) + 2
         // Entran como en osu!: 20 px y 300 ms, una cada 30 ms. Las que se crean al bajar ya estan en su lugar.
         property double desde: 0
@@ -118,8 +118,11 @@ Item {
             function onActivaChanged() { if (vista.activa) { tabla.renovar(); tabla.entrar(); } }
             function onFilasChanged() { if (vista.filas.length === 0) tabla.vacia = true; }
         }
-        onAlcanzaChanged: { antes = hechos; hechos = Math.max(hechos, alcanza); }
-        Component.onCompleted: hechos = Math.max(hechos, alcanza)
+        // Al abrir, uno por cuadro: todos juntos traban la entrada del menu. Al bajar, los que falten.
+        FrameAnimation {
+            running: !tabla.vacia && tabla.hechos < tabla.alcanza
+            onTriggered: { tabla.antes = tabla.hechos; tabla.hechos = Date.now() - tabla.desde < 500 ? tabla.hechos + 1 : tabla.alcanza; }
+        }
         Salientes { id: salientes; lista: vista.filas.slice(0, tabla.hechos).map(p => ({ clave: p.id })) }
         Recorrido { id: rueda; porMuesca: 108; maximo: Math.max(0, vista.filas.length * 54 + 155 - tabla.height); onMaximoChanged: if (meta > maximo) meta = maximo }
         Item {
@@ -158,7 +161,7 @@ Item {
                     opacity: entra * (1 - sale)
                     property int espera: 0
                     function llegar(ms) { if (!Movimiento.anima) return; espera = ms; entra = 0; entrada.restart(); }
-                    Connections { target: tabla; function onEntrar() { uno.llegar(200 + 30 * Math.max(0, uno.index - Math.floor(rueda.valor / 54))); } }
+                    Connections { target: tabla; function onEntrar() { uno.llegar(30 * Math.max(0, uno.index - Math.floor(rueda.valor / 54))); } }
                     SequentialAnimation {
                         id: entrada
                         PauseAnimation { duration: Movimiento.ms(uno.espera) }
@@ -168,7 +171,8 @@ Item {
                         p = actual;
                         ultimo = renglon;
                         if (tabla.vacia) { tabla.vacia = false; tabla.renovar(); }
-                        if (Date.now() - tabla.desde < 500) llegar(200 + 30 * index);
+                        const van = Date.now() - tabla.desde;
+                        if (van < 500) llegar(Math.max(0, 30 * index - van));
                         else if (index < tabla.antes) llegar(0);        // un proceso nuevo
                     }
                     puesto: "#" + (renglon + 1)

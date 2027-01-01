@@ -54,6 +54,26 @@ def disco():
     return lee, escribe
 
 
+def lectura():
+    """Cuanto CPU lleva cada proceso: la primera de las dos lecturas que necesita procesos.py, para que no la espere."""
+    tics = {}
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            with open(f"/proc/{pid}/stat", "rb") as f:
+                c = f.read().rpartition(b")")[2].split()
+        except OSError:
+            continue
+        tics[pid] = [int(c[11]) + int(c[12]), int(c[19])]
+    guardar(os.path.join(os.path.dirname(ARCHIVO), "escritorio-lectura.json"),
+            {"t": time.monotonic(), "cpu": cpu(), "red": red(), "disco": disco(), "tics": tics})
+
+
+def guardar(ruta, dato):
+    with open(ruta + ".nuevo", "w") as f:
+        json.dump(dato, f)
+    os.replace(ruta + ".nuevo", ruta)
+
+
 def nvidia():
     # Uno solo que se queda corriendo: arrancarlo en cada muestra cuesta mas. setpriv: que no quede suelto.
     try:
@@ -86,7 +106,11 @@ threading.Thread(target=nvidia, daemon=True).start()
 turno = int(time.time() // LARGO)
 barras, junta = retomar(turno), {s: [] for s in SERIES}
 cpu0, red0, disco0, t0 = cpu(), red(), disco(), time.monotonic()
+vuelta = 0
 while True:
+    if vuelta % POR_BARRA == 0:
+        lectura()
+    vuelta += 1
     time.sleep(CADA)
     cpu1, red1, disco1, t1 = cpu(), red(), disco(), time.monotonic()
     nuevo = int(time.time() // LARGO)
@@ -102,7 +126,5 @@ while True:
     for s in SERIES:
         junta[s].append(muestra[s])
         barras[s][-1] = round(sum(junta[s]) / len(junta[s]), 4)
-    with open(ARCHIVO + ".nuevo", "w") as f:
-        json.dump({"turno": turno, "largo": LARGO, **barras}, f)
-    os.replace(ARCHIVO + ".nuevo", ARCHIVO)
+    guardar(ARCHIVO, {"turno": turno, "largo": LARGO, **barras})
     cpu0, red0, disco0, t0 = cpu1, red1, disco1, t1

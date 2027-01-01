@@ -133,13 +133,24 @@ def nvidia():
     grafica.pop("datos", None)
 
 
+def primera():
+    """La lectura que dejo historial.py hace menos de 20 s, y cuanto esperar a la segunda. Sin ella, una nueva y medio segundo."""
+    try:
+        v = json.loads(leer(os.path.join(os.environ["XDG_RUNTIME_DIR"], "escritorio-lectura.json")))
+        if 0.5 <= time.monotonic() - v["t"] <= 60:
+            return ({int(p): {"tics": t, "inicio": i} for p, (t, i) in v["tics"].items()}, v["cpu"], v["red"], v["disco"], v["t"]), 0
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return (procesos(), cpu(), red(), disco(), time.monotonic()), 0.5
+
+
 def vigilar():
     threading.Thread(target=nvidia, daemon=True).start()
-    antes, cpu0, red0, disco0, t0, suave = procesos(), cpu(), red(), disco(), time.monotonic(), {}
-    espera = 0.5        # la primera muestra, pronto
+    (antes, cpu0, red0, disco0, t0), espera = primera()
+    suave, siguientes = {}, [1]         # la segunda muestra, pronto: trae la grafica y el uso de ahora
     while True:
         time.sleep(espera)
-        espera = CADA
+        espera = siguientes.pop() if siguientes else CADA
         ahora, cpu1, red1, disco1, t1 = procesos(), cpu(), red(), disco(), time.monotonic()
         pasado = t1 - t0
         encendida = float(leer("/proc/uptime").split()[0])
@@ -151,7 +162,8 @@ def vigilar():
         nuevo = {}
         for pid, p in ahora.items():
             a = antes.get(pid)
-            v = 100 * (p["tics"] - a["tics"]) / TICS / pasado / NUCLEOS if a and a["inicio"] == p["inicio"] else 0
+            # Si no estaba en la lectura anterior, nacio despues: todo lo suyo es de este rato.
+            v = 100 * (p["tics"] - (a["tics"] if a and a["inicio"] == p["inicio"] else 0)) / TICS / pasado / NUCLEOS
             k = (pid, p["inicio"])
             # Suavizado: que la lista no baile a cada muestra.
             nuevo[k] = p["cpu"] = v if k not in suave else 0.5 * suave[k] + 0.5 * v

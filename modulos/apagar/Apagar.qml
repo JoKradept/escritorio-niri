@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import qs.nucleo
 
 // Menu de apagar, como el menu principal de osu!: la galleta y la banda con un bloque por accion.
@@ -37,18 +36,9 @@ Lanzador {
     AjustesApagar { menu: lanzador }
 
     panel: Component {
-        PanelWindow {
+        Hoja {
             id: ventana
             screen: lanzador.pantalla
-            anchors { top: true; bottom: true; left: true; right: true }
-            exclusionMode: ExclusionMode.Ignore
-            color: "transparent"
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "escritorio-apagar"
-            WlrLayershell.keyboardFocus: saliendo ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
-            property bool saliendo: false       // lo pone Lanzador al cerrar
-            mask: saliendo ? sinRaton : null
-            Region { id: sinRaton }
             property int elegida: lanzador.conSalir ? 1 : 0
 
             property bool llego: false

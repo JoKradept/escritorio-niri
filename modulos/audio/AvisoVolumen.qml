@@ -23,7 +23,7 @@ Scope {
         saliendo = false;
         despedida.stop();
         espera.restart();
-        if (!pantalla) enfocada.running = true;
+        if (!pantalla) enfocada.preguntar();
     }
     function irse() {
         espera.stop();
@@ -54,19 +54,7 @@ Scope {
     }
 
     // La pantalla con foco, como Lanzador.
-    Process {
-        id: enfocada
-        command: ["niri", "msg", "--json", "focused-output"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let nombre = "";
-                try { nombre = JSON.parse(text).name; } catch (e) {}
-                const lista = Array.from(Quickshell.screens);
-                if (avisador.movida !== "")
-                    avisador.pantalla = lista.find(p => p.name === nombre) ?? lista[0] ?? null;
-            }
-        }
-    }
+    PantallaFoco { id: enfocada; onHallada: p => { if (avisador.movida !== "") avisador.pantalla = p; } }
 
     IpcHandler {
         target: "brillo"

@@ -1,36 +1,26 @@
 import QtQuick
 import Quickshell
-import Quickshell.Wayland
 import qs.nucleo
 import "clases.js" as Clases
 
 // El portapapeles con la forma del menu de aplicaciones (la seleccion de canciones de osu!): a la
 // derecha lo copiado, a la izquierda lo elegido completo (Vista) y abajo que hacer con ello. Las clases
 // (texto, enlaces, imagenes...) salen en la barra de arriba. Todo en unidades de osu! (810 de alto).
-PanelWindow {
+Hoja {
     id: ventana
 
     property var datos
     screen: datos.pantalla
-    anchors { top: true; bottom: true; left: true; right: true }
     readonly property int franja: Paneles.hayBarra ? Tema.altoBarra(datos.pantalla) : 0
-    margins.top: franja
-    exclusionMode: ExclusionMode.Ignore
-    color: "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: saliendo || tapada ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
-    WlrLayershell.namespace: "escritorio-portapapeles"
-    property bool saliendo: false       // lo pone Lanzador al cerrar
+    arriba: franja
+    sinTeclado: tapada
     // Con los ajustes encima se corre un poco (SIDE_OVERLAY_OFFSET_RATIO).
     readonly property bool tapada: Paneles.tapado("portapapeles")
     onTapadaChanged: if (!tapada) enfocar()
     property real corre: tapada ? 28.5 * u : 0
     Behavior on corre { NumberAnimation { duration: Movimiento.ms(1000); easing.type: Easing.OutExpo } }
-    mask: saliendo ? sinRaton : null
-    Region { id: sinRaton }
     // Lo de atras, borroso como el fondo de la seleccion de canciones de osu!. Lo hace niri.
-    BackgroundEffect.blurRegion: saliendo || Preferencias.leer("portapapeles.difuminado", true) !== true ? null : completa
-    Region { id: completa; width: ventana.width; height: ventana.height }
+    difuso: Preferencias.leer("portapapeles.difuminado", true) === true
     Resorte {
         id: presencia
         inicio: 0

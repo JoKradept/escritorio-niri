@@ -55,25 +55,14 @@ Scope {
             despedida.stop();
             saliendo = false;
             vista = pregunta;
-            if (!pantalla) enfocada.running = true;
+            if (!pantalla) enfocada.preguntar();
         } else if (vista) {
             saliendo = true;
             despedida.restart();
         }
     }
     Timer { id: despedida; interval: Movimiento.ms(500); onTriggered: { modulo.vista = null; modulo.pantalla = null; modulo.saliendo = false; } }
-    Process {
-        id: enfocada
-        command: ["niri", "msg", "--json", "focused-output"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let n = "";
-                try { n = JSON.parse(text).name; } catch (e) {}
-                const l = Array.from(Quickshell.screens);
-                modulo.pantalla = l.find(p => p.name === n) ?? l[0] ?? null;
-            }
-        }
-    }
+    PantallaFoco { id: enfocada; onHallada: p => modulo.pantalla = p }
 
     LazyLoader {
         active: modulo.pantalla !== null && modulo.vista !== null && modulo.vista.tipo !== "pantalla"

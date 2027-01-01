@@ -11,6 +11,7 @@ import qs.nucleo
 Lanzador {
     id: lanzador
     nombre: "portapapeles"
+    tarda: Movimiento.ms(520)          // destruirlo detiene la UI un momento: despues de que la barra acabo de subir
 
     readonly property string carpeta: Quickshell.statePath("portapapeles")
     readonly property string aqui: Quickshell.shellPath("modulos/portapapeles")

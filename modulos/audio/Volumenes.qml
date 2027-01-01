@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.Pipewire
-import Quickshell.Wayland
 import qs.nucleo
 
 // Perillas a la izquierda, como el volumen de osu!. Atajo: Super+A.
@@ -110,24 +109,13 @@ Lanzador {
     }
 
     panel: Component {
-        PanelWindow {
+        Hoja {
             id: ventana
-            property bool saliendo: false       // lo pone Lanzador al cerrar
-
             Component.onCompleted: { Paneles.conVolumen++; Paneles.conBrillo++; }
             Component.onDestruction: { Paneles.conVolumen--; Paneles.conBrillo--; }
             PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource].filter(n => n) }
 
             screen: lanzador.pantalla
-            anchors { top: true; bottom: true; left: true; right: true }
-            exclusionMode: ExclusionMode.Ignore
-            color: "transparent"
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "escritorio-volumenes"
-            WlrLayershell.keyboardFocus: saliendo ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
-            mask: saliendo ? sinRaton : null
-            Region { id: sinRaton }
-
             MouseArea { anchors.fill: parent; onClicked: lanzador.cerrar() }
             PerillasPantalla {
                 anchors.fill: parent

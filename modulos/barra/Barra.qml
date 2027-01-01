@@ -118,7 +118,7 @@ Scope {
         }
     }
     // El telefono: BlueZ no lo pone con los demas reproductores; mpris-proxy (de bluez-utils) si.
-    Process { running: barra.bt?.enabled ?? false; command: ["mpris-proxy"] }
+    Process { running: barra.bt?.enabled ?? false; command: ["setpriv", "--pdeathsig", "TERM", "mpris-proxy"] }
     readonly property var reproductor: reproductores.find(p => p.dbusName === elegido)
                                        ?? reproductores.find(p => p.isPlaying) ?? reproductores[0] ?? null
 
@@ -283,64 +283,34 @@ Scope {
                 function onEncimaDeTodoChanged() { if (Paneles.encimaDeTodo === 0 && !pantalla.encima && !pantalla.porTeclado) irse.restart(); }
             }
 
-            // Orilla de arriba: 2 px que esperan al cursor. Si la barra ya se ve, no hace falta.
-            PanelWindow {
-                screen: pantalla.modelData
-                visible: !pantalla.mostrar
-                anchors { top: true; left: true; right: true }
-                implicitHeight: 2
-                exclusionMode: ExclusionMode.Ignore
-                color: "transparent"
-                WlrLayershell.layer: WlrLayer.Top
-                WlrLayershell.namespace: "escritorio-barra-orilla"
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onEntered: llegar.restart()
-                    onExited: llegar.stop()
-                }
-                // Arrastrando algo, el raton no avisa que entro. Se rehace cada vez: esta ventana se oculta con lo
-                // arrastrado adentro, y el DropArea se queda creyendo que ahi sigue.
-                Loader {
-                    anchors.fill: parent
-                    active: !pantalla.mostrar && barra.ver("canasta")
-                    sourceComponent: DropArea {
-                        onEntered: e => { e.accepted = canasta.sirve(e); if (e.accepted) llegar.restart(); }
-                        onExited: llegar.stop()
-                    }
-                }
-                Timer { id: llegar; interval: Math.max(1, barra.espera); onTriggered: pantalla.llamada = true }
-            }
-
             // Velo detras de la ventanita: negro bajo la barra que se pierde hacia abajo, como el de
             // Super+A. No recibe el raton, y se queda al pasar de una ventanita a otra.
             property bool velado: false
-            PanelWindow {
-                screen: pantalla.modelData
-                visible: pantalla.velado || velo.valor > 0.01
-                anchors { top: true; bottom: true; left: true; right: true }
-                margins.top: pantalla.alto
-                exclusionMode: ExclusionMode.Ignore
-                color: "transparent"
-                WlrLayershell.layer: WlrLayer.Top
-                WlrLayershell.namespace: "escritorio-barra-velo"
-                mask: Region {}
-                Resorte { id: velo; inicio: 0; meta: pantalla.velado ? 1 : 0; dura: pantalla.velado ? 2500 : 200; minimo: 0.002 }
-                Rectangle {
-                    anchors.fill: parent
-                    // En pasos de un tono: al final de la curva casi ningun cuadro cambia nada, y cada uno pinta toda la pantalla.
-                    opacity: Math.round(Math.max(0, Math.min(1, velo.valor)) * 220) / 220
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: Tema.velar(0.85, "barra.sombra") }
-                        GradientStop { position: 1; color: "transparent" }
+            Resorte { id: velo; inicio: 0; meta: pantalla.velado ? 1 : 0; dura: pantalla.velado ? 2500 : 200; minimo: 0.002 }
+            LazyLoader {
+                active: pantalla.velado || velo.valor > 0.01
+                Hoja {
+                    screen: pantalla.modelData
+                    arriba: pantalla.alto
+                    z: -1
+                    toca: null
+                    sinTeclado: true
+                    Rectangle {
+                        anchors.fill: parent
+                        // En pasos de un tono: al final de la curva casi ningun cuadro cambia nada, y cada uno pinta toda la pantalla.
+                        opacity: Math.round(Math.max(0, Math.min(1, velo.valor)) * 220) / 220
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: Tema.velar(0.85, "barra.sombra") }
+                            GradientStop { position: 1; color: "transparent" }
+                        }
                     }
                 }
             }
 
             PanelWindow {
                 id: ventana
+                // Siempre abierta, aunque no se vea: crear una ventana detiene toda la UI unos 30 ms (NVIDIA).
                 screen: pantalla.modelData
-                visible: pantalla.mostrar || entra.valor > 0.01
                 anchors { top: true; left: true; right: true }
                 // Abajo sobra lugar (transparente y sin recibir clics, ver mask) para lo que baja al pasar
                 // el cursor.
@@ -352,7 +322,7 @@ Scope {
                 color: "transparent"
                 WlrLayershell.layer: pantalla.conMenu || pantalla.velado ? WlrLayer.Overlay : WlrLayer.Top
                 WlrLayershell.namespace: "escritorio-barra"
-                mask: Region { item: cuerpo }
+                mask: Region { item: pantalla.mostrar ? cuerpo : orilla }
 
                 // Con el cursor en la barra: los rotulos de los botones (RotuloArriba) y el degradado que deja
                 // leerlos (Toolbar.cs). Es un popup para quedar encima del menu y de las ventanitas.
@@ -419,6 +389,7 @@ Scope {
                     height: pantalla.alto
                     y: -pantalla.alto * (1 - entra.valor)
                     opacity: entra.alfa
+                    visible: pantalla.mostrar || entra.valor > 0.01
                     HoverHandler { id: cuerpoHover }
 
                     FondoBarra { anchors.fill: parent }
@@ -679,6 +650,31 @@ Scope {
                         }
                     }
                 }
+
+                // Orilla de arriba: 2 px que esperan al cursor. Si la barra ya se ve, no hace falta.
+                Item {
+                    id: orilla
+                    width: parent.width
+                    height: 2
+                    visible: !pantalla.mostrar
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onEntered: llegar.restart()
+                        onExited: llegar.stop()
+                    }
+                    // Arrastrando algo, el raton no avisa que entro. Se rehace cada vez, para que no crea que lo
+                    // arrastrado sigue adentro.
+                    Loader {
+                        anchors.fill: parent
+                        active: !pantalla.mostrar && barra.ver("canasta")
+                        sourceComponent: DropArea {
+                            onEntered: e => { e.accepted = canasta.sirve(e); if (e.accepted) llegar.restart(); }
+                            onExited: llegar.stop()
+                        }
+                    }
+                    Timer { id: llegar; interval: Math.max(1, barra.espera); onTriggered: pantalla.llamada = true }
+                }
             }
 
             // ---- lo fijado: una pastilla arriba a la derecha de la principal, mientras la barra no se ve
@@ -762,7 +758,7 @@ Scope {
                 // No llamarla `dentro`: hay un Item con ese id, QML toma el Item y nunca se cerraba.
                 readonly property bool abierta: suyas.includes(pantalla.abierto)
                 active: abierta || suyas.includes(pantalla.saliendo)
-                Tablero {
+                TableroHoja {
                     screen: pantalla.modelData
                     ancla: pantalla.ancla
                     arriba: pantalla.alto
@@ -775,7 +771,7 @@ Scope {
             LazyLoader {
                 id: grabar
                 active: pantalla.abierto === "grabar" || pantalla.saliendo === "grabar"
-                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: true; contenido: cGrabando; saliendo: pantalla.abierto !== "grabar" }
+                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; contenido: cGrabando; saliendo: pantalla.abierto !== "grabar" }
             }
             // La canasta: privada. Al sacar algo se quita de en medio, pero sigue viva hasta soltarlo: es el origen del arrastre.
             property bool sacando: false
@@ -790,7 +786,7 @@ Scope {
             LazyLoader {
                 id: cesta
                 active: pantalla.abierto === "canasta" || pantalla.saliendo === "canasta" || pantalla.sacando
-                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: true; sinTeclado: pantalla.conMenu; contenido: cCanasta; saliendo: pantalla.abierto !== "canasta" }
+                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; sinTeclado: pantalla.conMenu; contenido: cCanasta; saliendo: pantalla.abierto !== "canasta" }
             }
             Component { id: cCanasta; Guardado { canasta: barra.cesto } }
             Component { id: cGrabando; Grabando { niri: wm; onCerrar: { pantalla.ir(""); pantalla.llamada = false; } } }
@@ -802,24 +798,24 @@ Scope {
             LazyLoader {
                 id: internetPriv
                 active: pantalla.redViva && barra.internetPrivada
-                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: true; contenido: pantalla.redContenido; saliendo: !pantalla.redAbierta }
+                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; contenido: pantalla.redContenido; saliendo: !pantalla.redAbierta }
             }
             LazyLoader {
                 id: internetPub
                 active: pantalla.redViva && !barra.internetPrivada
-                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: false; contenido: pantalla.redContenido; saliendo: !pantalla.redAbierta }
+                TableroHoja { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; contenido: pantalla.redContenido; saliendo: !pantalla.redAbierta }
             }
             readonly property bool conInternet: abierto === "internet" || saliendo === "internet"
             onConInternetChanged: barra.hayInternetAbierto = conInternet
             LazyLoader {
                 id: avisosPriv
                 active: (pantalla.abierto === "avisos" || pantalla.saliendo === "avisos") && avs.privado
-                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: true; contenido: cAvisos; saliendo: pantalla.abierto !== "avisos" }
+                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; contenido: cAvisos; saliendo: pantalla.abierto !== "avisos" }
             }
             LazyLoader {
                 id: avisosPub
                 active: (pantalla.abierto === "avisos" || pantalla.saliendo === "avisos") && !avs.privado
-                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: false; contenido: cAvisos; saliendo: pantalla.abierto !== "avisos" }
+                TableroHoja { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; contenido: cAvisos; saliendo: pantalla.abierto !== "avisos" }
             }
         }
     }
