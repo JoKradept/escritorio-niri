@@ -39,6 +39,8 @@ Singleton {
         escritor.stdinEnabled = true;
         escritor.running = true;
     }
+    property string errorAtajo: ""
+    function cambiarAtajo(vieja, nueva) { if (!mudanza.running) { errorAtajo = ""; mudanza.exec(["python3", programa, "atajo", vieja, nueva]); } }
     function enlazar() { enlace.running = true; }
 
     readonly property string programa: Quickshell.shellPath("nucleo/niri.py")
@@ -60,6 +62,11 @@ Singleton {
         onStarted: { write(texto); stdinEnabled = false; }
         stderr: StdioCollector { id: queja }
         onExited: codigo => { niri.error = codigo === 0 ? "" : queja.text.trim(); niri.seguir(); }
+    }
+    Process {
+        id: mudanza
+        stderr: StdioCollector { id: quejaAtajo }
+        onExited: codigo => { niri.errorAtajo = codigo === 0 ? "" : quejaAtajo.text.trim(); niri.releer(); }
     }
     Process {
         id: enlace

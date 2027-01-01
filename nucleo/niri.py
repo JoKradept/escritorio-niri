@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Puente con la configuracion de niri. Nunca reescribe tu config.kdl: cada parte va en su propio archivo.
+"""Puente con la configuracion de niri. Cada parte va en su propio archivo; de tu config.kdl solo
+toca las teclas de un atajo, cuando lo cambias en los ajustes (niri no deja quitar un atajo desde otro archivo).
   niri.py leer                    JSON {valores, atajos, enlazado}: lo que dice tu configuracion (sin nuestras partes)
   niri.py escribir <parte>        guarda la entrada estandar en ~/.config/niri/escritorio-<parte>.kdl si niri la acepta
   niri.py enlazar                 agrega a config.kdl los include que falten (deja copia)
+  niri.py atajo <teclas> <nuevas> cambia las teclas de un atajo donde este escrito (deja una copia por dia)
   niri.py --prueba                revisa el lector
 niri recarga solo. `valores` va aplanado: {"layout.gaps": [14], "input.touchpad.tap": [true]}.
 Las window-rule sin filtro van como "window-rule.*" y las de solo is-focused=false como "window-rule-sin-foco.*"."""
@@ -115,8 +117,8 @@ def nodos(f, i=0):
     return lista, i
 
 
-def incluir(ruta, vistos=()):
-    """Los nodos del archivo con sus include en su lugar, sin nuestras partes."""
+def incluir(ruta, vistos=(), leidos=None):
+    """Los nodos del archivo con sus include en su lugar, sin nuestras partes. En `leidos` deja las rutas, en orden."""
     ruta = os.path.expanduser(ruta)
     real = os.path.realpath(ruta)       # niri busca los include junto al enlace, no junto al archivo real
     if real in vistos:
@@ -126,11 +128,13 @@ def incluir(ruta, vistos=()):
             arbol, _ = nodos(fichas(a.read()))
     except OSError:
         return []
+    if leidos is not None:
+        leidos.append(ruta)
     sale = []
     for n in arbol:
         if n[0] == "include" and n[1]:
             if not re.fullmatch(r"escritorio-\w+\.kdl", os.path.basename(str(n[1][0]))):
-                sale += incluir(os.path.join(os.path.dirname(ruta), os.path.expanduser(n[1][0])), (*vistos, real))
+                sale += incluir(os.path.join(os.path.dirname(ruta), os.path.expanduser(n[1][0])), (*vistos, real), leidos)
         else:
             sale.append(n)
     return sale
@@ -170,6 +174,8 @@ def atajos(arbol):
         if nombre == "binds":
             for teclas, _, props, accion in hijos or []:
                 a = accion[0] if accion else ("", [], {}, None)
+                if a[0] == "release" and a[3]:      # Mod { release { ... } }: lo que hace al soltarla
+                    a = a[3][0]
                 v[teclas.lower()] = {"teclas": teclas, "titulo": props.get("hotkey-overlay-title") or "",
                                      "accion": a[0], "args": [str(x) for x in a[1]]}
     return list(v.values())
@@ -178,6 +184,50 @@ def atajos(arbol):
 def leer():
     arbol = incluir(os.path.join(CARPETA, "config.kdl"))
     print(json.dumps({"valores": aplanar(arbol), "atajos": atajos(arbol), "enlazado": not faltan()}))
+
+
+def normal(teclas):
+    *mods, t = teclas.lower().split("+")
+    return {{"mod": "super", "win": "super", "control": "ctrl"}.get(m, m) for m in mods}, t
+
+
+def renombrar(texto, vieja, nueva):
+    """El texto con las teclas del ultimo atajo `vieja` cambiadas, o None si no esta. Se prueba cada lugar donde aparece
+    y vale el que, al leerlo de nuevo, cambio ese atajo y nada mas: asi no se toca un comentario ni una cadena."""
+    meta, _ = nodos(fichas(texto))
+    sitio = None
+    for n in meta:
+        if n[0] == "binds":
+            for i, b in enumerate(n[3] or []):
+                if b[0] == vieja:
+                    sitio = (n[3], i)
+    if sitio is None:
+        return None
+    sitio[0][sitio[1]] = (nueva, *sitio[0][sitio[1]][1:])
+    for m in re.finditer(r"(?<![^\s{};])" + re.escape(vieja) + r"(?![^\s{])", texto):
+        otro = texto[:m.start()] + nueva + texto[m.end():]
+        if nodos(fichas(otro))[0] == meta:
+            return otro
+    return None
+
+
+def atajo(vieja, nueva):
+    if not re.fullmatch(r"[A-Za-z0-9_]+(\+[A-Za-z0-9_]+)*", nueva):
+        sys.exit("No se reconocen esas teclas.")
+    leidos = []
+    todos = atajos(incluir(os.path.join(CARPETA, "config.kdl"), leidos=leidos))
+    if any(normal(a["teclas"]) == normal(nueva) and a["teclas"].lower() != vieja.lower() for a in todos):
+        sys.exit("Esas teclas ya las usa otro atajo.")
+    for ruta in reversed(leidos):       # el ultimo gana
+        with open(ruta, encoding="utf-8") as a:
+            texto = a.read()
+        otro = renombrar(texto, vieja, nueva)
+        if otro is not None:
+            copia = ruta + time.strftime(".bak-%Y-%m-%d-atajos")
+            if not os.path.exists(copia):
+                shutil.copy2(ruta, copia)
+            return guardar(ruta, otro)
+    sys.exit("No se encontró ese atajo en tu configuracion.")
 
 
 def faltan():
@@ -264,10 +314,14 @@ include optional=true "escritorio-ventanas.kdl"
     assert "mod+z" not in b and b["mod+x"] == {"teclas": "Mod+X", "titulo": "", "accion": "spawn-sh", "args": ["a; b"]}, b
     assert v["window-rule.geometry-corner-radius"] == [8] and v["window-rule-sin-foco.opacity"] == [0.9], v
     assert faltan() == ["aspecto", "entrada"]
+    t = '// Mod+T { a; }\nbinds {\n  /-Mod+T { b; }\n  Mod+Y { spawn "Mod+T {"; } // Mod+T\n  Mod+T{ c; }\n  Mod+Tab { d; }\n}\n'
+    assert renombrar(t, "Mod+T", "Mod+Shift+1") == t.replace("  Mod+T{ c", "  Mod+Shift+1{ c") and renombrar(t, "Mod+Z", "Mod+A") is None
+    assert normal("Super+Shift+a") == normal("Shift+Mod+A") != normal("Mod+A")
+    assert atajos([("binds", [], {}, [("Mod", [], {}, [("release", [], {}, [("spawn", ["x"], {}, None)])])])])[0]["accion"] == "spawn"
     shutil.rmtree(CARPETA)
     print("bien")
 
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    {"leer": leer, "enlazar": enlazar, "--prueba": prueba}[a[0]]() if a and a[0] != "escribir" else escribir(a[1])
+    {"leer": leer, "enlazar": enlazar, "--prueba": prueba, "escribir": escribir, "atajo": atajo}[a[0]](*a[1:])

@@ -1,7 +1,8 @@
 // node modulos/ventanas/prueba.js   revisa el KDL (con niri validate) y las filas de atajos.
 const fs = require("fs"), os = require("os"), assert = require("assert"), { execFileSync } = require("child_process");
 const carga = (f, n) => new Function(fs.readFileSync(__dirname + "/" + f, "utf8").replace(".pragma library", "") + "return {" + n + "};")();
-const V = carga("ventanas.js", "fabrica, kdl"), A = carga("atajos.js", "filas");
+globalThis.Qt = { NoModifier: 0, ShiftModifier: 1, ControlModifier: 2, AltModifier: 4, MetaModifier: 8, Key_A: 65, Key_Z: 90, Key_F1: 1001, Key_F24: 1024, Key_Left: 2001, Key_Meta: 2002, Key_Print: 2003 };
+const V = carga("ventanas.js", "fabrica, kdl"), A = carga("atajos.js", "filas, presionadas");
 
 const base = { "layout.gaps": [14], "layout.border.off": [true], "window-rule.geometry-corner-radius": [12], "input.focus-follows-mouse.max-scroll-amount": ["0%"] };
 const f = V.fabrica(base);
@@ -27,5 +28,13 @@ const filas = A.filas([b("Mod+1", "focus-workspace", ["1"]), b("Mod+2", "focus-w
 assert.deepStrictEqual(filas.map(x => x.texto), ["Enfocar la columna de la izquierda", "Ir al espacio de trabajo (por número)", "Bajar el volumen"]);
 assert.deepStrictEqual(filas[0].combos, [["Super", "←"], ["Super", "H"]]);
 assert.deepStrictEqual(filas[1].combos, [["Super", "1 – 3"]]);
+assert.deepStrictEqual(filas.map(x => x.crudas), [["Mod+Left", "Mod+H"], [""], ["XF86AudioLowerVolume"]]);
+assert.deepStrictEqual(A.filas([b("Mod", "spawn", ["qs", "ipc", "call", "barra", "asomar"]), b("Mod+5", "focus-workspace", ["5"])]).map(x => x.crudas), [[""], ["Mod+5"]]);
+assert.strictEqual(A.presionadas(2002, 8, 133), null);
+assert.strictEqual(A.presionadas(33, 9, 10).teclas, "Mod+Shift+1");
+assert.strictEqual(A.presionadas(84, 8, 28).teclas, "Mod+T");
+assert.strictEqual(A.presionadas(2001, 6, 113).teclas, "Ctrl+Alt+Left");
+assert.strictEqual(A.presionadas(1012, 0, 96).teclas, "F12");
+assert(A.presionadas(84, 1, 28).falta && A.presionadas(63, 9, 61).falta);
 assert(filas[0].palabras.includes("Super izquierda"));
 console.log("bien");

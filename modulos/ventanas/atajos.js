@@ -82,6 +82,7 @@ function orden(a) {
     const orden = a.args.join(" ");
     if (orden.indexOf("ipc call grabar") >= 0 || (a.accion !== "spawn" && a.accion !== "spawn-sh")) return null;
     const modulo = orden.match(/ipc call (\w+)/);
+    if (/ipc call barra asomar/.test(orden)) return ["Escritorio", "Asomar la barra"];
     if (modulo) return ["Escritorio", "Abrir " + modulo[1]];
     const sonido = "Volumen, música y brillo";
     const volumen = orden.match(/set-volume.*?([+-])(\s|$)/);
@@ -119,14 +120,40 @@ function describir(a) {
     return { grupo: g, texto: titulo || t || "Acción de niri: " + a.accion };
 }
 
-// [{ grupo, texto, combos: [["Super", "←"], ...], palabras }], en el orden de GRUPOS.
+const MODIFICADORAS = /^(mod|super|win|alt|shift|ctrl|control)$/i;
+
+// De una tecla de Qt al nombre que usa niri, sin la Shift puesta. "" si no se sabe (depende del teclado).
+const NOMBRES = {
+    [Qt.Key_Left]: "Left", [Qt.Key_Right]: "Right", [Qt.Key_Up]: "Up", [Qt.Key_Down]: "Down", [Qt.Key_PageUp]: "Page_Up", [Qt.Key_PageDown]: "Page_Down",
+    [Qt.Key_Home]: "Home", [Qt.Key_End]: "End", [Qt.Key_Return]: "Return", [Qt.Key_Enter]: "KP_Enter", [Qt.Key_Space]: "Space", [Qt.Key_Tab]: "Tab", [Qt.Key_Backtab]: "Tab",
+    [Qt.Key_Backspace]: "BackSpace", [Qt.Key_Delete]: "Delete", [Qt.Key_Insert]: "Insert", [Qt.Key_Print]: "Print",
+    [Qt.Key_Slash]: "Slash", [Qt.Key_Comma]: "Comma", [Qt.Key_Period]: "Period", [Qt.Key_Minus]: "Minus", [Qt.Key_Equal]: "Equal", [Qt.Key_Plus]: "Plus",
+    [Qt.Key_BracketLeft]: "BracketLeft", [Qt.Key_BracketRight]: "BracketRight", [Qt.Key_QuoteLeft]: "Grave", [Qt.Key_Semicolon]: "Semicolon",
+    [Qt.Key_Apostrophe]: "Apostrophe", [Qt.Key_Backslash]: "Backslash"
+};
+// { teclas } con lo que se presiono, o { falta } con lo que hay que decir. null: todavia va en las modificadoras.
+function presionadas(tecla, mods, fisica) {
+    if ([Qt.Key_Shift, Qt.Key_Control, Qt.Key_Alt, Qt.Key_Meta, Qt.Key_AltGr, Qt.Key_Super_L, Qt.Key_Super_R].includes(tecla)) return null;
+    const shift = mods & Qt.ShiftModifier, suelta = tecla >= Qt.Key_F1 && tecla <= Qt.Key_F24 || tecla === Qt.Key_Print;
+    let n = NOMBRES[tecla] ?? "";
+    if (fisica >= 10 && fisica <= 19) n = String((fisica - 9) % 10);        // la fila de numeros: con Shift llega el simbolo
+    else if (tecla >= Qt.Key_A && tecla <= Qt.Key_Z) n = String.fromCharCode(tecla);
+    else if (tecla >= Qt.Key_F1 && tecla <= Qt.Key_F24) n = "F" + (tecla - Qt.Key_F1 + 1);
+    if (n === "") return { falta: shift ? "Esa tecla no se puede con Shift. Prueba otra." : "Esa tecla no se puede aquí. Prueba otra." };
+    if (!suelta && !(mods & (Qt.MetaModifier | Qt.ControlModifier | Qt.AltModifier))) return { falta: "Agrega Super, Ctrl o Alt: sola, no podrías escribirla." };
+    return { teclas: [mods & Qt.MetaModifier && "Mod", mods & Qt.ControlModifier && "Ctrl", mods & Qt.AltModifier && "Alt", shift && "Shift", n].filter(x => x).join("+") };
+}
+
+// [{ grupo, texto, combos: [["Super", "←"], ...], crudas: ["Mod+Left", ...], palabras }], en el orden de GRUPOS.
+// crudas: como estan escritas en tu configuracion; "" en las que no se cambian desde aqui.
 function filas(atajos) {
     const vistas = {}, sale = [];
     for (const a of atajos) {
         const d = describir(a);
         const clave = d.grupo + "|" + d.texto;
-        if (!vistas[clave]) sale.push(vistas[clave] = { grupo: d.grupo, texto: d.texto, combos: [], crudo: [] });
+        if (!vistas[clave]) sale.push(vistas[clave] = { grupo: d.grupo, texto: d.texto, combos: [], crudas: [], crudo: [] });
         vistas[clave].combos.push(a.teclas.split("+").map(tecla));
+        vistas[clave].crudas.push(/^\w+$/.test(a.teclas) && MODIFICADORAS.test(a.teclas) ? "" : a.teclas);
         vistas[clave].crudo.push(a.teclas, a.accion);
     }
     for (const f of sale) {
@@ -135,16 +162,20 @@ function filas(atajos) {
         f.palabras = dichas.concat(f.crudo, ["atajo tecla shortcut keybind windows"]).join(" ");
         // 1, 2, 3... con los mismos modificadores: una sola combinacion "1 – 9".
         const juntas = {};
-        f.combos = f.combos.filter(c => {
+        const crudas = f.crudas;
+        f.crudas = [];
+        f.combos = f.combos.filter((c, i) => {
             const n = c[c.length - 1], antes = c.slice(0, -1);
-            if (!/^\d$/.test(n)) return true;
+            if (!/^\d$/.test(n)) { f.crudas.push(crudas[i]); return true; }
             const g = juntas[antes.join("+")];
             if (g && Number(n) === g.hasta + 1) {
                 g.hasta = Number(n);
                 g.combo[g.combo.length - 1] = g.desde + " – " + n;
+                f.crudas[g.lugar] = "";         // una serie no se cambia de una en una
                 return false;
             }
-            juntas[antes.join("+")] = { desde: n, hasta: Number(n), combo: c };
+            juntas[antes.join("+")] = { desde: n, hasta: Number(n), combo: c, lugar: f.crudas.length };
+            f.crudas.push(crudas[i]);
             return true;
         });
         delete f.crudo;

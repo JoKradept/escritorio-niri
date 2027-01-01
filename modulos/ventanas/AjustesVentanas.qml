@@ -183,9 +183,9 @@ Scope {
                 Component.onCompleted: if (llego) armar = true
 
                 AjusteBoton {
-                    etiqueta: "Cambiar los atajos"
+                    etiqueta: "Archivo de los atajos"
                     palabras: "atajos teclas shortcuts keybinds editar config.kdl"
-                    detalle: "Aquí solo se ven. Se cambian en config.kdl."
+                    detalle: "Para cambiar unas teclas, haz clic en ellas aquí abajo. Para agregar o quitar atajos, edita config.kdl."
                     texto: "Abrir"
                     onPulsado: Paneles.lanzar(["xdg-open", (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/niri/config.kdl"])
                 }
@@ -206,7 +206,7 @@ Scope {
                             visible: apartado.busca === "" && (renglon.index === 0 || apartado.filas[renglon.index - 1].grupo !== renglon.dato.grupo)
                             text: renglon.dato.grupo
                         }
-                        FilaAtajo { etiqueta: renglon.dato.texto; combos: renglon.dato.combos }
+                        FilaAtajo { etiqueta: renglon.dato.texto; combos: renglon.dato.combos; crudas: renglon.dato.crudas }
                     }
                 }
             }
