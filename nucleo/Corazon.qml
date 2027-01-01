@@ -10,8 +10,9 @@ Item {
     property bool activo: false
     property string visto: icono
     property color tinte: color
-    implicitWidth: glifo.width
-    implicitHeight: glifo.height
+    property real letra: 22                 // cada dibujo llena distinto su letra: aqui se iguala a los 18 de osu!
+    implicitWidth: 18
+    implicitHeight: 18
 
     onActivoChanged: { cambia.stop(); brote.active = false; cambia.start(); if (activo) brote.active = true; }
     onIconoChanged: if (!cambia.running) visto = icono
@@ -56,5 +57,5 @@ Item {
             }
         }
     }
-    Icono { id: glifo; text: corazon.visto; tono: corazon.tinte }
+    Icono { id: glifo; anchors.centerIn: parent; text: corazon.visto; font.pixelSize: corazon.letra; tono: corazon.tinte }
 }

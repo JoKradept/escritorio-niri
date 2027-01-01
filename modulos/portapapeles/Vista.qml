@@ -56,7 +56,7 @@ Item {
                 onPulsado: vista.v.fijar()
             }
             Item { width: 5; height: 1 }
-            DatoCuna { icono: "󰅐"; texto: vista.cosa ? Clases.hace(vista.cosa.cuando, vista.v.ahora) : "—" }
+            DatoCuna { icono: "󰅐"; letra: 27; texto: vista.cosa ? Clases.hace(vista.cosa.cuando, vista.v.ahora) : "—" }
             Item { width: 5; height: 1 }
             DatoCuna { icono: "󰋊"; texto: vista.cosa ? Clases.peso(vista.cosa.bytes) : "—" }
             Item { width: 5; height: 1 }

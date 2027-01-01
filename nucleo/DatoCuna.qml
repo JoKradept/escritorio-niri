@@ -7,6 +7,7 @@ Item {
     id: dato
     property string icono: ""
     property string texto: ""
+    property alias letra: corazon.letra     // tamano del icono
     property bool conFondo: false
     property bool pulsable: false
     property bool activo: false
@@ -53,6 +54,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 4
         Corazon {
+            id: corazon
             anchors.verticalCenter: parent.verticalCenter
             icono: dato.icono
             activo: dato.activo

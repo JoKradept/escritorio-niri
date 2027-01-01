@@ -14,8 +14,9 @@ Item {
     property color tonoTexto: Tema.textoSobreColor
 
     // Rectas: las de estado (BeatmapSetOnlineStatusPill) y las de estrellas (StarRatingDisplay).
-    readonly property real k: height / 15.9
-    implicitWidth: fila.implicitWidth + (!recta ? 16 : mayusculas ? 8 : 14 * k)
+    // Las de estrellas solo crecen en margen: la letra y el icono miden lo mismo en las dos alturas.
+    readonly property real k: Math.min(1, height / 15.9)
+    implicitWidth: fila.implicitWidth + (!recta ? 16 : mayusculas ? 8 : (height > 17 ? 16 : 14) * k)
     implicitHeight: 20
 
     Forma {
@@ -38,7 +39,7 @@ Item {
                 anchors.centerIn: parent
                 text: insignia.icono
                 tam: "chico"
-                scale: insignia.recta ? 0.85 * insignia.k : Math.min(1, insignia.height / 18)      // el dibujo llena 6 decimos de su letra
+                scale: insignia.recta ? 0.72 * insignia.k : Math.min(1, insignia.height / 18)      // el dibujo llena 6 decimos de su letra
                 tono: insignia.tonoTexto
             }
         }

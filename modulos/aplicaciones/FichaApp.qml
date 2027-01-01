@@ -56,9 +56,10 @@ Item {
             Row {
                 y: 126
                 spacing: 2
-                DatoCuna { conFondo: true; margen: 12; icono: "󰼛"; texto: ficha.app ? ficha.app.usos + (ficha.app.usos === 1 ? " vez" : " veces") : "0" }
+                DatoCuna { conFondo: true; margen: 12; icono: "󰼛"; letra: 20; texto: ficha.app ? ficha.app.usos + (ficha.app.usos === 1 ? " vez" : " veces") : "0" }
                 DatoCuna {
                     conFondo: true
+                    letra: 29
                     pulsable: ficha.app !== null
                     activo: ficha.app?.favorita ?? false
                     icono: activo ? "󰋑" : "󰋕"
@@ -66,8 +67,8 @@ Item {
                     onPulsado: { ficha.datos.alternarFavorita(ficha.app); ficha.v.enfocar(); }
                 }
                 Item { width: 5; height: 1 }
-                DatoCuna { icono: "󰅐"; texto: ficha.app ? Util.hace(ficha.app.ultimo, ficha.ahora.getTime()) : "—" }
-                Item { width: 1; height: 1 }
+                DatoCuna { icono: "󰅐"; letra: 27; texto: ficha.app ? Util.hace(ficha.app.ultimo, ficha.ahora.getTime()) : "—" }
+                Item { width: 3; height: 1 }
                 DatoCuna { icono: "󰖲"; texto: ficha.ventanas.length === 0 ? "cerrada" : ficha.ventanas.length === 1 ? "1 ventana" : ficha.ventanas.length + " ventanas" }
             }
 
@@ -77,8 +78,9 @@ Item {
                 x: 12
                 y: 165
                 height: 20
-                spacing: 6
+                spacing: 3
                 Insignia { anchors.verticalCenter: parent.verticalCenter; recta: true; height: 19; icono: "󰓎"; texto: "" + ficha.usos; tono: ficha.tono; tonoTexto: ficha.tono.hslLightness < 0.52 ? Tema.amarillo : Tema.textoSobreColor }
+                Item { width: 1; height: 1 }
                 Letra { anchors.verticalCenter: parent.verticalCenter; text: ficha.app ? ficha.v.nombreAccion(ficha.v.accion) : ""; osu: 16; peso: Font.Bold; tono: ficha.tono.hslLightness < 0.5 ? Qt.lighter(ficha.tono, 1.6) : ficha.tono }
                 Letra { anchors.verticalCenter: parent.verticalCenter; text: "con"; osu: 16; peso: Font.Medium; tono: ficha.tono.hslLightness < 0.5 ? Qt.lighter(ficha.tono, 1.6) : ficha.tono }
                 Letra { anchors.verticalCenter: parent.verticalCenter; text: ficha.app ? ficha.v.programa(ficha.app) : ""; osu: 16; peso: Font.Bold; tono: "#a6c5d9" }
