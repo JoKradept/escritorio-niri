@@ -1,7 +1,7 @@
 #version 440
 // Fondo de FilaPuesto.qml en una sola pieza: BeatmapLeaderboardScore de osu!, con sus triangulos (TrianglesV2).
 // Compilar tras cambiarlo, con otro nombre: Qt guarda el shader por nombre y al recargar en vivo usaria el viejo.
-//   qsb --qt6 -o puesto.frag.qsb puesto.frag      (paquete qt6-shadertools)
+//   qsb --qt6 -o filapuesto.frag.qsb filapuesto.frag      (paquete qt6-shadertools)
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
@@ -61,10 +61,8 @@ void main() {
     float g = clamp(uv.x, 0.0, 1.0);
     if (conPortada > 0.5) m = sobre(m, texture(portada, (uv - 0.5) * recorte + 0.5) * vec4(mix(vec3(1.0), vec3(0.133, 0.165, 0.153), g), 1.0) * mix(0.5, 0.004, g));
     else m = sobre(m, vec4(0.0, 0.0, 0.0, g > uv.y ? 0.05 * (1.0 - g) + 0.003 * uv.y : 0.05 + 0.325 * uv.y - 0.372 * g));    // sin portada, una sombra; osu! la reparte en dos triangulos
-    // El cuadro de la imagen: la misma, grande y borrosa; el icono nitido va encima.
-    vec4 cuadro = caja;
-    if (conPortada > 0.5) cuadro = sobre(cuadro, texture(portada, (vec2(recto - PUESTO + SESGO * 25.0, q.y) / 50.0 - 0.5) / 1.1 + 0.5) * 0.6);
-    m = sobre(m, cuadro * cubre(lejos(PUESTO, 50.0)));
+    // El cuadro de la imagen, liso: el icono va encima.
+    m = sobre(m, caja * cubre(lejos(PUESTO, 50.0)));
     c = sobre(c, m * cubre(lejos(PUESTO, ancho)));
 
     // Derecha: el color del rango entra poco a poco, los triangulos, y encima la caja del numero.

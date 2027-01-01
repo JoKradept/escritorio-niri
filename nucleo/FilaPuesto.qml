@@ -52,7 +52,7 @@ Item {
         anchors.fill: parent
         anchors.margins: -2
         transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -fila.k, 0, fila.k * (fila.height / 2 + 2), 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
-        fragmentShader: Qt.resolvedUrl("sombras/puesto.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("sombras/filapuesto.frag.qsb")
         readonly property vector2d tamano: Qt.vector2d(fila.width, fila.height)
         readonly property real conPortada: mancha.status === Image.Ready ? 1 : 0
         readonly property vector2d recorte: {      // llena el centro sin deformarse
