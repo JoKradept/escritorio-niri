@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Services.Pipewire
 import qs.nucleo
 
-// Perillas a la izquierda, como el volumen de osu!. Atajo: Super+A.
+// Perillas en una orilla (de fabrica, la izquierda), como el volumen de osu!. Atajo: Super+A.
 //   qs -c escritorio ipc call audio alternar
 // Arriba y en grande el volumen general (con el engrane al panel de ajustes, donde esta el volumen de
 // cada aplicacion); debajo el microfono, el brillo de todos los monitores y la bateria.
@@ -30,6 +30,30 @@ Lanzador {
                     predeterminado: true
                     activo: Preferencias.leer("volumenes.aviso", true) === true
                     onCambiado: v => lanzador.poner("aviso", v, true)
+                }
+                Selector {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: empuje
+                    listaRecta: true
+                    etiqueta: "Salen al llevar el ratón a"
+                    palabras: "orilla borde lado perillas burbujas volumen izquierda derecha edge hover"
+                    predeterminado: "izquierda"
+                    opciones: [{ valor: "izquierda", texto: "La orilla izquierda" }, { valor: "derecha", texto: "La orilla derecha" }, { valor: "ninguna", texto: "Ninguna" }]
+                    valor: Preferencias.leer("volumenes.orilla", "izquierda")
+                    onElegido: v => lanzador.poner("orilla", v, "izquierda")
+                }
+                Ajuste {
+                    property bool disponible: Preferencias.leer("volumenes.orilla", "izquierda") !== "ninguna"
+                    Layout.fillWidth: true
+                    etiqueta: "Espera en la orilla"
+                    palabras: "retraso aparecer burbujas perillas delay"
+                    minimo: 0
+                    maximo: 1000
+                    paso: 50
+                    predeterminado: 250
+                    valor: Preferencias.leer("volumenes.espera", 250)
+                    textoValor: valor === 0 ? "al instante" : valor + " ms"
+                    onMovido: v => lanzador.poner("espera", Math.round(v), 250)
                 }
                 AjusteSombra { clave: "volumenes.sombra" }
                 Ajuste {

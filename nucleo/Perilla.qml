@@ -19,6 +19,7 @@ Item {
     property string iconoApagada: "󰝟"
     property real tamano: 100
     property color tono: Tema.rosa
+    property bool volteada: false       // la etiqueta, a la izquierda del circulo
     property bool activa: false         // forzar el estado resaltado
     property bool apagada: false        // silenciada: solo cambia el dibujo de la bocina, como en osu!
     property real paso: 0.05            // lo que sube o baja cada muesca de la rueda
@@ -128,7 +129,7 @@ Item {
     // Etiqueta en pildora oscura
     Item {
         visible: perilla.etiqueta !== ""
-        x: perilla.tamano + 10
+        x: perilla.volteada ? -10 - width : perilla.tamano + 10
         anchors.verticalCenter: circulo.verticalCenter
         width: perilla.anchoPildora
         height: 20

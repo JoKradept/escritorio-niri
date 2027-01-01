@@ -3,24 +3,32 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import qs.nucleo
 
-// Las perillas de Super+A con su sombra a la izquierda. Las usan el panel (Volumenes) y el aviso de las teclas (AvisoVolumen).
+// Las perillas de Super+A con su sombra, en la orilla elegida en los ajustes. Entran deslizandose desde ella. Las usan el
+// panel (Volumenes) y el aviso de las teclas y de la orilla (AvisoVolumen).
 Item {
     id: zona
 
     property bool saliendo: false
-    property bool aviso: false          // solo se ve: sin el engrane
+    property bool aviso: false          // sin el engrane ni la bateria
     property string movida: ""          // la que se resalta: "salida", "micro" o "brillo"
     readonly property real paso: Preferencias.leer("volumenes.paso", 5) / 100
 
     property bool lista: false
     Component.onCompleted: lista = true
     opacity: lista && !saliendo ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: Movimiento.ms(100) } }
+    Behavior on opacity { NumberAnimation { duration: Movimiento.ms(zona.saliendo ? 200 : 100) } }
+    readonly property bool derecha: Preferencias.leer("volumenes.orilla", "izquierda") === "derecha"
+    Resorte { id: entra; inicio: 0; meta: zona.lista && !zona.saliendo ? 1 : 0; dura: zona.saliendo ? 300 : 500 }
+    function lado(ancho) { const x = orilla - (1 - entra.valor) * (ancho + orilla); return derecha ? width - ancho - x : x; }
+    // Lo que se puede tocar: la columna de circulos.
+    readonly property real alto: brillo.y + brillo.height - general.y
 
     // Sombra solo de este lado: lo demas de la pantalla se sigue viendo.
     Rectangle {
         width: 300
         height: parent.height
+        x: zona.derecha ? zona.width - width : 0
+        rotation: zona.derecha ? 180 : 0
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Tema.velar(0.75, "volumenes.sombra") }
@@ -35,7 +43,8 @@ Item {
 
     PerillaNodo {
         id: general
-        x: zona.orilla
+        x: zona.lado(tamano)
+        volteada: zona.derecha
         y: Math.round((zona.height - tamano - zona.fila * (pila.visible ? 3 : 2)) / 2)
         tamano: 140
         tono: "#bb1177"
@@ -45,7 +54,7 @@ Item {
         nodos: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : []
 
         BotonRedondo {
-            x: general.tamano + 10 + general.anchoPildora + 10
+            x: zona.derecha ? -20 - general.anchoPildora - width : general.tamano + 10 + general.anchoPildora + 10
             anchors.verticalCenter: parent.verticalCenter
             tamano: 34
             icono: "󰒓"
@@ -55,7 +64,8 @@ Item {
     }
     PerillaNodo {
         id: micro
-        x: zona.orilla
+        x: zona.lado(tamano)
+        volteada: zona.derecha
         y: general.y + general.height + zona.espacio
         tono: "#2299bb"
         activa: zona.movida === "micro"
@@ -66,7 +76,8 @@ Item {
 
     PerillaPanel {
         id: brillo
-        x: zona.orilla
+        x: zona.lado(tamano)
+        volteada: zona.derecha
         y: micro.y + micro.height + zona.espacio
         tono: "#2299bb"
         activa: zona.movida === "brillo"
@@ -83,8 +94,9 @@ Item {
         id: pila
         readonly property var bateria: UPower.displayDevice
         readonly property bool baja: UPower.onBattery && valor <= 0.2
-        visible: bateria?.isLaptopBattery ?? false
-        x: zona.orilla
+        visible: !zona.aviso && (bateria?.isLaptopBattery ?? false)
+        x: zona.lado(tamano)
+        volteada: zona.derecha
         y: brillo.y + brillo.height + zona.espacio
         tono: baja ? Tema.rojo : "#2299bb"
         activa: baja
