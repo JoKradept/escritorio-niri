@@ -1,0 +1,44 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.nucleo
+
+// Lo mas importante de una ventanita, en grande y hasta arriba. `viva: false` la deja gris (apagado, sin conexion).
+// Lo que se ponga adentro va debajo del titulo (una barra de volumen, por ejemplo).
+Rectangle {
+    id: tarjeta
+
+    property string icono: ""
+    property string titulo: ""
+    property string detalle: ""
+    property bool viva: true
+    property color tono: "#7a55ee"
+    default property alias contenido: abajo.data
+
+    Layout.fillWidth: true
+    implicitHeight: columna.implicitHeight + 26
+    radius: 9
+    gradient: Gradient {
+        orientation: Gradient.Horizontal
+        GradientStop { position: 0; color: tarjeta.viva ? Qt.darker(tarjeta.tono, 1.5) : Tema.panel.fondo; Behavior on color { Tinte {} } }
+        GradientStop { position: 1; color: tarjeta.viva ? tarjeta.tono : Tema.panel.superficie; Behavior on color { Tinte {} } }
+    }
+    ColumnLayout {
+        id: columna
+        x: 14
+        y: 13
+        width: parent.width - 28
+        spacing: 12
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+            Icono { text: tarjeta.icono; tam: "enorme"; tono: "#ffffff" }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+                Letra { Layout.fillWidth: true; text: tarjeta.titulo; osu: 20; peso: Font.Bold; tono: "#ffffff"; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95 }
+                Letra { Layout.fillWidth: true; visible: text !== ""; text: tarjeta.detalle; osu: 14; peso: Font.Medium; tono: tarjeta.viva ? "#efe8ff" : Tema.panel.textoSuave; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+            }
+        }
+        ColumnLayout { id: abajo; visible: children.length > 0; Layout.fillWidth: true; spacing: 8 }
+    }
+}

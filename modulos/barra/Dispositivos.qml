@@ -4,8 +4,9 @@ import Quickshell
 import Quickshell.Bluetooth
 import qs.nucleo
 
-// Seccion de Bluetooth (va en Internet): lo conectado a la vista; los demas aparatos y la busqueda, recogidos.
-Rubro {
+// Ventanita de Bluetooth: lo conectado arriba; prenderlo y hacerse visible; tus aparatos (un clic conecta o
+// desconecta) y los nuevos, al buscarlos. Como internet, no sale en lo que se graba o comparte.
+Cajon {
     id: panel
 
     readonly property var adaptador: Bluetooth.defaultAdapter
@@ -30,38 +31,47 @@ Rubro {
             a.pair();
         }
     }
+    readonly property bool prendido: adaptador?.enabled ?? false
+    readonly property var unidos: mios.filter(a => a.connected)
+    readonly property var otros: mios.filter(a => !a.connected)
+    readonly property bool buscando: (adaptador?.discovering ?? false) || nuevos.some(a => a.pairing)
+    function pila(a) { return a.batteryAvailable ? Math.round(a.battery * 100) + " % de batería" : ""; }
     property string fallo: ""               // direccion del ultimo que no se pudo emparejar
 
-    titulo: "Bluetooth"
-    interruptor: panel.adaptador !== null
-    prendido: adaptador?.enabled ?? false
-    readonly property var unidos: panel.mios.filter(a => a.connected)
-    confirmar: prendido && unidos.length > 0
-    pregunta: unidos.length === 1 ? "¿Desconectar " + unidos[0].name + "?" : "¿Desconectar " + unidos.length + " aparatos?"
-    onAlternado: panel.adaptador.enabled = !panel.prendido
-    Renglon {
-        visible: panel.prendido
-        icono: "󰈈"
-        texto: "Visible"
-        detalle: panel.adaptador?.discoverable ? "Te ven como «" + panel.adaptador.name + "»"
-               : (panel.adaptador?.discoverableTimeout ?? 0) > 0 ? "Que otros me encuentren, " + Math.round(panel.adaptador.discoverableTimeout / 60) + " min"
-               : "Que otros me encuentren"
-        interruptor: true
-        elegida: panel.adaptador?.discoverable ?? false
-        enabled: panel.prendido
-        onPulsada: {
-            const si = !panel.adaptador.discoverable;
-            if (si) panel.adaptador.pairable = true;    // visible sin esto: lo ven, pero rechaza a todos
-            panel.adaptador.discoverable = si;
-        }
+    TarjetaEstado {
+        readonly property var uno: panel.unidos[0] ?? null
+        icono: !panel.prendido ? "󰂲" : uno ? panel.iconoDe(uno) : "󰂯"
+        viva: panel.prendido
+        titulo: panel.adaptador === null ? "Sin Bluetooth" : !panel.prendido ? "Apagado" : uno ? uno.name || uno.address : "Nada conectado"
+        detalle: panel.adaptador === null ? "¿Está activo el servicio? sudo systemctl enable --now bluetooth"
+               : !panel.prendido ? "Préndelo para usar tus aparatos"
+               : !uno ? "Elige uno de tus aparatos o busca uno nuevo"
+               : panel.unidos.length > 1 ? "y " + (panel.unidos.length - 1) + " más" : panel.pila(uno) || "Conectado"
     }
-    Letra {
-        visible: panel.adaptador === null
-        Layout.fillWidth: true
-        wrapMode: Text.Wrap
-        text: "¿Está activo el servicio? sudo systemctl enable --now bluetooth"
-        osu: 13
-        tono: Tema.panel.textoTenue
+    Cuadricula {
+        visible: panel.adaptador !== null
+        Baldosa {
+            icono: "󰂯"
+            titulo: "Bluetooth"
+            prendido: panel.prendido
+            confirmar: prendido && panel.unidos.length > 0
+            pregunta: panel.unidos.length === 1 ? "¿Desconectar 1 aparato?" : "¿Desconectar " + panel.unidos.length + "?"
+            onAlternado: panel.adaptador.enabled = !prendido
+        }
+        Baldosa {
+            enabled: panel.prendido
+            icono: "󰈈"
+            titulo: "Visible"
+            prendido: panel.adaptador?.discoverable ?? false
+            readonly property int minutos: Math.round((panel.adaptador?.discoverableTimeout ?? 0) / 60)
+            detalle: !prendido ? "No te encuentran" : minutos > 0 ? "Por " + minutos + " min" : "Te encuentran"
+            ayuda: "Que otros aparatos te encuentren como «" + (panel.adaptador?.name ?? "") + "»"
+            onAlternado: {
+                const si = !prendido;
+                if (si) panel.adaptador.pairable = true;    // visible sin esto: lo ven, pero rechaza a todos
+                panel.adaptador.discoverable = si;
+            }
+        }
     }
 
     Component {
@@ -70,36 +80,26 @@ Rubro {
             required property var modelData
             icono: panel.iconoDe(modelData)
             texto: modelData.name || modelData.address
-            detalle: modelData.connected ? "Conectado" + (modelData.batteryAvailable ? " · batería " + Math.round(modelData.battery * 100) + " %" : "")
+            detalle: modelData.connected ? ["Conectado", panel.pila(modelData)].filter(t => t !== "").join(" · ")
                    : modelData.state === BluetoothDeviceState.Connecting ? "Conectando…"
                    : modelData.pairing ? "Emparejando…" : "Clic para conectar"
             elegida: modelData.connected
             onPulsada: panel.accion(modelData)
         }
     }
-    Repeater { model: panel.unidos; delegate: aparato }
     Rubro {
-        anidado: true
-        id: otrosAparatos
-        readonly property var otros: panel.mios.filter(a => !a.connected)
-        visible: otros.length > 0
-        titulo: panel.unidos.length > 0 ? "Otros aparatos" : "Mis aparatos"
-        recogido: panel.unidos.length > 0      // sin nada conectado, es lo que se viene a buscar
-        cuenta: otros.length
-        Repeater { model: otrosAparatos.otros; delegate: aparato }
+        visible: panel.prendido && panel.mios.length > 0
+        titulo: "Mis aparatos"
+        Repeater { model: panel.unidos; delegate: aparato }
+        Repeater { model: panel.otros; delegate: aparato }
     }
-
     Rubro {
-        anidado: true
-        titulo: "Buscar nuevos"
-        cuenta: prendido ? panel.nuevos.length : -1
-        interruptor: true
-        prendido: (panel.adaptador?.discovering ?? false) || panel.nuevos.some(a => a.pairing)
-        verbos: ["Detener", "Buscar", ""]
-        onAlternado: panel.adaptador.discovering = !prendido
-        Letra { visible: panel.nuevos.length === 0; text: "Buscando aparatos…"; osu: 14; tono: Tema.panel.textoTenue }
+        visible: panel.prendido
+        titulo: "Nuevos"
+        acciones: [{ texto: panel.buscando ? "Detener" : "Buscar", hacer: () => panel.adaptador.discovering = !panel.buscando }]
+        NotaCajon { visible: panel.nuevos.length === 0 || !panel.buscando; text: panel.buscando ? "Buscando aparatos…" : "Pon tu aparato en modo de emparejar y pulsa Buscar." }
         Repeater {
-            model: panel.nuevos
+            model: panel.buscando ? panel.nuevos : []
             Renglon {
                 required property var modelData
                 icono: panel.iconoDe(modelData)

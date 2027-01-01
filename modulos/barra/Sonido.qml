@@ -4,11 +4,10 @@ import Quickshell
 import Quickshell.Services.Pipewire
 import qs.nucleo
 
-// Ventanita de audio: el volumen (general y microfono), la salida, la entrada y el
-// volumen de cada aplicacion que tiene sonido. Clic en un aparato lo vuelve el predeterminado.
+// Ventanita de audio: el volumen en grande; silenciar el sonido o el microfono; por donde suena, el volumen de
+// cada aplicacion y el del microfono. Clic en un aparato lo vuelve el predeterminado.
 Cajon {
     id: panel
-    ancho: cols.dos ? 700 : 360
     Component.onCompleted: Paneles.conVolumen++
     Component.onDestruction: Paneles.conVolumen--
 
@@ -51,129 +50,119 @@ Cajon {
         return Object.keys(g).sort().map(c => ({ clave: c, nodos: g[c] }));
     }
 
-    Columnas {
-        id: cols
-        izquierda: [
-            Rubro {
-                titulo: "Sonido"
-                verbos: ["Silenciar", "Activar", "Silenciado"]
-                interruptor: (panel.salida?.audio ?? null) !== null
-                prendido: interruptor && !panel.salida.audio.muted
-                onAlternado: panel.salida.audio.muted = prendido
-                RenglonBarra {
-                    icono: panel.salida?.audio?.muted ? "󰖁" : "󰕾"
-                    apagado: panel.salida?.audio?.muted ?? false
-                    ayuda: apagado ? "Activar el sonido" : "Silenciar"
-                    texto: "General"
-                    valor: panel.salida?.audio?.volume ?? 0
-                    onMovido: v => { if (panel.salida?.audio) panel.salida.audio.volume = v; }
-                    onAlternado: if (panel.salida?.audio) panel.salida.audio.muted = !panel.salida.audio.muted
-                }
-                Component {
-                    id: cSalida
-                    Renglon {
-                        required property var modelData
-                        icono: panel.iconoDe(modelData)
-                        texto: panel.nombre(modelData)
-                        detalle: elegida ? "En uso" : ""
-                        elegida: modelData === (panel.salidaPedida ?? panel.salida)
-                        onPulsada: { panel.salidaPedida = modelData; Pipewire.preferredDefaultAudioSink = modelData; }
-                    }
-                }
-                Repeater { model: panel.salidas.filter(n => n === (panel.salidaPedida ?? panel.salida)); delegate: cSalida }
-                Rubro {
-                    anidado: true
-                    recogido: true
-                    visible: cuenta > 0
-                    titulo: "Otras salidas"
-                    cuenta: cSalidaOtras.count
-                    Repeater { id: cSalidaOtras; model: panel.salidas.filter(n => n !== (panel.salidaPedida ?? panel.salida)); delegate: cSalida }
-                }
-                Rubro {
-                    anidado: true
-                    titulo: "Sonidos del escritorio"
-                    verbos: ["Silenciar", "Activar", "Silenciado"]
-                    interruptor: true
-                    prendido: Sonidos.perfil !== "mudo"
-                    onAlternado: Sonidos.prender(!prendido)
-                    Repeater {
-                        // Las canciones del menu, solo si se usan.
-                        model: Preferencias.leer("aplicaciones.disenos", false) === true
-                            ? Sonidos.tipos.concat([{ clave: "aplicaciones.disenoVolumen", texto: "Canciones", icono: "󰎈" }]) : Sonidos.tipos
-                        RenglonBarra {
-                            required property var modelData
-                            icono: apagado ? "󰖁" : modelData.icono
-                            apagado: Sonidos.mudos.includes(modelData.clave)
-                            ayuda: apagado ? "Activar" : "Silenciar"
-                            texto: modelData.texto
-                            predeterminado: 0.4
-                            valor: Sonidos.cuanto(modelData.clave)
-                            onMovido: v => Sonidos.poner(modelData.clave, v)
-                            onAlternado: Sonidos.silenciar(modelData.clave, !apagado)
-                        }
-                    }
-                }
-                Rubro {
-                    anidado: true
-                    titulo: "Aplicaciones"
-                    recogido: true
-                    cuenta: panel.apps.length
-                    Letra { visible: panel.apps.length === 0; text: "Ninguna aplicación tiene sonido."; osu: 14; tono: Tema.panel.textoTenue }
-                    Repeater {
-                        model: panel.apps
-                        RenglonBarra {
-                            required property var modelData
-                            icono: apagado ? "󰖁" : "󰕾"
-                            apagado: modelData.nodos[0]?.audio?.muted ?? false
-                            ayuda: apagado ? "Activar el sonido" : "Silenciar"
-                            texto: modelData.clave
-                            predeterminado: 1
-                            valor: modelData.nodos[0]?.audio?.volume ?? 0
-                            onMovido: v => { for (const n of modelData.nodos) if (n.audio) n.audio.volume = v; }
-                            onAlternado: { const si = !apagado; for (const n of modelData.nodos) if (n.audio) n.audio.muted = si; }
-                        }
-                    }
-                }
-            }
-        ]
-        derecha: [
-            Rubro {
-                titulo: "Micrófono"
-                verbos: ["Silenciar", "Activar", "Silenciado"]
-                interruptor: (panel.entrada?.audio ?? null) !== null
-                prendido: interruptor && !panel.entrada.audio.muted
-                onAlternado: panel.entrada.audio.muted = prendido
-                RenglonBarra {
-                    icono: panel.entrada?.audio?.muted ? "󰍭" : "󰍬"
-                    apagado: panel.entrada?.audio?.muted ?? false
-                    ayuda: apagado ? "Activar el micrófono" : "Silenciar el micrófono"
-                    texto: "Micrófono"
-                    valor: panel.entrada?.audio?.volume ?? 0
-                    onMovido: v => { if (panel.entrada?.audio) panel.entrada.audio.volume = v; }
-                    onAlternado: if (panel.entrada?.audio) panel.entrada.audio.muted = !panel.entrada.audio.muted
-                }
-                Component {
-                    id: cEntrada
-                    Renglon {
-                        required property var modelData
-                        icono: panel.iconoDe(modelData)
-                        texto: panel.nombre(modelData)
-                        detalle: elegida ? "En uso" : ""
-                        elegida: modelData === (panel.entradaPedida ?? panel.entrada)
-                        onPulsada: { panel.entradaPedida = modelData; Pipewire.preferredDefaultAudioSource = modelData; }
-                    }
-                }
-                Repeater { model: panel.entradas.filter(n => n === (panel.entradaPedida ?? panel.entrada)); delegate: cEntrada }
-                Rubro {
-                    anidado: true
-                    recogido: true
-                    visible: cuenta > 0
-                    titulo: "Otros micrófonos"
-                    cuenta: cEntradaOtras.count
-                    Repeater { id: cEntradaOtras; model: panel.entradas.filter(n => n !== (panel.entradaPedida ?? panel.entrada)); delegate: cEntrada }
-                }
-            }
-        ]
+    TarjetaEstado {
+        readonly property var audio: panel.salida?.audio ?? null
+        icono: !audio || audio.muted ? "󰖁" : "󰕾"
+        viva: audio !== null && !audio.muted
+        titulo: !audio ? "Sin salida de sonido" : audio.muted ? "Silenciado" : Math.round(audio.volume * 100) + " %"
+        detalle: panel.nombre(panel.salida)
+        Riel {
+            visible: panel.salida?.audio !== undefined
+            Layout.fillWidth: true
+            implicitHeight: 36
+            solo: true
+            apagado: panel.salida?.audio?.muted ?? false
+            valor: panel.salida?.audio?.volume ?? 0
+            hueco: Qt.rgba(0, 0, 0, 0.3)
+            lleno: "#c9b8ff"
+            mango: "#ffffff"
+            onMovido: v => { if (panel.salida?.audio) panel.salida.audio.volume = v; }
+        }
     }
-
+    Cuadricula {
+        Baldosa {
+            enabled: (panel.salida?.audio ?? null) !== null
+            prendido: enabled && !panel.salida.audio.muted
+            icono: prendido ? "󰕾" : "󰖁"
+            titulo: "Sonido"
+            detalle: prendido ? "Encendido" : "Silenciado"
+            onAlternado: panel.salida.audio.muted = prendido
+        }
+        Baldosa {
+            enabled: (panel.entrada?.audio ?? null) !== null
+            prendido: enabled && !panel.entrada.audio.muted
+            icono: prendido ? "󰍬" : "󰍭"
+            titulo: "Micrófono"
+            detalle: prendido ? "Encendido" : "Silenciado"
+            onAlternado: panel.entrada.audio.muted = prendido
+        }
+    }
+    Rubro {
+        visible: panel.salidas.length > 0
+        titulo: "Suena por"
+        Repeater {
+            model: panel.salidas
+            Renglon {
+                required property var modelData
+                icono: panel.iconoDe(modelData)
+                texto: panel.nombre(modelData)
+                elegida: modelData === (panel.salidaPedida ?? panel.salida)
+                onPulsada: { panel.salidaPedida = modelData; Pipewire.preferredDefaultAudioSink = modelData; }
+            }
+        }
+    }
+    Rubro {
+        visible: panel.apps.length > 0
+        titulo: "Aplicaciones"
+        Repeater {
+            model: panel.apps
+            RenglonBarra {
+                required property var modelData
+                icono: apagado ? "󰖁" : "󰕾"
+                apagado: modelData.nodos[0]?.audio?.muted ?? false
+                ayuda: apagado ? "Activar el sonido" : "Silenciar"
+                texto: modelData.clave
+                predeterminado: 1
+                valor: modelData.nodos[0]?.audio?.volume ?? 0
+                onMovido: v => { for (const n of modelData.nodos) if (n.audio) n.audio.volume = v; }
+                onAlternado: { const si = !apagado; for (const n of modelData.nodos) if (n.audio) n.audio.muted = si; }
+            }
+        }
+    }
+    Rubro {
+        visible: panel.entradas.length > 0
+        titulo: "Micrófono"
+        recogido: true
+        RenglonBarra {
+            icono: apagado ? "󰍭" : "󰍬"
+            apagado: panel.entrada?.audio?.muted ?? false
+            ayuda: apagado ? "Activar el micrófono" : "Silenciar el micrófono"
+            texto: "Volumen"
+            valor: panel.entrada?.audio?.volume ?? 0
+            onMovido: v => { if (panel.entrada?.audio) panel.entrada.audio.volume = v; }
+            onAlternado: if (panel.entrada?.audio) panel.entrada.audio.muted = !panel.entrada.audio.muted
+        }
+        Repeater {
+            model: panel.entradas
+            Renglon {
+                required property var modelData
+                icono: panel.iconoDe(modelData)
+                texto: panel.nombre(modelData)
+                elegida: modelData === (panel.entradaPedida ?? panel.entrada)
+                onPulsada: { panel.entradaPedida = modelData; Pipewire.preferredDefaultAudioSource = modelData; }
+            }
+        }
+    }
+    Rubro {
+        titulo: "Sonidos del escritorio"
+        recogido: true
+        acciones: [{ texto: Sonidos.perfil === "mudo" ? "Activar" : "Silenciar", hacer: () => Sonidos.prender(Sonidos.perfil === "mudo") }]
+        NotaCajon { visible: Sonidos.perfil === "mudo"; text: "Están silenciados." }
+        Repeater {
+            // Las canciones del menu, solo si se usan.
+            model: Sonidos.perfil === "mudo" ? [] : Preferencias.leer("aplicaciones.disenos", false) === true
+                ? Sonidos.tipos.concat([{ clave: "aplicaciones.disenoVolumen", texto: "Canciones", icono: "󰎈" }]) : Sonidos.tipos
+            RenglonBarra {
+                required property var modelData
+                icono: apagado ? "󰖁" : modelData.icono
+                apagado: Sonidos.mudos.includes(modelData.clave)
+                ayuda: apagado ? "Activar" : "Silenciar"
+                texto: modelData.texto
+                predeterminado: 0.4
+                valor: Sonidos.cuanto(modelData.clave)
+                onMovido: v => Sonidos.poner(modelData.clave, v)
+                onAlternado: Sonidos.silenciar(modelData.clave, !apagado)
+            }
+        }
+    }
 }

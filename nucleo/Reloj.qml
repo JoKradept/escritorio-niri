@@ -1,13 +1,11 @@
 import QtQuick
 import qs.nucleo
 
-// Reloj de la barra de arriba, como el completo de osu! (ToolbarClock.cs): manecillas, la hora y, debajo y en chico, la fecha.
-// `extra` va junto a la fecha (la barra pone ahi la bateria cuando no esta enchufada).
+// Reloj de la barra de arriba, como el completo de osu! (ToolbarClock.cs), sin manecillas: la hora y, debajo y en chico, la fecha.
 Item {
     id: reloj
 
     property bool conFecha: true
-    property string extra: ""
     property bool segundos: true
     property bool doceHoras: true
     property color tono: "#ff99cc"                          // la linea chica
@@ -27,13 +25,14 @@ Item {
     implicitWidth: letras.x + letras.width + 13
     implicitHeight: 40
 
-    // Cada disparo se alinea con el cambio de segundo, para que no se atrase ni se salte uno.
+    // Cada disparo se alinea con el cambio de segundo (o de minuto, si no salen), para que no se atrase ni se salte uno.
+    function falta() { const d = new Date(); return (segundos ? 1000 : 60000 - d.getSeconds() * 1000) - d.getMilliseconds() + 5; }
     Timer {
         id: pulso
         running: reloj.visible && (reloj.Window.window?.visible ?? false)     // con la barra escondida, nada
-        interval: 1000 - new Date().getMilliseconds() + 5
-        onTriggered: { reloj.ahora = new Date(); interval = 1000 - reloj.ahora.getMilliseconds() + 5; restart(); }
-        onRunningChanged: if (running) reloj.ahora = new Date()
+        interval: reloj.falta()
+        onTriggered: { reloj.ahora = new Date(); interval = reloj.falta(); restart(); }
+        onRunningChanged: if (running) { reloj.ahora = new Date(); interval = reloj.falta(); }
     }
 
     Rectangle {
@@ -44,11 +43,10 @@ Item {
         opacity: area.containsMouse ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Movimiento.ms(200) } }
     }
-    Manecillas { id: cara; x: 13; anchors.verticalCenter: parent.verticalCenter; ahora: reloj.ahora; segundos: reloj.segundos }
     Item {
         id: letras
         readonly property bool dos: chica.text !== ""
-        x: 40
+        x: 13
         width: Math.max(grande.implicitWidth, chica.implicitWidth)
         height: parent.height
         // Cada cifra mide lo mismo: que al cambiar el segundo no se mueva lo de al lado.
@@ -74,7 +72,7 @@ Item {
             id: chica
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: 7.5
-            text: [reloj.conFecha ? reloj.fecha : "", reloj.extra].filter(x => x !== "").join("  ·  ")
+            text: reloj.conFecha ? reloj.fecha : ""
             osu: 10
             peso: Font.Bold
             tono: reloj.tono

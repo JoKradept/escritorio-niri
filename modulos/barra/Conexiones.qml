@@ -10,7 +10,7 @@ Scope {
     // ---- red
     property var interfaces: []     // {nombre, tipo: "cable"|"wifi"|"wireguard"|"vpn", arriba, ip}
     property string principal: ""   // interfaz de la ruta por defecto
-    property var tailscale: null    // {estado, ip, nombre, pares: [{nombre, en_linea, so}]}
+    property var tailscale: null    // {estado, ip, nombre, pares: [{nombre, en_linea, so, ip}]}
     readonly property var salida: interfaces.find(i => i.nombre === principal) ?? null
     readonly property string iconoRed: !salida ? (avion ? "󰀝" : "󰖪") : salida.tipo === "wifi" ? "󰖩" : "󰈀"
     readonly property bool hayWifi: interfaces.some(i => i.tipo === "wifi")
@@ -49,7 +49,7 @@ Scope {
             nombre: t.Self?.HostName ?? "",
             // ShareeNode: aparatos de personas a quienes les compartiste un equipo. No tienen nombre ni se puede
             // entrar a ellos; `tailscale status` tampoco los muestra.
-            pares: Object.values(t.Peer ?? {}).filter(p => !p.ShareeNode).map(p => ({ nombre: p.HostName, en_linea: p.Online, so: p.OS }))
+            pares: Object.values(t.Peer ?? {}).filter(p => !p.ShareeNode).map(p => ({ nombre: p.HostName, en_linea: p.Online, so: p.OS, ip: (p.TailscaleIPs ?? [])[0] ?? "" }))
                          .sort((a, b) => (b.en_linea - a.en_linea) || a.nombre.localeCompare(b.nombre))
         };
     }

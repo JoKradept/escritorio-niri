@@ -3,10 +3,9 @@ import QtQuick.Layouts
 import Quickshell.Services.UPower
 import qs.nucleo
 
-// Ventanita de energia: el brillo y, si hay bateria, cuanta queda, su salud y el modo de energia.
+// Ventanita de energia: la bateria en grande, el modo de energia, el brillo de cada monitor y el modo juego.
 Cajon {
     id: panel
-    ancho: cols.dos ? 700 : 360
     readonly property var pila: UPower.devices.values.find(d => d.isLaptopBattery) ?? null
     readonly property var total: UPower.displayDevice
 
@@ -18,54 +17,47 @@ Cajon {
     }
     readonly property string resto: {
         if (!total) return "";
-        const v = Math.abs(total.changeRate) > 0.05 ? Math.abs(total.changeRate).toFixed(1).replace(".", ",") + " W" : "";
+        const v = Math.abs(total.changeRate) > 0.05 ? Math.abs(total.changeRate).toFixed(1).replace(".", ",") + "\u00a0W" : "";
         const t = UPower.onBattery ? total.timeToEmpty > 0 ? "quedan " + tiempo(total.timeToEmpty) : ""
                                    : total.timeToFull > 0 ? "llena en " + tiempo(total.timeToFull) : "";
         return [t, v].filter(x => x !== "").join(" · ");
     }
 
-    Columnas {
-        id: cols
-        izquierda: [
-            Luz {}
-        ]
-        derecha: [
-            Rubro {
-                visible: panel.pila !== null
-                titulo: "Batería"
-                Renglon {
-                    pulsable: false
-                    icono: Tema.pila(panel.total?.percentage ?? 0, !UPower.onBattery)
-                    texto: Math.round((panel.total?.percentage ?? 0) * 100) + " % · " + panel.estado
-                    detalle: panel.resto
-                }
-                Renglon {
-                    visible: panel.pila?.healthSupported ?? false
-                    pulsable: false
-                    icono: "󰗶"
-                    texto: "Salud: " + Math.round(panel.pila?.healthPercentage ?? 0) + " %"
-                    detalle: "De lo que cargaba cuando era nueva"
-                }
-            },
-            Rubro {
-                visible: panel.pila !== null
-                titulo: "Modo de energía"
-                Repeater {
-                    model: [
-                        { v: PowerProfile.PowerSaver, i: "󰌪", t: "Ahorro", d: "Menos potencia, más batería" },
-                        { v: PowerProfile.Balanced, i: "󰗑", t: "Equilibrado", d: "Para el uso normal" },
-                        { v: PowerProfile.Performance, i: "󰓅", t: "Rendimiento", d: "Toda la potencia, más calor" }
-                    ].filter(m => m.v !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
-                    Renglon {
-                        required property var modelData
-                        icono: modelData.i
-                        texto: modelData.t
-                        detalle: modelData.d
-                        elegida: PowerProfiles.profile === modelData.v
-                        onPulsada: PowerProfiles.profile = modelData.v
-                    }
-                }
-            }
-        ]
+    TarjetaEstado {
+        visible: panel.pila !== null
+        icono: Tema.pila(panel.total?.percentage ?? 0, !UPower.onBattery)
+        tono: UPower.onBattery && (panel.total?.percentage ?? 1) <= 0.2 ? "#d93a5c" : "#7a55ee"
+        titulo: Math.round((panel.total?.percentage ?? 0) * 100) + " %"
+        detalle: [panel.estado, panel.resto].filter(t => t !== "").join(" · ")
+    }
+    Franja {
+        visible: panel.pila !== null
+        Layout.fillWidth: true
+        opciones: [
+            { valor: PowerProfile.PowerSaver, icono: "󰌪", texto: "Ahorro", ayuda: "Menos potencia, más batería" },
+            { valor: PowerProfile.Balanced, icono: "󰗑", texto: "Normal", ayuda: "Equilibrado: para el uso de diario" },
+            { valor: PowerProfile.Performance, icono: "󰓅", texto: "Máximo", ayuda: "Rendimiento: toda la potencia, más calor" }
+        ].filter(m => m.valor !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
+        valor: PowerProfiles.profile
+        onElegido: v => PowerProfiles.profile = v
+    }
+    Luz {}
+    Cuadricula {
+        Baldosa {
+            icono: "󰊴"
+            titulo: "Modo juego"
+            prendido: Juego.activo
+            detalle: !prendido ? "Apagado" : Juego.hayJuego && Juego.app ? Juego.app : "Prendido a mano"
+            ayuda: "Calla los avisos y quita efectos. Elige qué hace en Super+O"
+            onAlternado: Juego.alternar()
+        }
+        Baldosa {
+            visible: panel.pila?.healthSupported ?? false
+            enabled: false
+            opacity: 1
+            icono: "󰗶"
+            titulo: "Salud " + Math.round(panel.pila?.healthPercentage ?? 0) + " %"
+            detalle: "De la batería"
+        }
     }
 }

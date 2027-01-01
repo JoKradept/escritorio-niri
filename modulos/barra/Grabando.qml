@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.nucleo
 
-// Ventanita de captura mientras se graba o se comparte la pantalla: apagar la pastilla lo detiene, y abajo
+// Ventanita de captura mientras se graba o se comparte la pantalla: la baldosa roja lo detiene, y abajo
 // se puede tomar una captura sin cortarlo. Al elegir se avisa con `cerrar`: la ventanita y la barra se van
 // antes de que salga el selector de niri (el modulo grabar espera), asi no se estorban ni salen en la foto.
 Cajon {
@@ -23,33 +23,27 @@ Cajon {
     property real ahora: Date.now()
     Timer { running: panel.graba !== null; interval: 1000; repeat: true; onTriggered: panel.ahora = Date.now() }
 
-    Rubro {
+    TarjetaEstado {
         visible: panel.graba !== null
-        titulo: "Grabando"
-        interruptor: true
+        readonly property int s: Math.max(0, Math.floor((panel.graba?.pausado || panel.ahora / 1000) - (panel.graba?.desde ?? 0) - (panel.graba?.perdido ?? 0)))
+        readonly property string cual: panel.graba?.que ?? ""
+        icono: "󰑊"
+        tono: "#d93a5c"
+        titulo: (panel.graba?.desde ?? 0) > 0 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "Preparando…"
+        detalle: panel.graba?.pausado ? "En pausa" : "Grabando " + (cual.startsWith("pantalla:") ? "la pantalla " + cual.slice(9) : cual === "ventana" ? "una ventana" : "una sección")
+    }
+    Baldosa {
+        visible: panel.graba !== null
+        icono: "󰓛"
+        titulo: "Detener y guardar"
+        detalle: ""
         prendido: true
-        verbos: ["Detener y guardar", "", ""]
+        tono: "#b82e4b"
         onAlternado: Paneles.llamar("grabar", "detener")
-        Renglon {
-            readonly property int s: Math.max(0, Math.floor((panel.graba?.pausado || panel.ahora / 1000) - (panel.graba?.desde ?? 0) - (panel.graba?.perdido ?? 0)))
-            readonly property string cual: panel.graba?.que ?? ""
-            pulsable: false
-            icono: "󰑊"
-            texto: (panel.graba?.desde ?? 0) > 0 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "Preparando…"
-            detalle: panel.graba?.pausado ? "En pausa" : cual.startsWith("pantalla:") ? "Pantalla " + cual.slice(9) : cual === "ventana" ? "Una ventana" : "Una sección"
-            elegida: true
-            tono: Tema.rojo
-        }
     }
     Rubro {
         visible: panel.niri.compartiendo
         titulo: "Compartiendo"
-        interruptor: true
-        prendido: true
-        confirmar: true
-        pregunta: "¿Dejar de compartir?"
-        verbos: ["Dejar de compartir", "", ""]
-        onAlternado: new Set(panel.niri.casts.map(c => c.session_id)).forEach(s => panel.niri.accion("stop-cast", "--session-id", String(s)))
         Repeater {
             model: panel.niri.casts
             Renglon {
@@ -61,6 +55,16 @@ Cajon {
                 elegida: true
                 tono: Tema.rojo
             }
+        }
+        Baldosa {
+            icono: "󰓛"
+            titulo: "Dejar de compartir"
+            detalle: ""
+            prendido: true
+            tono: "#b82e4b"
+            confirmar: true
+            pregunta: "¿Dejar de compartir?"
+            onAlternado: new Set(panel.niri.casts.map(c => c.session_id)).forEach(s => panel.niri.accion("stop-cast", "--session-id", String(s)))
         }
     }
     Rubro {

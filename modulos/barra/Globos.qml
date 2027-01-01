@@ -27,8 +27,8 @@ PanelWindow {
     Resorte { id: baja; meta: globos.arriba - 8; dura: 500 }
     // A la izquierda sobra lugar (sin raton, ver mask) para arrastrar la tarjeta sin que se corte.
     readonly property int holgura: 260
-    // Las de osu!: 320 de sus unidades (con 20 de margen a cada lado), a tamano 1 (agrandadas se ven borrosas).
-    readonly property real anchoTarjeta: 320
+    // 360 y 20 de margen a cada lado; a tamano 1 (agrandadas se ven borrosas).
+    readonly property real anchoTarjeta: 400
     implicitWidth: discreto ? 260 : anchoTarjeta + holgura
     // Alto fijo (lo que sobra no se ve ni recibe el raton): cambiarlo a cada cuadro cortaba las tarjetas al crecer.
     implicitHeight: discreto ? 54 + Math.max(0, globos.arriba - 8, baja.valor) : (screen?.height ?? 1080) - 16
@@ -116,8 +116,8 @@ PanelWindow {
     ColumnLayout {
         id: pila
         x: 20
-        width: 280
-        spacing: 6
+        width: 360
+        spacing: 8
         Repeater {
             // ScriptModel: al llegar o irse una, las demas no se vuelven a crear.
             model: ScriptModel { values: globos.discreto ? [] : globos.avisos.nuevos }
@@ -129,8 +129,6 @@ PanelWindow {
                 recibida: globos.avisos.recibidas[modelData.id] ?? 0
                 duracion: globos.avisos.duracion
                 flotante: true
-                plegada: globos.avisos.plegadas[modelData.id] ?? false
-                onAlternada: si => globos.avisos.plegadas[modelData.id] = si
                 onCerrar: globos.avisos.cerrar(modelData)
                 onOcultar: globos.avisos.quitar(modelData)
                 onSilenciar: app => globos.avisos.silenciar(app)

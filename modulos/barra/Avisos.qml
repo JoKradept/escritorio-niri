@@ -17,7 +17,6 @@ Scope {
     // Apps silenciadas: sus notificaciones se guardan en el panel, pero no salen en pantalla.
     property var silenciadas: []
     property var recibidas: ({})     // id -> cuando llego (para "hace 5 min")
-    property var plegadas: ({})      // id -> true/false si el usuario la plego o la abrio, en pantalla o en el panel
     property var nuevos: []          // los que estan en pantalla ahora (globos)
     property var llegadas: ({})      // id -> ms en que llego: cada globo se va 6 s despues (urgentes, no)
     property int sinVer: 0           // llegaron desde la ultima vez que se abrio el panel

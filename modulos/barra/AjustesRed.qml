@@ -62,11 +62,18 @@ Scope {
                 }
                 AjusteNota { text: ajustes.con.errorAvion; visible: text !== ""; alerta: true }
                 AjusteBoton {
-                    etiqueta: "Redes, VPN y Bluetooth"
+                    etiqueta: "Redes y VPN"
                     detalle: "Conectarte, compartir la red y túneles"
-                    palabras: "wifi hotspot wireguard tailscale bluetooth internet conectar"
+                    palabras: "wifi hotspot wireguard tailscale internet conectar"
                     texto: "Abrir"
                     onPulsado: { Paneles.activo = ""; ajustes.barra.pedir("internet"); }
+                }
+                AjusteBoton {
+                    etiqueta: "Bluetooth"
+                    detalle: "Tus aparatos y emparejar nuevos"
+                    palabras: "audífonos teléfono emparejar visible devices"
+                    texto: "Abrir"
+                    onPulsado: { Paneles.activo = ""; ajustes.barra.pedir("bluetooth"); }
                 }
                 AjusteDato { etiqueta: "Nombre del equipo"; valor: equipo.text().trim(); palabras: "hostname" }
             }

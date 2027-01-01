@@ -2,25 +2,28 @@ import QtQuick
 import QtQuick.Layouts
 import qs.nucleo
 
-// Contenido de una ventanita de la barra, como los paneles que abre la barra de osu!: gris liso, con
-// Rubros uno bajo otro; si no caben, se desplaza. Lo muestra Tablero. `forma`:
+// Contenido de una ventanita de la barra, como los paneles que abre la barra de osu!: gris liso.
+// Arriba una TarjetaEstado con lo importante, luego las Baldosas que se prenden y los Rubros; si no caben, se
+// desplaza (`cabeza` y `pie` se quedan fijos). Lo muestra Tablero. `forma`:
 //   "panel":   cuelga de la barra, bajo su boton (el de la cuenta, LoginOverlay: 360 de ancho)
-//   "lateral": pegado a la orilla derecha y de alto completo (NotificationOverlay: 320)
+//   "lateral": pegado a la orilla derecha y de alto completo (NotificationOverlay; mas ancha: 380)
 //   "suelta":  una tarjeta con margen y sin fondo propio (NowPlayingOverlay: 400)
 // Medidas de osu!, a tamano 1 (la barra si se agranda; esto no: se veia borroso).
 Item {
     id: cajon
 
     property string forma: "panel"
-    property real ancho: forma === "lateral" ? 320 : forma === "suelta" ? 400 : 360
+    property real ancho: forma === "lateral" ? 380 : forma === "suelta" ? 400 : 360
     property real altoMaximo: 100000        // lo que cabe en la pantalla (lo pone Tablero)
     default property alias contenido: cuerpo.data
+    property alias cabeza: fijoArriba.data
+    property alias pie: fijoAbajo.data
 
     // Recien abierto: los Renglones entran en cascada. Despues ya no, aunque cambie la lista.
     property bool recien: true
     Timer { interval: 400; running: true; onTriggered: cajon.recien = false }
 
-    readonly property real relleno: forma === "suelta" ? 0 : 8
+    readonly property real relleno: forma === "suelta" ? 0 : 16
     readonly property real altoNatural: cuerpo.implicitHeight + 2 * relleno
     implicitWidth: ancho
     implicitHeight: forma === "lateral" ? altoMaximo : Math.min(altoNatural, altoMaximo)
@@ -29,7 +32,9 @@ Item {
 
     Flickable {
         id: vista
-        anchors.fill: parent
+        y: fijoArriba.height
+        width: parent.width
+        height: parent.height - fijoArriba.height - fijoAbajo.height
         contentWidth: width
         contentHeight: cajon.altoNatural
         contentY: rec.valor
@@ -58,19 +63,22 @@ Item {
 
         ColumnLayout {
             id: cuerpo
+            x: cajon.relleno
             y: cajon.relleno
-            width: cajon.width
-            spacing: 0
+            width: cajon.width - 2 * x
+            spacing: cajon.forma === "panel" ? 12 : 0
         }
     }
+    Item { id: fijoArriba; width: parent.width; height: childrenRect.height }
+    Item { id: fijoAbajo; y: parent.height - height; width: parent.width; height: childrenRect.height }
     BarraScroll {
         visible: vista.desborda
-        anchors.fill: parent
+        anchors.fill: vista
         conRiel: false
         inclinacion: 0
         grosor: 5
         desde: 6
-        largo: cajon.height - 12
+        largo: vista.height - 12
         base: cajon.width - 7
         parte: vista.height / Math.max(1, vista.contentHeight)
         avance: rec.valor / Math.max(1, rec.maximo)

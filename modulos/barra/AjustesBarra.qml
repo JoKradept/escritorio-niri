@@ -24,7 +24,8 @@ Scope {
         { clave: "ventanas", texto: "Ventanas abiertas", palabras: "títulos tareas taskbar window title" },
         { clave: "bandeja", texto: "Bandeja", palabras: "iconos system tray" },
         { clave: "vpn", texto: "Escudo de VPN activa", palabras: "wireguard" },
-        { clave: "internet", texto: "Conexiones", palabras: "internet wifi bluetooth network" },
+        { clave: "internet", texto: "Internet", palabras: "conexiones wifi network vpn" },
+        { clave: "bluetooth", texto: "Bluetooth", palabras: "audífonos aparatos devices" },
         { clave: "usb", texto: "Memorias USB", palabras: "pendrive drive" },
         { clave: "musica", texto: "Reproductor de música", palabras: "canción pausa siguiente media player" },
         { clave: "audio", texto: "Audio", palabras: "volumen sonido volume" },
@@ -119,15 +120,6 @@ Scope {
                     activo: ajustes.barra.ver("fecha")
                     onCambiado: v => ajustes.poner("barra.fecha", v, true)
                 }
-                AjusteInterruptor {
-                    property bool disponible: ajustes.barra.hayPila
-                    etiqueta: "Porcentaje de batería"
-                    detalle: "Junto al reloj, cuando no está enchufada"
-                    palabras: "pila battery percentage"
-                    predeterminado: true
-                    activo: ajustes.barra.ver("bateria")
-                    onCambiado: v => ajustes.poner("barra.bateria", v, true)
-                }
             }
             Apartado {
                 parte: true
@@ -144,6 +136,23 @@ Scope {
                         activo: ajustes.barra.ver(modelData.clave)
                         onCambiado: v => ajustes.poner("barra." + modelData.clave, v, true)
                     }
+                }
+                AjusteInterruptor {
+                    etiqueta: "Número del volumen"
+                    detalle: "Junto al icono de audio"
+                    palabras: "porcentaje sonido volume percentage"
+                    predeterminado: true
+                    activo: ajustes.barra.ver("volumen")
+                    onCambiado: v => ajustes.poner("barra.volumen", v, true)
+                }
+                AjusteInterruptor {
+                    property bool disponible: ajustes.barra.hayPila
+                    etiqueta: "Porcentaje de batería"
+                    detalle: "Junto al icono de energía"
+                    palabras: "pila número battery percentage"
+                    predeterminado: true
+                    activo: ajustes.barra.ver("bateria")
+                    onCambiado: v => ajustes.poner("barra.bateria", v, true)
                 }
             }
             Apartado {

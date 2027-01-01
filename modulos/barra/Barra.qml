@@ -61,7 +61,7 @@ Scope {
         function soltar(): void { barra.fijar(false); }
         function alternar(): void { barra.fijar(!barra.fija); }
         // Abrir una ventanita con el teclado (en la pantalla principal):
-        //   qs -c escritorio ipc call barra abrir internet      (musica, audio, usb, energia, avisos)
+        //   qs -c escritorio ipc call barra abrir internet      (bluetooth, musica, audio, usb, energia, avisos)
         function abrir(que: string): void { barra.pedir(que); }
         // Meta sola: la barra sale 3 s en la pantalla con foco; otra vez, se va.
         function asomar(): void { barra.asomarse(wm.espacios.find(e => e.is_focused)?.output ?? barra.dondeFija); }
@@ -130,9 +130,6 @@ Scope {
     readonly property var bt: Bluetooth.defaultAdapter
     readonly property int btConectados: bt ? bt.devices.values.filter(d => d.connected).length : 0
 
-    // Junto a la fecha, solo mientras se gasta: enchufada no hace falta.
-    readonly property string bateria: UPower.onBattery && UPower.displayDevice?.isLaptopBattery ? Math.round(UPower.displayDevice.percentage * 100) + " %" : ""
-
     readonly property bool hayPila: UPower.displayDevice?.isLaptopBattery ?? false
     readonly property real carga: UPower.displayDevice?.percentage ?? 0
 
@@ -177,10 +174,12 @@ Scope {
             onMostrarChanged: barra.vistaEn = barra.marcar(barra.vistaEn, nombre, mostrar)
             onAbiertoChanged: {
                 barra.abiertaEn = barra.marcar(barra.abiertaEn, nombre, abierto !== "" || saliendo !== "");
-                if (abierto === "") porTeclado = false;
+                if (abierto !== "") return;
+                porTeclado = false;
+                if (!encima) irse.restart();        // cerrada con Esc y el raton en otro lado: la barra tambien se va
             }
 
-            // Ventanita abierta: "grabar", "internet", "musica", "audio", "usb", "energia", "avisos" o "".
+            // Ventanita abierta: "grabar", "internet", "bluetooth", "musica", "audio", "usb", "energia", "avisos" o "".
             property string abierto: ""
             // La que se esta yendo: sigue viva un instante para salir hacia arriba.
             property string saliendo: ""
@@ -203,8 +202,8 @@ Scope {
                 target: barra
                 function onPedir(que) {
                     if (pantalla.nombre !== barra.dondeFija) return;
-                    que = ({ bluetooth: "internet", musica: barra.reproductor ? "musica" : "audio", brillo: "energia", bateria: "energia" })[que] ?? que;
-                    const b = ({ grabar: bGrabar, internet: bInternet, musica: bMusica, audio: bAudio, usb: bUsb, energia: bEnergia, avisos: bAvisos })[que];
+                    que = ({ musica: barra.reproductor ? "musica" : "audio", brillo: "energia", bateria: "energia" })[que] ?? que;
+                    const b = ({ grabar: bGrabar, internet: bInternet, bluetooth: bBluetooth, musica: bMusica, audio: bAudio, usb: bUsb, energia: bEnergia, avisos: bAvisos })[que];
                     if (!b) return;
                     pantalla.porTeclado = pantalla.abierto !== que;
                     if (pantalla.mostrar) { pantalla.alternar(que, b); return; }
@@ -523,11 +522,19 @@ Scope {
                             BotonArriba {
                                 id: bInternet
                                 visible: barra.ver("internet")
-                                icono: cnx.iconoRed; texto: "conexiones"
-                                detalle: cnx.avion ? "modo avión" : "internet, bluetooth y vpn" + (barra.btConectados > 0 ? " · " + barra.btConectados + (barra.btConectados > 1 ? " aparatos conectados" : " aparato conectado") : "")
-                                cuenta: barra.btConectados
+                                icono: cnx.iconoRed; texto: "internet"
+                                detalle: cnx.avion ? "modo avión" : !cnx.salida ? "sin conexión" : wf.conectada?.nombre ?? "redes, hotspot y vpn"
                                 activo: pantalla.abierto === "internet"
                                 onPulsado: pantalla.alternar("internet", bInternet)
+                            }
+                            BotonArriba {
+                                id: bBluetooth
+                                visible: barra.bt !== null && barra.ver("bluetooth")
+                                icono: !barra.bt?.enabled ? "󰂲" : barra.btConectados > 0 ? "󰂱" : "󰂯"
+                                texto: "bluetooth"
+                                detalle: !barra.bt?.enabled ? "apagado" : barra.btConectados === 0 ? "nada conectado" : barra.bt.devices.values.filter(d => d.connected).map(d => d.name).join(", ")
+                                activo: pantalla.abierto === "bluetooth"
+                                onPulsado: pantalla.alternar("bluetooth", bBluetooth)
                             }
                             BotonArriba {
                                 id: bUsb
@@ -542,8 +549,9 @@ Scope {
                                 visible: barra.ver("audio")
                                 icono: barra.iconoAudio
                                 texto: "audio"
-                                detalle: (nivel >= 0 ? "volumen al " + Math.round(nivel * 100) + " % · " : "") + "la rueda lo cambia"
-                                nivel: barra.salidaAudio?.audio ? (barra.salidaAudio.audio.muted ? 0 : barra.salidaAudio.audio.volume) : -1
+                                readonly property int nivel: barra.salidaAudio?.audio ? (barra.salidaAudio.audio.muted ? 0 : Math.round(barra.salidaAudio.audio.volume * 100)) : -1
+                                detalle: (nivel >= 0 ? "volumen al " + nivel + " % · " : "") + "la rueda lo cambia"
+                                numero: nivel >= 0 && barra.ver("volumen") ? nivel : ""
                                 activo: pantalla.abierto === "audio"
                                 onPulsado: pantalla.alternar("audio", bAudio)
                                 WheelHandler {
@@ -569,6 +577,7 @@ Scope {
                                 // Sin bateria (una de escritorio) es solo el brillo.
                                 icono: barra.hayPila ? Tema.pila(barra.carga, !UPower.onBattery) : "󰖨"
                                 texto: barra.hayPila ? "energía" : "brillo"
+                                numero: barra.hayPila && barra.ver("bateria") ? Math.round(barra.carga * 100) : ""
                                 detalle: (barra.hayPila ? "batería al " + Math.round(barra.carga * 100) + " % · " : "") + "la rueda cambia el brillo"
                                 tonoReposo: barra.hayPila && UPower.onBattery && barra.carga <= 0.2 ? Tema.rojo : "#ffffff"
                                 activo: pantalla.abierto === "energia"
@@ -587,7 +596,6 @@ Scope {
                             }
                             Reloj {
                                 visible: barra.ver("reloj")
-                                extra: barra.ver("bateria") ? barra.bateria : ""
                                 conFecha: barra.ver("fecha")
                                 doceHoras: barra.doceHoras
                                 segundos: barra.conSegundos
@@ -677,11 +685,12 @@ Scope {
 
             // ---- las ventanitas
             Component { id: cInternet; Internet { con: cnx; wifi: wf; onCerrar: { pantalla.ir(""); pantalla.llamada = false; } } }
+            Component { id: cBluetooth; Dispositivos {} }
             Component { id: cMusica; Reproduciendo { reproductores: barra.reproductores; reproductor: barra.reproductor; onElegir: d => barra.elegido = d } }
             Component { id: cSonido; Sonido {} }
             Component { id: cEnergia; Energia {} }
             Component { id: cUsb; Memorias { con: cnx } }
-            Component { id: cAvisos; Notificaciones { avisos: avs; compartiendo: wm.compartiendo } }
+            Component { id: cAvisos; Notificaciones { avisos: avs; compartiendo: wm.compartiendo; onCerrar: { pantalla.ir(""); if (!pantalla.encima) pantalla.llamada = false; } } }
 
             LazyLoader {
                 id: normal
@@ -705,16 +714,20 @@ Scope {
                 Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: true; contenido: cGrabando; saliendo: pantalla.abierto !== "grabar" }
             }
             Component { id: cGrabando; Grabando { niri: wm; onCerrar: { pantalla.ir(""); pantalla.llamada = false; } } }
-            // Internet: privada salvo que se pida en los ajustes. Con el QR siempre: lleva la contrasena.
+            // Internet y Bluetooth: privadas salvo que se pida en los ajustes. Con el QR siempre: lleva la contrasena.
+            readonly property var deRed: ["internet", "bluetooth"]
+            readonly property bool redAbierta: deRed.includes(abierto)
+            readonly property bool redViva: redAbierta || deRed.includes(saliendo)
+            readonly property var redContenido: (redAbierta ? abierto : saliendo) === "bluetooth" ? cBluetooth : cInternet
             LazyLoader {
                 id: internetPriv
-                active: (pantalla.abierto === "internet" || pantalla.saliendo === "internet") && barra.internetPrivada
-                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: true; contenido: cInternet; saliendo: pantalla.abierto !== "internet" }
+                active: pantalla.redViva && barra.internetPrivada
+                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: true; contenido: pantalla.redContenido; saliendo: !pantalla.redAbierta }
             }
             LazyLoader {
                 id: internetPub
-                active: (pantalla.abierto === "internet" || pantalla.saliendo === "internet") && !barra.internetPrivada
-                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: false; contenido: cInternet; saliendo: pantalla.abierto !== "internet" }
+                active: pantalla.redViva && !barra.internetPrivada
+                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: false; contenido: pantalla.redContenido; saliendo: !pantalla.redAbierta }
             }
             readonly property bool conInternet: abierto === "internet" || saliendo === "internet"
             onConInternetChanged: barra.hayInternetAbierto = conInternet

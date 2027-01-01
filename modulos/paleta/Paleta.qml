@@ -418,7 +418,7 @@ Lanzador {
 
                         Muestra {
                             nombre: "Notificación"
-                            nota: "Clic la despliega o la pliega; la flecha va a la app; la X con anillo es el tiempo (la primera) y borra. Clic derecho: detalles."
+                            nota: "Clic: va a la app. La línea de abajo es el tiempo (la primera). Clic derecho o ⋯: detalles."
                             Repeater {
                                 id: notis
                                 model: 2
@@ -447,7 +447,7 @@ Lanzador {
                         }
                         Muestra {
                             nombre: "Cajón"
-                            nota: "Las ventanitas de la barra (van en un Tablero): Rubros con Renglones y barras"
+                            nota: "Las ventanitas de la barra (van en un Tablero): lo importante arriba, baldosas que se prenden y rubros"
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: muestraCajon.height
@@ -457,6 +457,18 @@ Lanzador {
                                     ancho: parent.width
                                     property bool prendido: true
                                     property real volumen: 0.6
+                                    TarjetaEstado { icono: "󰈀"; titulo: "Conectado por cable"; detalle: "enp2s0 · 10.0.0.2" }
+                                    Cuadricula {
+                                        Baldosa { icono: "󰖩"; titulo: "WiFi"; prendido: muestraCajon.prendido; onAlternado: muestraCajon.prendido = !muestraCajon.prendido }
+                                        Baldosa { icono: "󰖂"; titulo: "VPN"; prendido: !muestraCajon.prendido; confirmar: prendido; pregunta: "¿Cortar la VPN?"; onAlternado: muestraCajon.prendido = !muestraCajon.prendido }
+                                    }
+                                    Franja {
+                                        property int cual: 0
+                                        Layout.fillWidth: true
+                                        opciones: [{ valor: 0, icono: "󰂚", texto: "Normal" }, { valor: 1, icono: "󰂛", texto: "Callado" }]
+                                        valor: cual
+                                        onElegido: v => cual = v
+                                    }
                                     Rubro {
                                         titulo: "Salida"; cuenta: 2; acciones: [{ texto: "Buscar", hacer: () => {} }]
                                         Renglon { icono: "󰓃"; texto: "Bocinas"; detalle: "En uso"; elegida: true }
@@ -478,7 +490,7 @@ Lanzador {
                                     titulo: "Conexión"
                                     tono: Tema.lima
                                     Texto { text: "Cable conectado"; tipo: "etiqueta" }
-                                    Texto { text: "192.168.1.10"; tipo: "detalle" }
+                                    Texto { text: "10.0.0.2"; tipo: "detalle" }
                                 }
                                 Tramo {
                                     titulo: "Hotspot"

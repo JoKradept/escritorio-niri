@@ -14,14 +14,14 @@ Item {
     property string atajo: ""
     property bool activo: false
     property bool modo: false               // de Modos: el activo no va en carmin (lleva la raya)
-    property real nivel: -1                 // 0..1: barrita junto al icono, como la del volumen
+    property string numero: ""              // junto al icono (el volumen, la bateria); mide siempre lo de "100"
     property int cuenta: 0
     property color tono: "#ffffff"          // del icono, activo
     property color tonoReposo: "#ffffff"    // y si no
     readonly property alias encima: area.containsMouse
     signal pulsado
 
-    implicitWidth: nivel >= 0 ? 53 : 40
+    implicitWidth: numero !== "" ? 46 + cien.advanceWidth : 40
     implicitHeight: 40
     readonly property int pie: modo ? 5 : 3
 
@@ -56,30 +56,23 @@ Item {
 
     Row {
         anchors.centerIn: parent
-        anchors.horizontalCenterOffset: boton.nivel >= 0 ? -1.3 : 0
         anchors.verticalCenterOffset: (3 - boton.pie) / 2 + 1
-        spacing: 7.5
+        spacing: 5
         Icono {
             anchors.verticalCenter: parent.verticalCenter
             text: boton.icono
             tam: "grande"
             tono: boton.activo ? boton.tono : boton.tonoReposo
         }
-        Rectangle {
-            visible: boton.nivel >= 0
+        Letra {
+            visible: boton.numero !== ""
             anchors.verticalCenter: parent.verticalCenter
-            width: 3
-            height: 20
-            radius: 1.5
-            color: Qt.rgba(1, 1, 1, 0.25)
-            Rectangle {
-                anchors.bottom: parent.bottom
-                width: parent.width
-                height: parent.height * Math.max(0, Math.min(1, boton.nivel))
-                radius: 1.5
-                color: "#ffffff"
-                Behavior on height { NumberAnimation { duration: Movimiento.ms(200); easing.type: Easing.OutQuint } }
-            }
+            width: cien.advanceWidth
+            text: boton.numero
+            osu: 16
+            peso: Font.DemiBold
+            tono: boton.activo ? boton.tono : boton.tonoReposo
+            TextMetrics { id: cien; text: "100"; font.family: Tema.fuente; font.pixelSize: Tema.letraOsu(16); font.weight: Font.DemiBold }
         }
     }
 

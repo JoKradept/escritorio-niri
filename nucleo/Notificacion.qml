@@ -7,17 +7,12 @@ import Quickshell.Widgets
 import Quickshell.Services.Notifications
 import qs.nucleo
 
-// Una notificacion, como las de osu!: a la izquierda un cuadro oscuro con el icono de la app; en medio el
-//   titulo, la app y la hora, el texto, la imagen y los botones; a la derecha la franja que la borra, con un
-//   anillo que es el tiempo que le queda. Plegada deja solo el titulo.
-//   Mide en unidades de osu!: quien la muestra la agranda (Tablero y Globos).
-// Clic: la despliega para leerla completa, y otro la pliega; en la esquina, que ya sale desplegada, abre Detalles.
-// La flecha que sale del cuadro: ir a la app (la accion principal y su ventana al frente).
-// Abajo, siempre a la vista (son parte de su alto fijo), los botones: Responder (si la app deja), los
-//   que mande la app, Detalles, Silenciar (esa app ya no sale en pantalla; queda en el panel),
-//   Ocultar y Borrar. Si no caben, la fila se recorre con la rueda.
-// Clic derecho: Detalles.
-// Clic de en medio: borrar.
+// Una notificacion, como las de osu!: a la izquierda un cuadro oscuro con el icono de la app; en medio la app y la
+//   hora, el titulo, el texto, la imagen y los botones; a la derecha la franja que la borra. En la esquina de la
+//   pantalla (`flotante`) lleva abajo una linea que es el tiempo que le queda.
+// Clic: va a la app (si no tiene a donde ir, abre Detalles); `alPulsar` lo cambia. Clic derecho o ⋯: Detalles.
+// Clic de en medio: borrar. Responder y los botones que mande la app van siempre a la vista; lo demas
+//   (copiar, silenciar esa app, ocultar), en Detalles.
 // Detalles: un panel lateral que entra desde la orilla derecha, de alto completo y orilla izquierda
 //   inclinada: cabecera del color de la app (icono, app, fecha y titulo; la imagen de fondo), en medio el
 //   texto completo y la imagen, y abajo, fijos, el campo para responder y los botones.
@@ -27,9 +22,9 @@ Item {
 
     property var aviso: null
     property bool flotante: false       // en la esquina de la pantalla (con sombra)
-    // Plegada: solo el titulo. Es como aparece; despues la cambia el usuario y se avisa con `alternada`.
-    property bool plegada: false
-    signal alternada(bool plegada)
+    property int cuantas: 1             // las de su app, si va encima de un monton
+    property var alPulsar: null         // en lugar de ir a la app
+    signal abrio                        // se fue a la app
     signal cerrar                       // borrar
     signal ocultar                      // se quita de la pantalla, pero queda en el panel
     signal silenciar(string app)        // que esa app ya no salga en pantalla
@@ -75,9 +70,10 @@ Item {
         Quickshell.execDetached(["sh", "-c",
             'id=$(niri msg -j windows | jq -r --arg a "$1" \'[.[] | select((.app_id // "") | ascii_downcase | contains($a))][0].id // empty\'); [ -n "$id" ] && niri msg action focus-window --id "$id"',
             "sh", quien]);
+        abrio();
         irse("ocultar");
     }
-    function alternar() { plegada = !plegada; alternada(plegada); }
+    function pulsar() { if (principal || aviso?.desktopEntry) abrir(); else detallar(); }
     function detallar() { respondiendo = false; ventana.modo = "detalle"; ventana.active = true; }
     function copiar() {
         Quickshell.execDetached(["wl-copy", "--", [aviso?.summary, aviso?.body].filter(x => x).join("\n")]);
@@ -96,27 +92,27 @@ Item {
     // Con Timer y no con una animacion: esa redibuja la ventana en cada refresco todo el rato que dura el aviso.
     Timer {
         id: cuenta
-        property double desde: 0
+        property double antes: 0
         interval: 50
         repeat: true
         onTriggered: {
-            tarjeta.queda = Math.max(0, 1 - (Date.now() - desde) / tarjeta.duracion);
+            const ahora = Date.now();
+            tarjeta.queda = Math.max(0, tarjeta.queda - (ahora - antes) / tarjeta.duracion);
+            antes = ahora;
             if (tarjeta.queda === 0) { stop(); tarjeta.irse("ocultar"); }
         }
     }
-    NumberAnimation { id: llena; target: tarjeta; property: "queda"; to: 1; duration: Movimiento.ms(300); easing.type: Easing.OutCubic }
     function contar() {
         if (!conTiempo) return;
-        llena.stop();
-        queda = 1;
-        cuenta.desde = Date.now();
+        cuenta.antes = Date.now();
         cuenta.restart();
     }
     Component.onCompleted: {
         if (entra) { llega = 0; vista = 0; entrada.start(); }
         contar()
     }
-    onOcupadaChanged: if (ocupada) { cuenta.stop(); llena.restart(); } else contar()
+    // Ocupada, el tiempo se detiene; al soltarla sigue, con un minimo para que no se vaya en el acto.
+    onOcupadaChanged: if (ocupada) cuenta.stop(); else { queda = Math.max(queda, 0.25); contar(); }
 
     // La hora, que se actualiza sola: "ahora", "5 min", "14:32".
     property real reloj: Date.now()
@@ -227,14 +223,13 @@ Item {
     }
 
     readonly property real k: Tema.inclinacion
-    property bool conApp: true          // decir de que app es (en el panel ya lo dice su rubro)
     transform: [
         Rotation { angle: Math.min(0, tarjeta.dx * 0.1) },
         Translate { x: tarjeta.width * (1 - tarjeta.llega) + tarjeta.dx; y: tarjeta.dy }
     ]
     opacity: vista
 
-    implicitWidth: 280
+    implicitWidth: 360
     implicitHeight: hoja.height * (1 - cierra)
 
     // No es un ClippingRectangle: ese pasa todo por una imagen y las letras se ven borrosas con escala 1.2.
@@ -243,14 +238,13 @@ Item {
         id: hoja
         clip: true
         width: parent.width
-        // Plegar o crecer la alarga hacia abajo.
-        height: Math.max(tarjeta.plegada ? 44 : 60, cuerpo.implicitHeight + 18)
+        height: Math.max(60, cuerpo.implicitHeight + 20 + (tarjeta.conTiempo ? 3 : 0))
         Behavior on height { NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
         radius: 6
         color: encima.hovered ? Tema.panel.superficie2 : Tema.panel.superficie
         Behavior on color { ColorAnimation { duration: Movimiento.ms(200); easing.type: Easing.OutQuint } }
 
-        // Clic en la tarjeta (donde no hay botones): desplegar; derecho: detalles; de en medio: borrar.
+        // Clic en la tarjeta (donde no hay botones): ir a la app; derecho: detalles; de en medio: borrar.
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
@@ -258,20 +252,20 @@ Item {
             onClicked: e => {
                 if (e.button === Qt.RightButton) tarjeta.detallar();
                 else if (e.button === Qt.MiddleButton) tarjeta.irse("cerrar");
-                else if (tarjeta.flotante && !tarjeta.plegada) tarjeta.detallar();
-                else tarjeta.alternar();
+                else if (tarjeta.alPulsar) tarjeta.alPulsar();
+                else tarjeta.pulsar();
             }
         }
 
         Rectangle {
-            width: 40
+            width: 46
             height: parent.height
             topLeftRadius: hoja.radius
             bottomLeftRadius: hoja.radius
             color: Tema.panel.fondo
             IconImage {
                 anchors.centerIn: parent
-                implicitSize: 22
+                implicitSize: 24
                 source: tarjeta.icono
                 visible: source != ""
             }
@@ -283,7 +277,7 @@ Item {
             }
         }
 
-        // La franja de borrar (CloseButton: 28 de ancho); el anillo es el tiempo que le queda.
+        // La franja de borrar (CloseButton: 28 de ancho).
         Rectangle {
             id: borrar
             readonly property real inclinacion: 0
@@ -301,68 +295,79 @@ Item {
                 activeFocusOnTab: false
                 icono: "󰄬"
                 encima: quitar.containsMouse
-                anillo: tarjeta.conTiempo ? tarjeta.queda : -1
-                tonoAnillo: tarjeta.tono
             }
             Suena { target: quitar }
             MouseArea { id: quitar; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tarjeta.irse("cerrar") }
-            Globo { visible: quitar.containsMouse; texto: "Borrar" }
+            Globo { visible: quitar.containsMouse; texto: tarjeta.cuantas > 1 ? "Borrar las " + tarjeta.cuantas : "Borrar" }
             activeFocusOnTab: true
             Keys.onPressed: e => Tema.tecla(e, borrar, () => tarjeta.irse("cerrar"))
             Enfoque {}
         }
 
+        // El tiempo que le queda.
+        Rectangle {
+            visible: tarjeta.conTiempo
+            anchors.bottom: parent.bottom
+            x: hoja.radius
+            width: (parent.width - 2 * hoja.radius) * tarjeta.queda
+            height: 3
+            radius: 1.5
+            color: tarjeta.tono
+        }
+
         ColumnLayout {
             id: cuerpo
-            x: 50
-            y: tarjeta.plegada ? (hoja.height - implicitHeight) / 2 : 9
-            width: parent.width - 50 - 32
-            spacing: 4
+            x: 58
+            y: 10
+            width: parent.width - 58 - 32
+            spacing: 3
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 4
+                spacing: 6
                 Letra {
                     Layout.fillWidth: true
-                    text: tarjeta.aviso?.summary || tarjeta.app
-                    osu: 14
+                    text: tarjeta.app + (tarjeta.cuantas > 1 ? " · " + tarjeta.cuantas + " avisos" : "")
+                    osu: 13
                     peso: Font.Bold
-                    wrapMode: tarjeta.plegada ? Text.NoWrap : Text.Wrap
-                    maximumLineCount: tarjeta.plegada ? 1 : 2
+                    tono: tarjeta.tono
                     elide: Text.ElideRight
                 }
-                Letra { visible: tarjeta.recibida > 0; text: tarjeta.corta(tarjeta.recibida); osu: 12; peso: Font.Medium; tono: Tema.panel.textoTenue }
+                Letra { visible: tarjeta.recibida > 0; text: tarjeta.corta(tarjeta.recibida); osu: 13; peso: Font.Medium; tono: Tema.panel.textoSuave }
                 BotonChico {
-                    implicitWidth: 20; implicitHeight: 20
-                    icono: "󰏌"
-                    ayuda: "Ir a " + tarjeta.app
-                    onPulsado: tarjeta.abrir()
+                    implicitWidth: 20; implicitHeight: 18
+                    icono: "󰇘"
+                    ayuda: "Detalles"
+                    onPulsado: tarjeta.detallar()
                 }
-            }
-            Letra {
-                visible: tarjeta.conApp && !tarjeta.plegada
-                text: tarjeta.app
-                osu: 12
-                peso: Font.Bold
-                tono: tarjeta.tono
             }
             Letra {
                 Layout.fillWidth: true
-                visible: text !== "" && !tarjeta.plegada
+                text: tarjeta.aviso?.summary || tarjeta.app
+                osu: 16
+                peso: Font.Bold
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                lineHeight: 0.95
+            }
+            Letra {
+                Layout.fillWidth: true
+                visible: text !== ""
                 text: tarjeta.aviso?.body ?? ""
                 textFormat: Text.PlainText      // lo escribe cualquier app (o un codigo QR): que se vea tal cual
-                osu: 14
+                osu: 15
                 peso: Font.Medium
                 tono: Tema.panel.contenido
                 wrapMode: Text.Wrap
-                maximumLineCount: tarjeta.flotante ? 4 : 16
+                maximumLineCount: tarjeta.flotante ? 4 : 3
                 elide: Text.ElideRight
             }
             // La imagen, recortada; clic: a pantalla completa.
             Foto {
-                visible: tarjeta.conImagen && !tarjeta.plegada
+                visible: tarjeta.conImagen
                 Layout.fillWidth: true
-                Layout.preferredHeight: 84
+                Layout.preferredHeight: 110
                 Layout.topMargin: 2
                 radio: 5
                 color: Tema.panel.fondo
@@ -376,10 +381,10 @@ Item {
             }
             // Los botones. Responder cambia la fila por el campo.
             Item {
-                visible: !tarjeta.plegada
+                visible: tarjeta.puedeResponder || tarjeta.acciones.length > 0
                 Layout.fillWidth: true
-                Layout.topMargin: 2
-                implicitHeight: 24
+                Layout.topMargin: 4
+                implicitHeight: 28
                 Flickable {
                     id: filaBotones
                     anchors.fill: parent
@@ -395,7 +400,7 @@ Item {
                     }
                     Row {
                         id: botones
-                        spacing: 3
+                        spacing: 6
                         AccionTarjeta { visible: tarjeta.puedeResponder; texto: "Responder"; fuerte: true; tono: tarjeta.tono
                                  onPulsado: { tarjeta.respondiendo = true; respuesta.enfocar(); } }
                         Repeater {
@@ -408,9 +413,6 @@ Item {
                                 onPulsado: { modelData.invoke(); tarjeta.irse("ocultar"); }
                             }
                         }
-                        AccionTarjeta { texto: "Detalles"; onPulsado: tarjeta.detallar() }
-                        AccionTarjeta { texto: "Silenciar"; onPulsado: { tarjeta.silenciar(tarjeta.app); tarjeta.irse("ocultar"); } }
-                        AccionTarjeta { visible: tarjeta.flotante; texto: "Ocultar"; onPulsado: tarjeta.irse("ocultar") }
                     }
                 }
                 RowLayout {
@@ -420,7 +422,7 @@ Item {
                     CampoClave {
                         id: respuesta
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 24
+                        Layout.preferredHeight: 28
                         inclinacion: 0
                         letra: 12
                         secreto: false
