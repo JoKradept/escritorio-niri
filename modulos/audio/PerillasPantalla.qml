@@ -42,7 +42,6 @@ Item {
         activa: zona.movida === "salida"
         etiqueta: "General"
         paso: zona.paso
-        tope: Volumen.tope
         nodos: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : []
 
         BotonRedondo {

@@ -46,18 +46,18 @@ Lanzador {
                 }
                 Ajuste {
                     Layout.fillWidth: true
-                    etiqueta: "Tope del volumen general"
-                    palabras: "rueda oídos audífonos volumen máximo amplificar arriba de 100 boost max volume"
-                    minimo: 10
+                    etiqueta: "Máximo seguro"
+                    palabras: "tope rueda oídos audífonos volumen general amplificar arriba de 100 boost max volume"
+                    minimo: 30
                     maximo: 150
-                    paso: 1
-                    predeterminado: 46
-                    peligro: 60
-                    valor: Math.round(Volumen.tope * 100)
+                    paso: 5
+                    predeterminado: 60
+                    peligro: 70
+                    valor: Volumen.maximo
                     textoValor: valor + "%"
-                    onMovido: v => lanzador.poner("tope", Math.round(v), 46)
+                    onMovido: v => lanzador.poner("maximo", Math.round(v), 60)
                 }
-                AjusteNota { text: "Es para la rueda en las perillas y sobre los botones de volumen y brillo de la barra. El tope cuida tus oídos: el volumen general no pasa de ahí, tampoco con las teclas ni desde otro programa." }
+                AjusteNota { text: "El paso es para la rueda y las teclas de volumen. El máximo cuida tus oídos: es a lo que suena el volumen general en 100 %, contado como lo cuentan otros programas. Si uno lo pasa, regresa." }
             }
         }
     }

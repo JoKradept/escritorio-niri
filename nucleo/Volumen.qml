@@ -4,28 +4,43 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
 
-// El volumen de una salida (audifonos, bocinas). PipeWire usa p^3: a 20 % ya son -42 dB, y el control de unos audifonos USB
-// acaba en -35: de ahi para abajo no se oye nada. Aqui 1 % son -34 dB, 20 % -24, 46 % -13 y 100 % 0; 0 es silencio.
-// El de las aplicaciones y los microfonos va tal cual.
-//   Volumen.leer(nodo)   Volumen.poner(nodo, 0.2)
-// El tope cuida los oidos: si algo (las teclas, otro programa) deja la salida en uso mas arriba, la regresa.
+// La escala unica del volumen: el general, el de cada aplicacion y los sonidos del escritorio. 0 es silencio, 1 % apenas
+// se oye (-34 dB) y 100 % es el maximo de ese control; en medio, cada punto cambia los mismos dB. Empieza en -34 porque
+// el control de unos audifonos USB acaba en -35. (PipeWire usa p^3: a 20 % ya son -42 dB y no se oye nada.)
+// En una salida, 100 % es el maximo seguro: si algo (otro programa) la deja mas arriba, se regresa.
+// El nivel de un microfono va tal cual.
+//   Volumen.leer(nodo)   Volumen.poner(nodo, 0.2)   Volumen.mover(0.05)
 Singleton {
     id: volumen
 
-    readonly property real tope: Preferencias.leer("volumenes.tope", 46) / 100      // 46 % = el 60 % de PipeWire
+    readonly property int maximo: Preferencias.leer("volumenes.maximo", 60)     // en % de PipeWire
+    readonly property real piso: -34
+    readonly property real techo: 60 * Math.log10(maximo / 100)
     readonly property var salida: Pipewire.defaultAudioSink
-    readonly property real ahora: salida?.ready && salida.audio ? leer(salida) : 0
+    readonly property real crudo: salida?.ready && salida.audio ? salida.audio.volume : 0
 
-    readonly property real piso: 34         // dB
-    readonly property real forma: 1.52      // deja 46 % donde PipeWire tiene 60 %
-    function deParte(p) { return p <= 0 ? 0 : p >= 1 ? p : Math.pow(10, -piso * Math.pow(1 - p, forma) / 60); }
-    function aParte(v) { return v <= 0 ? 0 : v >= 1 ? v : Math.max(0, 1 - Math.pow(-60 * Math.log10(v) / piso, 1 / forma)); }
-    function esSalida(n) { return !!n && n.isSink && !n.isStream; }
-    function leer(n) { const v = n?.audio?.volume ?? 0; return esSalida(n) ? aParte(v) : v; }
-    function poner(n, p) { if (n?.audio) n.audio.volume = esSalida(n) ? deParte(Math.min(tope, p)) : p; }
-    function cuidar() { if (ahora > tope + 0.004) poner(salida, tope); }
+    // parte (0 a 1) <-> dB, con `t` dB en el 100 %
+    function dB(p, t) { return piso + (t - piso) * Math.min(1, p); }
+    function parte(d, t) { return Math.max(0, Math.min(1, (d - piso) / (t - piso))); }
 
-    onAhoraChanged: Qt.callLater(cuidar)     // al momento se repetiria a si mismo
-    onTopeChanged: Qt.callLater(cuidar)
+    function tope(n) { return n.isStream ? 0 : techo; }
+    function leer(n) {
+        const v = n?.audio?.volume ?? 0;
+        return v <= 0 || !n.isSink ? v : parte(60 * Math.log10(v), tope(n));
+    }
+    function poner(n, p) { if (n?.audio) n.audio.volume = p <= 0 ? 0 : n.isSink ? Math.pow(10, dB(p, tope(n)) / 60) : p; }
+    // Las teclas y la rueda. Subir tambien quita el silencio.
+    function mover(d) {
+        if (!salida?.ready || !salida.audio) return;
+        poner(salida, Math.round((leer(salida) + d) * 100) / 100);
+        if (d > 0 && salida.audio.muted) salida.audio.muted = false;
+    }
+    // Para pw-cat y pw-play, que piden la amplitud.
+    function amplitud(p) { return p <= 0 ? 0 : Math.pow(10, dB(p, 0) / 20); }
+    function deAmplitud(a) { return a <= 0 ? 0 : parte(20 * Math.log10(a), 0); }
+
+    function cuidar() { if (crudo > maximo / 100 + 0.003) poner(salida, 1); }
+    onCrudoChanged: Qt.callLater(cuidar)     // al momento se repetiria a si mismo
+    onMaximoChanged: Qt.callLater(cuidar)
     PwObjectTracker { objects: volumen.salida ? [volumen.salida] : [] }
 }

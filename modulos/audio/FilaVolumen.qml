@@ -14,7 +14,7 @@ RowLayout {
     readonly property var nodo: nodos.length ? nodos[0] : null
     readonly property bool listo: nodo !== null && nodo.ready && nodo.audio !== null    // antes de `ready` el volumen dice 0
     readonly property bool callado: listo ? nodo.audio.muted : false
-    readonly property bool salida: Volumen.esSalida(nodo)
+    readonly property bool salida: nodo !== null && nodo.isSink && !nodo.isStream
     readonly property bool entrada: nodo !== null && Util.esEntrada(nodo)
 
     Layout.fillWidth: true
@@ -33,10 +33,8 @@ RowLayout {
     Ajuste {
         etiqueta: fila.etiqueta
         valor: fila.listo ? Volumen.leer(fila.nodo) : 0
-        maximo: fila.salida ? Volumen.tope : fila.entrada ? 1 : 1.5          // PipeWire puede amplificar las aplicaciones
-        predeterminado: fila.salida ? NaN : 1
-        peligro: fila.entrada ? NaN : 1
-        tonoPeligro: fila.callado ? Tema.panel.borde : Tema.naranja
+        maximo: 1
+        predeterminado: fila.salida ? NaN : 1       // la salida no vuelve sola al maximo
         paso: 0.05
         rueda: fila.rueda
         textoValor: fila.callado ? "silenciado" : Math.round(valor * 100) + "%"

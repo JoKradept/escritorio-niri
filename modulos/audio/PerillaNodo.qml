@@ -11,7 +11,7 @@ PerillaPanel {
     listo: nodo !== null && nodo.ready && nodo.audio !== null    // antes de `ready` el volumen dice 0
     readonly property bool entrada: nodo !== null && Util.esEntrada(nodo)
 
-    predeterminado: Volumen.esSalida(nodo) ? NaN : 1       // en una salida, volver al 100 % lastima
+    predeterminado: nodo?.isSink && !nodo.isStream ? NaN : 1       // la salida no vuelve sola al maximo
     valor: listo ? Volumen.leer(nodo) : 0
     apagada: listo ? nodo.audio.muted : false
     icono: Util.iconoVolumen(1, false, entrada)

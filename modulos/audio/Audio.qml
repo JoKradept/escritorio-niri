@@ -129,8 +129,8 @@ Scope {
                         minimo: 0
                         maximo: 100
                         paso: 5
-                        predeterminado: 40
-                        valor: Sonidos.cuanto(modelData.clave) * 100
+                        predeterminado: Math.round(Sonidos.fabrica * 100)
+                        valor: Math.round(Sonidos.cuanto(modelData.clave) * 100)
                         textoValor: Sonidos.mudos.includes(modelData.clave) ? "en silencio" : Math.round(valor) + "%"
                         onMovido: v => Sonidos.poner(modelData.clave, v / 100)
                     }

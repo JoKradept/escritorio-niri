@@ -6,8 +6,8 @@ import Quickshell.Wayland
 import qs.nucleo
 
 // Aviso al cambiar volumen o brillo con las teclas: las perillas de Super+A, con la que se movio resaltada, en la pantalla con foco.
-//   qs -c escritorio ipc call brillo subir|bajar
-// El volumen no necesita IPC: se vigila la salida y el microfono predeterminados.
+//   qs -c escritorio ipc call brillo subir|bajar      (y volumen subir|bajar)
+// Si otro programa cambia el volumen tambien sale: se vigilan la salida y el microfono predeterminados.
 Scope {
     id: avisador
 
@@ -56,6 +56,11 @@ Scope {
     // La pantalla con foco, como Lanzador.
     PantallaFoco { id: enfocada; onHallada: p => { if (avisador.movida !== "") avisador.pantalla = p; } }
 
+    IpcHandler {
+        target: "volumen"
+        function subir(): void { Volumen.mover(Preferencias.leer("volumenes.paso", 5) / 100); avisador.mostrar("salida"); }
+        function bajar(): void { Volumen.mover(-Preferencias.leer("volumenes.paso", 5) / 100); avisador.mostrar("salida"); }
+    }
     IpcHandler {
         target: "brillo"
         function subir(): void { Brillo.tecla(0.1); avisador.mostrar("brillo"); }

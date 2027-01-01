@@ -243,8 +243,8 @@ Cajon {
                 Layout.rightMargin: 10
                 texto: "Volumen"
                 predeterminado: 1
-                valor: (panel.telefono ? panel.flujo?.audio?.volume : panel.reproductor?.volume) ?? 0
-                onMovido: v => { if (!panel.telefono) panel.reproductor.volume = v; else if (panel.flujo?.audio) panel.flujo.audio.volume = v; }
+                valor: panel.telefono ? Volumen.leer(panel.flujo) : panel.reproductor?.volume ?? 0
+                onMovido: v => { if (!panel.telefono) panel.reproductor.volume = v; else Volumen.poner(panel.flujo, v); }
             }
         }
     }

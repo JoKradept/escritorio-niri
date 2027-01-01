@@ -129,7 +129,7 @@ Scope {
     readonly property string iconoAudio: {
         const a = salidaAudio?.audio;
         if (!a || a.muted || a.volume <= 0.001) return "󰖁";
-        return Volumen.leer(salidaAudio) < 0.2 ? "󰕿" : Volumen.leer(salidaAudio) < 0.55 ? "󰖀" : "󰕾";
+        return Volumen.leer(salidaAudio) < 0.34 ? "󰕿" : Volumen.leer(salidaAudio) < 0.67 ? "󰖀" : "󰕾";
     }
     readonly property var bt: Bluetooth.defaultAdapter
     readonly property int btConectados: bt ? bt.devices.values.filter(d => d.connected).length : 0
@@ -583,12 +583,11 @@ Scope {
                                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                                     onWheel: e => {
                                         junta += e.angleDelta.y;
-                                        const n = Math.trunc(junta / 120), a = barra.salidaAudio?.audio;
+                                        const n = Math.trunc(junta / 120);
                                         junta -= n * 120;
-                                        if (n === 0 || !a) return;
+                                        if (n === 0) return;
                                         Paneles.volumenPuesto = Date.now();
-                                        Volumen.poner(barra.salidaAudio, Volumen.leer(barra.salidaAudio) + Preferencias.leer("volumenes.paso", 5) / 100 * n);
-                                        if (a.muted && n > 0) a.muted = false;
+                                        Volumen.mover(Preferencias.leer("volumenes.paso", 5) / 100 * n);
                                         Sonidos.mueve(Volumen.leer(barra.salidaAudio));
                                     }
                                 }

@@ -83,6 +83,8 @@ function orden(a) {
     if (orden.indexOf("ipc call grabar") >= 0 || (a.accion !== "spawn" && a.accion !== "spawn-sh")) return null;
     const modulo = orden.match(/ipc call (\w+)/);
     if (/ipc call barra asomar/.test(orden)) return ["Escritorio", "Asomar la barra"];
+    const tecla = orden.match(/ipc call volumen (subir|bajar)/);
+    if (tecla) return ["Volumen, música y brillo", tecla[1] === "subir" ? "Subir el volumen" : "Bajar el volumen"];
     if (modulo) return ["Escritorio", "Abrir " + modulo[1]];
     const sonido = "Volumen, música y brillo";
     const volumen = orden.match(/set-volume.*?([+-])(\s|$)/);

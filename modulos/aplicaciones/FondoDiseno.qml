@@ -84,7 +84,7 @@ Item {
         id: toca
         property string ruta: ""
         property double desde: 0
-        command: ["pw-play", "--volume", (Preferencias.leer("aplicaciones.disenoVolumen", 40) / 100).toFixed(2),
+        command: ["pw-play", "--volume", Sonidos.amplitud("aplicaciones.disenoVolumen").toFixed(3),
             "-P", "{ node.name=escritorio-cancion application.name=\"Menú de aplicaciones\" state.restore-props=false }", ruta]
         // Al terminar vuelve a empezar; si duro nada, el archivo no sirve y no se insiste.
         onExited: if (ruta !== fondo.cancion || Date.now() - desde > 1000) fondo.ponla()

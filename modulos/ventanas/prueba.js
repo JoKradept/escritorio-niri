@@ -24,7 +24,7 @@ fs.rmSync(require("path").dirname(tmp), { recursive: true });
 const b = (teclas, accion, args = [], titulo = "") => ({ teclas, accion, args, titulo });
 const filas = A.filas([b("Mod+1", "focus-workspace", ["1"]), b("Mod+2", "focus-workspace", ["2"]), b("Mod+3", "focus-workspace", ["3"]),
     b("Mod+Left", "focus-column-left"), b("Mod+H", "focus-column-left"),
-    b("XF86AudioLowerVolume", "spawn-sh", ["wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1-"])]);
+    b("XF86AudioLowerVolume", "spawn-sh", ["qs -c escritorio ipc call volumen bajar || wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.05-"])]);
 assert.deepStrictEqual(filas.map(x => x.texto), ["Enfocar la columna de la izquierda", "Ir al espacio de trabajo (por número)", "Bajar el volumen"]);
 assert.deepStrictEqual(filas[0].combos, [["Super", "←"], ["Super", "H"]]);
 assert.deepStrictEqual(filas[1].combos, [["Super", "1 – 3"]]);

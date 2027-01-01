@@ -143,8 +143,8 @@ Scope {
                     minimo: 0
                     maximo: 100
                     paso: 5
-                    predeterminado: 40
-                    valor: Preferencias.leer("aplicaciones.disenoVolumen", 40)
+                    predeterminado: Math.round(Sonidos.fabrica * 100)
+                    valor: Math.round(Sonidos.cuanto("aplicaciones.disenoVolumen") * 100)
                     textoValor: valor + "%"
                     onMovido: v => Sonidos.poner("aplicaciones.disenoVolumen", v / 100)
                 }
