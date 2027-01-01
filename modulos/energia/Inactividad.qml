@@ -31,7 +31,7 @@ Scope {
 
     function hacer(accion) {
         if (accion === "pantallas") Quickshell.execDetached(["niri", "msg", "action", "power-off-monitors"]);
-        else Paneles.llamar("bloqueo", accion);     // su "suspender" bloquea primero: nunca se duerme abierto
+        else Paneles.llamar("bloqueo", accion === "bloquear" ? "inactividad" : accion);     // su "suspender" bloquea primero: nunca se duerme abierto
     }
 
     Variants {

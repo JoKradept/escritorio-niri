@@ -25,7 +25,11 @@ ShellRoot {
     signal fallo
 
     // Editar la UI con la pantalla bloqueada no debe recargar esto.
-    Component.onCompleted: Quickshell.watchFiles = false
+    Component.onCompleted: {
+        Quickshell.watchFiles = false;
+        const ms = quedaGracia();
+        if (ms > 0) { conGracia = true; finGracia.interval = ms; finGracia.start(); }
+    }
 
     function entrar(c) {
         if (ocupado || yendose || c === "") return;
@@ -50,6 +54,20 @@ ShellRoot {
             else bloqueo.fallar(/locked/i.test(dicho) ? "Demasiados intentos: espera unos minutos y vuelve a probar."
                            : r === PamResult.Failed || r === PamResult.MaxTries ? "Contraseña incorrecta." : "No se pudo revisar la contraseña.");
         }
+    }
+    // Bloqueado por inactividad: los primeros segundos basta tocar algo (ver bloquear.sh). Se lee otra vez al usarla
+    // porque suspender o bloquear a mano la anula.
+    property bool conGracia: false
+    FileView { id: gracia; path: Quickshell.env("XDG_RUNTIME_DIR") + "/escritorio-gracia"; blockLoading: true; printErrors: false }
+    function quedaGracia() { const ms = Number(gracia.text()) * 1000 - Date.now(); return ms > 0 && ms <= 31000 ? ms : 0; }
+    Timer { id: finGracia; onTriggered: bloqueo.conGracia = false }
+    function entrarLibre() {
+        if (!conGracia || yendose) return;
+        conGracia = false;
+        gracia.reload();
+        if (quedaGracia() === 0) return;
+        yendose = true;
+        salida.start();
     }
     // Se desvanece, desbloquea, y sale hasta que niri ya lo supo: salir antes lo dejaria bloqueado.
     Timer { id: salida; interval: 620; onTriggered: { candado.locked = false; adios.start(); } }

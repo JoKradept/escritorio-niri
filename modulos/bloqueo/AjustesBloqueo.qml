@@ -37,6 +37,18 @@ Scope {
                     palabras: "tapa lid dormir sleep contraseña laptop"
                 }
                 AjusteNota { visible: ajustes.fallo; alerta: true; text: "Ahora no se puede vigilar la suspensión: al cerrar la tapa no se bloquearía." }
+                Selector {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: empuje
+                    listaRecta: true
+                    etiqueta: "Volver sin contraseña"
+                    palabras: "gracia tiempo inactividad grace lock segundos"
+                    opciones: [{ valor: 0, texto: "Nunca" }, { valor: 5, texto: "Los primeros 5 s" }, { valor: 10, texto: "Los primeros 10 s" }, { valor: 30, texto: "Los primeros 30 s" }]
+                    predeterminado: 0
+                    valor: Preferencias.leer("bloqueo.gracia", 0)
+                    onElegido: v => Preferencias.poner("bloqueo.gracia", v === 0 ? undefined : v)
+                }
+                AjusteNota { text: "Solo si se bloqueó por no usar el equipo. Si lo bloqueas tú o se suspende, siempre la pide." }
                 Opcion { clave: "reloj24"; predeterminado: false; etiqueta: "Reloj de 24 horas"; palabras: "hora clock formato 12" }
                 Opcion { clave: "musica"; etiqueta: "Mostrar la música"; palabras: "cancion reproductor media player" }
                 Selector {

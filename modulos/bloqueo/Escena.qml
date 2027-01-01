@@ -26,7 +26,8 @@ FocusScope {
     Component.onCompleted: { if (raiz.abierto) { clave.texto = raiz.escrito; clave.enfocar(); } else forceActiveFocus(); }
     Keys.onPressed: e => {
         e.accepted = true;
-        if (e.key === Qt.Key_Escape) { if (viendoAvisos) viendoAvisos = false; else cerrar(); }
+        if (raiz.conGracia) raiz.entrarLibre();
+        else if (e.key === Qt.Key_Escape) { if (viendoAvisos) viendoAvisos = false; else cerrar(); }
         else if (raiz.abierto) e.accepted = false;
         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) abrir("");
         else if (e.text.length === 1 && e.text >= " " && e.text !== "\x7f") abrir(e.text);     // la primera letra no se pierde
@@ -245,5 +246,28 @@ FocusScope {
             }
             Letra { visible: escena.cuantas > 0; text: "El contenido se ve al desbloquear."; osu: 13; tono: Tema.textoTenue }
         }
+    }
+
+    // Los primeros segundos tras bloquear por inactividad: tocar algo regresa.
+    Letra {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: parent.height * 0.735
+        visible: escena.raiz.conGracia
+        text: "Mueve el ratón para volver"
+        osu: 20
+        peso: Font.DemiBold
+    }
+    MouseArea {
+        anchors.fill: parent
+        enabled: escena.raiz.conGracia
+        visible: enabled
+        hoverEnabled: true
+        // Al salir esta pantalla bajo el cursor llega un primer movimiento que nadie hizo: cuenta desde ahi.
+        property point desde: Qt.point(-1, -1)
+        onPositionChanged: m => {
+            if (desde.x < 0) desde = Qt.point(m.x, m.y);
+            else if (Math.hypot(m.x - desde.x, m.y - desde.y) > 8) escena.raiz.entrarLibre();
+        }
+        onPressed: escena.raiz.entrarLibre()
     }
 }

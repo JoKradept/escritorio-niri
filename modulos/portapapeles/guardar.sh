@@ -2,6 +2,7 @@
 # Lo llama `wl-paste --watch` cada vez que se copia algo, con lo copiado en la entrada.
 #   guardar.sh <carpeta> [maximo]      guarda lo que llega por la entrada
 #   guardar.sh <carpeta> purgar        solo borra lo que ya pasa de los limites
+#   guardar.sh <carpeta> bloqueo       se bloqueo la pantalla: si asi se eligio, borra todo menos lo fijado
 # Los limites salen de los ajustes (ajustes.json, claves "portapapeles.*"); se leen en cada copia.
 # Cada cosa va en un archivo con el nombre de su md5 (asi lo repetido no se duplica: solo sube);
 # el orden es la fecha del archivo. Lo marcado como secreto (contrasenas de un gestor) no se guarda.
@@ -10,7 +11,7 @@ ajustes=${XDG_CONFIG_HOME:-$HOME/.config}/escritorio/ajustes.json
 ajuste() { jq -r --arg k "portapapeles.$1" '.[$k] | if . == null then empty else . end' "$ajustes" 2>/dev/null; }
 # numero <clave> <fabrica>
 numero() { v=$(ajuste "$1"); case $v in ''|*[!0-9]*) echo "$2" ;; *) echo "$v" ;; esac; }
-modo=""
+modo="" todo=""
 if [ "$2" = purgar ]; then modo=purgar; max=$(numero maximo 150); else max=$(numero maximo "${2:-150}"); fi
 [ "$max" -gt 0 ] 2>/dev/null || max=150      # 0 borraria todo
 
@@ -22,6 +23,7 @@ purgar() {
     edad=$(($(numero dias 0) * 86400))
     encendida=0
     [ "$(ajuste alEncender)" = true ] && encendida=$((ahora - $(cut -d. -f1 /proc/uptime)))
+    [ "$todo" ] && encendida=$((ahora + 1))     # todo es "de antes"
     n=0
     ls -1t "$dir" 2>/dev/null | while read -r f; do
         grep -qF "\"$f\"" "$fijas" && continue
@@ -33,6 +35,12 @@ purgar() {
     done
 }
 if [ "$modo" = purgar ]; then purgar; exit 0; fi
+if [ "$2" = bloqueo ]; then
+    [ "$(ajuste alBloquear)" = true ] || exit 0
+    todo=si; purgar
+    wl-copy --clear
+    exit 0
+fi
 case "$CLIPBOARD_STATE" in
     sensitive) cat > /dev/null; exit 0 ;;
     nil|clear) exit 0 ;;

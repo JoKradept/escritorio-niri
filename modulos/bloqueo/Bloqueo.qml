@@ -6,11 +6,14 @@ import qs.nucleo
 // Modulo "bloqueo", lado de la UI: solo recibe la orden. La pantalla de bloqueo es otro proceso (bloqueo.qml).
 Scope {
     id: modulo
+    readonly property var entorno: ({ ESCRITORIO_ESTADO: Quickshell.stateDir })
+    function orden(...que) { Quickshell.execDetached({ command: [Quickshell.shellPath("modulos/bloqueo/bloquear.sh"), ...que], environment: entorno }); }
     IpcHandler {
         target: "bloqueo"
-        function bloquear(): void { Quickshell.execDetached([Quickshell.shellPath("modulos/bloqueo/bloquear.sh")]); }
-        function suspender(): void { Quickshell.execDetached([Quickshell.shellPath("modulos/bloqueo/bloquear.sh"), "suspender"]); }
-        function hibernar(): void { Quickshell.execDetached([Quickshell.shellPath("modulos/bloqueo/bloquear.sh"), "hibernar"]); }
+        function bloquear(): void { modulo.orden(); }
+        function inactividad(): void { modulo.orden("inactividad"); }
+        function suspender(): void { modulo.orden("suspender"); }
+        function hibernar(): void { modulo.orden("hibernar"); }
     }
     AjustesBloqueo { fallo: vigia.fallo }
 
@@ -20,6 +23,7 @@ Scope {
     Process {
         id: vigia
         command: ["python3", Quickshell.shellPath("modulos/bloqueo/vigia.py"), Quickshell.shellPath("modulos/bloqueo/bloquear.sh")]
+        environment: modulo.entorno
         stdinEnabled: true
         stderr: SplitParser { onRead: linea => console.warn("vigia: " + linea) }
         property bool fallo: false

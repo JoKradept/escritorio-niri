@@ -78,6 +78,14 @@ Scope {
                     activo: ajustes.leer("alEncender", false) === true
                     onCambiado: v => ajustes.poner("alEncender", v, false)
                 }
+                AjusteInterruptor {
+                    etiqueta: "Vaciar al bloquear"
+                    detalle: "Borra lo que no esté fijado y lo último que copiaste"
+                    palabras: "bloqueo privacidad clipboard clear on lock"
+                    predeterminado: false
+                    activo: ajustes.leer("alBloquear", false) === true
+                    onCambiado: v => ajustes.poner("alBloquear", v, false)
+                }
                 AjusteSombra { clave: "portapapeles.sombra" }
                 AjusteInterruptor {
                     etiqueta: "Difuminar lo de atrás"
