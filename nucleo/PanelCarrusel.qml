@@ -42,7 +42,7 @@ Item {
     ShaderEffect {
         anchors.fill: parent
         anchors.margins: -6
-        fragmentShader: Qt.resolvedUrl("sombras/panel.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("sombras/panel2.frag.qsb")
         readonly property vector2d tamano: Qt.vector2d(panel.width, panel.height)
         readonly property real pestana: panel.pestana
         readonly property real difuso: panel.activa ? 2 : 4

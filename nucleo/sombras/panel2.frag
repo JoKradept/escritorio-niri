@@ -1,7 +1,7 @@
 #version 440
 // Fondo de PanelCarrusel.qml en una sola pieza: Panel, PanelSetBackground y TrianglesV2 de osu! (MIT).
 // Compilar tras cambiarlo, con otro nombre: Qt guarda el shader por nombre y al recargar en vivo usaria el viejo.
-//   qsb --qt6 -o panel.frag.qsb panel.frag      (paquete qt6-shadertools)
+//   qsb --qt6 -o panel2.frag.qsb panel2.frag      (paquete qt6-shadertools)
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
@@ -73,6 +73,7 @@ void main() {
         c = sobre(c, vec4(triTono.rgb / max(triTono.a, 0.0001), 1.0) * triangulos(p, m.x, a));
     }
     float d = lejos(q, 0.0), dentro = cubre(d), s = clamp(1.0 - max(lejos(q - vec2(0.0, baja), 0.0), 0.0) / difuso, 0.0, 1.0);
-    c = sobre(lomo, c * cubre(lejos(q, pestana))) * dentro;
+    // Entre `dentro`: en el contorno que comparten, el cuerpo tapa todo y el lomo no se asoma como una raya clara.
+    c = sobre(lomo, c * min(1.0, cubre(lejos(q, pestana)) / max(dentro, 0.001))) * dentro;
     fragColor = (c + orilla * s * s * (1.0 - dentro)) * qt_Opacity;
 }
