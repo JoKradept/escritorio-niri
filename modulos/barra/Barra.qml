@@ -64,7 +64,7 @@ Scope {
         function soltar(): void { barra.fijar(false); }
         function alternar(): void { barra.fijar(!barra.fija); }
         // Abrir una ventanita con el teclado (en la pantalla principal):
-        //   qs -c escritorio ipc call barra abrir internet      (bluetooth, musica, audio, usb, energia, avisos)
+        //   qs -c escritorio ipc call barra abrir internet      (bluetooth, musica, microfono, audio, usb, energia, avisos)
         function abrir(que: string): void { barra.pedir(que); }
         // Meta sola: la barra sale 3 s en la pantalla con foco; otra vez, se va.
         function asomar(): void { barra.asomarse(wm.espacios.find(e => e.is_focused)?.output ?? barra.dondeFija); }
@@ -183,7 +183,7 @@ Scope {
                 if (!encima) irse.restart();        // cerrada con Esc y el raton en otro lado: la barra tambien se va
             }
 
-            // Ventanita abierta: "grabar", "internet", "bluetooth", "musica", "audio", "usb", "energia", "avisos", "canasta" o "".
+            // Ventanita abierta: "grabar", "internet", "bluetooth", "musica", "microfono", "audio", "usb", "energia", "avisos", "canasta" o "".
             property string abierto: ""
             // La que se esta yendo: sigue viva un instante para salir hacia arriba.
             property string saliendo: ""
@@ -206,8 +206,9 @@ Scope {
                 target: barra
                 function onPedir(que) {
                     if (pantalla.nombre !== barra.dondeFija) return;
+                    if (que === "microfono" && !bMicrofono.visible) que = "audio";
                     que = ({ musica: barra.reproductor ? "musica" : "audio", brillo: "energia", bateria: "energia" })[que] ?? que;
-                    const b = ({ grabar: bGrabar, canasta: bCanasta, internet: bInternet, bluetooth: bBluetooth, musica: bMusica, audio: bAudio, usb: bUsb, energia: bEnergia, avisos: bAvisos })[que];
+                    const b = ({ grabar: bGrabar, canasta: bCanasta, internet: bInternet, bluetooth: bBluetooth, musica: bMusica, microfono: bMicrofono, audio: bAudio, usb: bUsb, energia: bEnergia, avisos: bAvisos })[que];
                     if (!b) return;
                     pantalla.porTeclado = pantalla.abierto !== que;
                     if (pantalla.mostrar) { pantalla.alternar(que, b); return; }
@@ -594,15 +595,17 @@ Scope {
                                 activo: pantalla.abierto === "usb"
                                 onPulsado: pantalla.alternar("usb", bUsb)
                             }
-                            // Un clic lo silencia; que aparato y su volumen, en la ventanita de audio.
                             BotonArriba {
+                                id: bMicrofono
                                 readonly property var audio: barra.microfono?.audio ?? null
                                 visible: barra.ver("microfono") && audio !== null
                                 icono: audio?.muted ? "󰍭" : "󰍬"
-                                texto: audio?.muted ? "micrófono silenciado" : "micrófono prendido"
-                                detalle: audio?.muted ? "clic para prenderlo" : "clic para silenciarlo"
+                                texto: audio?.muted ? "micrófono silenciado" : "micrófono"
+                                detalle: audio?.muted ? "clic derecho para prenderlo" : "clic derecho para silenciarlo"
                                 tonoReposo: audio?.muted ? Tema.rojo : "#ffffff"
-                                onPulsado: audio.muted = !audio.muted
+                                activo: pantalla.abierto === "microfono"
+                                onPulsado: pantalla.alternar("microfono", bMicrofono)
+                                TapHandler { acceptedButtons: Qt.RightButton; onTapped: { Sonidos.interruptor(bMicrofono.audio.muted); bMicrofono.audio.muted = !bMicrofono.audio.muted; } }
                             }
                             BotonArriba {
                                 id: bAudio
@@ -747,14 +750,15 @@ Scope {
             Component { id: cInternet; Internet { con: cnx; wifi: wf; onCerrar: { pantalla.ir(""); pantalla.llamada = false; } } }
             Component { id: cBluetooth; Dispositivos {} }
             Component { id: cMusica; Reproduciendo { reproductores: barra.reproductores; reproductor: barra.reproductor; onElegir: d => barra.elegido = d } }
-            Component { id: cSonido; Sonido {} }
+            Component { id: cSonido; Sonido { parte: barra.ver("microfono") ? "sonido" : "todo" } }
+            Component { id: cMicrofono; Sonido { parte: "microfono" } }
             Component { id: cEnergia; Energia {} }
             Component { id: cUsb; Memorias { con: cnx } }
             Component { id: cAvisos; Notificaciones { avisos: avs; compartiendo: wm.compartiendo; onCerrar: { pantalla.ir(""); if (!pantalla.encima) pantalla.llamada = false; } } }
 
             LazyLoader {
                 id: normal
-                readonly property var suyas: ["musica", "audio", "usb", "energia"]
+                readonly property var suyas: ["musica", "microfono", "audio", "usb", "energia"]
                 // No llamarla `dentro`: hay un Item con ese id, QML toma el Item y nunca se cerraba.
                 readonly property bool abierta: suyas.includes(pantalla.abierto)
                 active: abierta || suyas.includes(pantalla.saliendo)
@@ -762,7 +766,7 @@ Scope {
                     screen: pantalla.modelData
                     ancla: pantalla.ancla
                     arriba: pantalla.alto
-                    contenido: ({ musica: cMusica, audio: cSonido, usb: cUsb, energia: cEnergia })[normal.abierta ? pantalla.abierto : pantalla.saliendo] ?? null
+                    contenido: ({ musica: cMusica, microfono: cMicrofono, audio: cSonido, usb: cUsb, energia: cEnergia })[normal.abierta ? pantalla.abierto : pantalla.saliendo] ?? null
                     saliendo: !normal.abierta
                     onCerrar: pantalla.ir("")
                 }

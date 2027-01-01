@@ -4,10 +4,11 @@ import Quickshell
 import Quickshell.Services.Pipewire
 import qs.nucleo
 
-// Ventanita de audio: el sonido (volumen, por donde suena y el de cada aplicacion), el microfono y los sonidos del
-// escritorio. Apagar una seccion la silencia. Clic en un aparato lo vuelve el predeterminado.
+// Ventanita de audio: el sonido (volumen, por donde suena y el de cada aplicacion) y los sonidos del escritorio; con
+// `parte: "microfono"`, la del microfono; con "todo", juntas (si su boton esta oculto). Apagar una seccion la silencia. Clic en un aparato lo vuelve el predeterminado.
 Cajon {
     id: panel
+    property string parte: "todo"           // "sonido", "microfono" o "todo"
     Component.onCompleted: Paneles.conVolumen++
     Component.onDestruction: Paneles.conVolumen--
 
@@ -50,9 +51,9 @@ Cajon {
         return Object.keys(g).sort().map(c => ({ clave: c, nodos: g[c] }));
     }
 
-    Aparece { mostrar: (panel.salida?.audio ?? null) === null; NotaCajon { text: "No hay salida de sonido." } }
+    Aparece { mostrar: panel.parte !== "microfono" && (panel.salida?.audio ?? null) === null; NotaCajon { text: "No hay salida de sonido." } }
     Rubro {
-        mostrar: (panel.salida?.audio ?? null) !== null
+        mostrar: panel.parte !== "microfono" && (panel.salida?.audio ?? null) !== null
         titulo: "Sonido"
         interruptor: true
         prendido: !(panel.salida?.audio?.muted ?? true)
@@ -105,8 +106,9 @@ Cajon {
             }
         }
     }
+    Aparece { mostrar: panel.parte === "microfono" && (panel.entrada?.audio ?? null) === null; NotaCajon { text: "No hay micrófono." } }
     Rubro {
-        mostrar: (panel.entrada?.audio ?? null) !== null
+        mostrar: panel.parte !== "sonido" && (panel.entrada?.audio ?? null) !== null
         titulo: "Micrófono"
         interruptor: true
         prendido: !(panel.entrada?.audio?.muted ?? true)
@@ -124,7 +126,6 @@ Cajon {
             mostrar: panel.entradas.length > 0
             anidado: true
             titulo: "Entrada"
-            recogido: true
             cuenta: panel.entradas.length
             Vivos {
                 clave: n => n.id
@@ -140,6 +141,7 @@ Cajon {
         }
     }
     Rubro {
+        mostrar: panel.parte !== "microfono"
         titulo: "Sonidos del escritorio"
         interruptor: true
         prendido: Sonidos.perfil !== "mudo"

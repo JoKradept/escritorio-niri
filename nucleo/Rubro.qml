@@ -2,10 +2,10 @@ import QtQuick
 import QtQuick.Layouts
 import qs.nucleo
 
-// Seccion de un Cajon: la pastilla, el titulo y, a la derecha, acciones de texto ("VER TODOS").
+// Seccion de un Cajon: el titulo y, a la derecha, acciones de texto ("VER TODOS").
 //   Con `interruptor` es algo que se prende (WiFi, Bluetooth, sonido): todo el encabezado es el boton; prendido se
 //   despliega y apagado se recoge. El clic emite `alternado`; con `confirmar`, el primero solo hace la `pregunta`.
-//   Sin el, el encabezado muestra u oculta, y se recuerda (Plegados). Con `recogido` empieza plegado.
+//   Sin el, el encabezado muestra u oculta (la flechita), y se recuerda (Plegados). Con `recogido` empieza plegado.
 // Uno dentro de otro lleva `anidado: true`. Con `mostrar`, aparece y se va (Aparece).
 //   Rubro { titulo: "Salida"; cuenta: 2; acciones: [{ texto: "Buscar", hacer: () => ... }]   Renglon {} }
 Aparece {
@@ -61,32 +61,28 @@ Aparece {
             Keys.onPressed: e => Tema.tecla(e, cabeza, () => rubro.tocar())
             Enfoque {}
 
-            Rectangle {
-                id: pastilla
-                readonly property color vivo: area.containsMouse ? "#8c66ff" : "#7f5de8"
-                anchors.verticalCenter: parent.verticalCenter
-                width: rubro.anidado ? 9 : 11
-                height: rubro.anidado ? 18 : 22
-                radius: width / 2
-                color: Tema.alfa(vivo, rubro.abierto ? 1 : 0)
-                border.width: rubro.anidado ? 2 : 3
-                border.color: rubro.abierto || area.containsMouse ? vivo : Qt.darker(vivo, 1.3)
-                opacity: rubro.ocupado ? 0.5 : 1
-                Behavior on color { Tinte {} }
-                Behavior on border.color { Tinte {} }
-            }
             Letra {
                 id: letrero
-                x: 20
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, derecha.x - x - 10 - (numero.visible ? numero.width + 6 : 0))
+                width: Math.min(implicitWidth, derecha.x - 10 - (numero.visible ? numero.width + 6 : 0) - (flecha.visible ? flecha.width + 6 : 0))
                 text: rubro.titulo
                 osu: rubro.anidado ? 15 : 17
                 peso: Font.Bold
                 elide: Text.ElideRight
-                tono: rubro.abierto ? "#ffffff" : area.containsMouse ? "#d6cff0" : "#c2b8e0"
+                tono: rubro.abierto || area.containsMouse ? "#ffffff" : rubro.tinta.textoSuave
             }
             Letra { id: numero; anchors.left: letrero.right; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; visible: rubro.cuenta >= 0; text: rubro.cuenta; osu: rubro.anidado ? 14 : 16; peso: Font.Bold; tono: "#ffcc22" }
+            Icono {
+                id: flecha
+                visible: !rubro.interruptor && rubro.plegable
+                anchors.left: numero.visible ? numero.right : letrero.right
+                anchors.leftMargin: 6
+                anchors.verticalCenter: parent.verticalCenter
+                text: "󰅀"
+                tono: area.containsMouse ? "#ffffff" : rubro.tinta.textoSuave
+                rotation: rubro.abierto ? 180 : 0
+                Behavior on rotation { NumberAnimation { duration: Movimiento.ms(250); easing.type: Easing.OutQuint } }
+            }
             Suena { target: area; clic: false }
 
             Row {
