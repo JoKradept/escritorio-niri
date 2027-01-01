@@ -7,6 +7,8 @@ const CLASES = {
     markdown: { nombre: "Markdown", varias: "Markdown", icono: "󰍔", tono: "amarillo" },
     codigo: { nombre: "Código",  varias: "Código",   icono: "󰅩", tono: "morado" },
     json:   { nombre: "JSON",    varias: "JSON",     icono: "󰘦", tono: "naranja" },
+    csv:    { nombre: "Tabla",   varias: "Tablas",   icono: "󰓫", tono: "lima" },
+    html:   { nombre: "HTML",    varias: "HTML",     icono: "󰌝", tono: "rojo" },
     svg:    { nombre: "SVG",     varias: "SVG",      icono: "󰜡", tono: "rosa" },
     color:  { nombre: "Color",   varias: "Colores",  icono: "󰏘", tono: "naranja" },
     imagen: { nombre: "Imagen",  varias: "Imágenes", icono: "󰋩", tono: "rosa" }
@@ -25,10 +27,10 @@ function seguro(t) {
 
 // Las pestanas de un texto: como se puede dibujar segun lo que es. La primera que se ve es formaDe().
 function formas(c) {
-    const f = c.clase === "json" ? ["json"] : c.clase === "svg" ? ["codigo", "svg"] : ["texto", "markdown", "codigo"].includes(c.clase) ? ["markdown", "codigo"] : [];
+    const f = c.clase === "json" ? ["json"] : c.clase === "svg" ? ["codigo", "svg"] : c.clase === "csv" ? ["csv"] : c.clase === "html" ? ["codigo", "html"] : ["texto", "markdown", "codigo"].includes(c.clase) ? ["markdown", "codigo"] : [];
     return f.length ? ["texto", ...f].map(v => ({ valor: v, texto: CLASES[v].nombre })) : [];
 }
-function formaDe(c) { return ["markdown", "codigo", "json", "svg"].includes(c.clase) ? c.clase : "texto"; }
+function formaDe(c) { return ["markdown", "codigo", "json", "svg", "csv", "html"].includes(c.clase) ? c.clase : "texto"; }
 
 // Codigo con colores, sin saber el lenguaje: comentarios, textos, numeros, palabras clave y funciones comunes a
 // casi todos. Todo lo copiado sale escapado: aqui no entra HTML ajeno.
@@ -65,6 +67,12 @@ function pintar(t, json) {
     return '<div style="white-space:pre-wrap">' + sale + escapar(t.slice(va)) + "</div>";
 }
 
+// Un CSV como tabla; la primera fila son los nombres. Sin fondos: Qt solo los pinta detras de las letras.
+function tabla(filas) {
+    const celda = (x, i) => "<td>" + (i ? escapar(x) : '<b style="color:' + COLORES.cadena + '">' + escapar(x) + "</b>") + "</td>";
+    return '<table cellspacing="0" cellpadding="6">' + filas.map((f, i) => "<tr>" + f.map(x => celda(x, i)).join("") + "</tr>").join("") + "</table>";
+}
+
 function plano(t) { return (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
 
 // Lo que dice la tarjeta: un solo renglon.
@@ -73,6 +81,8 @@ function titulo(c) {
     if (c.clase === "svg") return (c.texto.match(/<title[^>]*>([^<]+)</) || ["", "Dibujo SVG"])[1].trim();
     let t = c.texto;
     if (c.clase === "markdown") t = (t.split("\n").find(r => /[^\s`#>*|:-]/.test(r)) || t).replace(/^\s*(#+|>|[-*+]|\d+\.)\s+/, "").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|`/g, "");
+    if (c.clase === "html") t = c.limpio.replace(/<\/?(b|i|em|u|s|strong|code)>/g, "").replace(/<[^>]*>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
+    if (c.clase === "csv") t = c.tabla[0].join(" · ");
     t = t.replace(/\s+/g, " ").trim().slice(0, 160);
     return c.clase === "enlace" ? t.replace(/^\w+:\/\/(www\.)?/, "") : t || "(solo espacios)";
 }

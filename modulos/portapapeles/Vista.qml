@@ -132,15 +132,17 @@ Item {
                 Letra {
                     id: letras
                     width: hoja.width
-                    textFormat: vista.forma === "markdown" ? Text.MarkdownText : vista.conColores ? Text.RichText : Text.PlainText
+                    textFormat: vista.forma === "markdown" ? Text.MarkdownText : vista.conColores || vista.forma === "csv" || vista.forma === "html" ? Text.RichText : Text.PlainText
                     wrapMode: Text.Wrap
                     elide: Text.ElideNone
                     readonly property string resto: vista.cosa?.cortado ? "\n\n… (se copia completo)" : ""
                     text: vista.cosa?.tipo !== "texto" ? "" : vista.forma === "markdown" ? Clases.seguro(vista.cosa.texto) + resto
                         : vista.conColores ? Clases.pintar((vista.forma === "json" ? vista.cosa.bonito : vista.cosa.texto) + resto, vista.forma === "json")
+                        : vista.forma === "csv" ? Clases.tabla(vista.cosa.tabla) + resto
+                        : vista.forma === "html" ? vista.cosa.limpio + resto
                         : vista.cosa.texto + resto
-                    readonly property bool fija: vista.conColores || vista.forma === "texto" && ["codigo", "json", "svg"].includes(vista.cosa?.clase)
-                    osu: fija ? 15 : 19
+                    readonly property bool fija: vista.conColores || vista.forma === "texto" && ["codigo", "json", "svg", "csv", "html"].includes(vista.cosa?.clase)
+                    osu: fija ? 15 : vista.forma === "csv" ? 16 : 19
                     peso: Font.Medium
                     lineHeight: 1.15
                     font.family: fija ? "JetBrainsMono Nerd Font" : Tema.fuente

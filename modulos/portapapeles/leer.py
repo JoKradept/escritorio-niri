@@ -1,8 +1,9 @@
 # Lista el historial del portapapeles como JSON, de lo mas nuevo a lo mas viejo.
 #   python3 -I leer.py <carpeta>
-# `clase` decide como se muestra: imagen, enlace, color, json, svg, markdown, codigo o texto.
-# Los json llevan ademas `bonito`: el mismo, un dato por renglon.
-import json, os, re, struct, sys
+# `clase` decide como se muestra: imagen, enlace, color, json, svg, html, markdown, csv, codigo o texto.
+# Los json llevan ademas `bonito`: el mismo, un dato por renglon. Los csv, `tabla`; los html, `limpio`.
+import csv, html, json, os, re, struct, sys
+from html.parser import HTMLParser
 
 carpeta = sys.argv[1]
 TOPE = 6000     # lo que se lee de cada texto: alcanza para buscar y para la vista previa
@@ -51,6 +52,81 @@ def es_svg(t):
     return bool(re.match(r"(<\?xml[^>]*>|<!--.*?-->|<!DOCTYPE[^>]*>|\s)*<svg[\s>]", t, re.S)) and t.endswith("</svg>")
 
 
+def es_html(t):
+    return t.endswith(">") and bool(re.match(r"(<!--.*?-->\s*)*<(!doctype html|html|head|body|div|p|table|ul|ol|h[1-6]|span|section|article|main|a|b|strong|em|br|meta)\b[^>]*>", t, re.S | re.I))
+
+
+class Limpio(HTMLParser):
+    """Solo etiquetas de texto y sin atributos: al dibujarlo no se baja ni se ejecuta nada."""
+    DEJA = set("p div br hr b strong i em u s code pre blockquote ul ol li h1 h2 h3 h4 h5 h6 table tr td th".split())
+    CALLA = {"script", "style", "head", "template", "svg", "noscript", "iframe"}
+
+    def __init__(self):
+        super().__init__()
+        self.sale, self.abiertas, self.callado, self.largo = [], [], [], 0
+
+    def handle_starttag(self, tag, attrs):
+        if self.largo > TOPE:
+            return
+        if tag in self.CALLA:
+            self.callado.append(tag)
+        elif tag == "body":
+            self.callado.clear()        # un <head> sin cerrar
+        elif self.callado:
+            return
+        elif tag == "img":
+            self.handle_data("[imagen" + (": " + a if (a := dict(attrs).get("alt")) else "") + "]")
+        elif tag in self.DEJA or tag == "a":
+            tag = "b" if tag == "a" else tag        # Qt pinta los enlaces de azul oscuro, ilegible aqui
+            self.sale.append(f"<{tag}>")
+            if tag not in ("br", "hr"):
+                self.abiertas.append(tag)
+
+    def handle_endtag(self, tag):
+        if tag in self.callado:
+            self.callado = self.callado[:self.callado.index(tag)]
+            return
+        tag = "b" if tag == "a" else tag
+        if self.callado or tag not in self.abiertas:
+            return
+        while (t := self.abiertas.pop()) != tag:
+            self.sale.append(f"</{t}>")
+        self.sale.append(f"</{tag}>")
+
+    def handle_data(self, d):
+        if not self.callado and self.largo <= TOPE:
+            self.largo += len(d)
+            self.sale.append(html.escape(d))
+
+
+def limpiar(t):
+    p = Limpio()
+    p.feed(t[:2_000_000])
+    p.close()
+    return "".join(p.sale) + "".join(f"</{x}>" for x in reversed(p.abiertas))
+
+
+def leer_csv(t):
+    """Las filas, si parece una tabla: todas con las mismas columnas. None si no."""
+    if len(t) > 2_000_000 or "\n" not in t:
+        return None
+    for d in "\t;,":
+        if d not in t[:t.index("\n")]:
+            continue
+        try:
+            filas = [f for f in csv.reader(t.splitlines(True), delimiter=d, strict=True) if f]
+        except csv.Error:
+            continue
+        n = len(filas[0]) if filas else 0
+        if len(filas) < 2 or n < 2 or any(len(f) != n for f in filas):
+            continue
+        # Prosa o codigo: coma y espacio, pocas comas, o renglones que terminan en ";".
+        if d == "," and (n == 2 and len(filas) < 3 or t.count(", ") * 2 > t.count(",")) or d != "\t" and not any(f[-1].strip() for f in filas):
+            continue
+        return filas
+    return None
+
+
 def svg_en_imagen(ruta, bytes_):
     """Un SVG suele copiarse como imagen, pero es texto: asi tambien se puede ver su codigo."""
     if bytes_ > 2_000_000:
@@ -70,8 +146,12 @@ def clase(t):
         return "json"
     if es_svg(t):
         return "svg"
+    if es_html(t):
+        return "html"
     if es_markdown(t):
         return "markdown"
+    if leer_csv(t):
+        return "csv"
     renglones = [r for r in t.split("\n") if r.strip()]
     senas = sum(bool(re.search(r"[;{}]\s*$|^\s*(import|from|def|class|function|const|let|var|if|for|while|return|#include|#!|sudo|cd|git|do|done|fi|echo|<\w+)\b|=>|\$\(|&&|\w\(.*\)\s*:?$", r)) for r in renglones)
     if senas and senas >= len(renglones) * 0.4:
@@ -111,6 +191,12 @@ for n in nombres:
             cosa["clase"] = clase(texto)
             if cosa["clase"] == "json":
                 cosa["bonito"] = ordenar(texto)[:TOPE]
+            elif cosa["clase"] == "html":
+                cosa["limpio"] = limpiar(texto)
+            elif cosa["clase"] == "csv":
+                filas = leer_csv(texto.strip())
+                cosa["tabla"] = [[x[:80] for x in f[:12]] for f in filas[:100]]
+                cosa["cortado"] = len(filas) > 100 or len(filas[0]) > 12
     except FileNotFoundError:
         continue            # la borraron mientras se leia
     salida.append(cosa)
