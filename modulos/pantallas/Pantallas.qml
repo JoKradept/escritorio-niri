@@ -16,7 +16,7 @@ Scope {
     // La pregunta de conservar los cambios se ve en cualquier seccion.
     Binding { target: Secciones; property: "retenida"; value: Servicio.pendiente ? "pantallas" : "" }
 
-    IpcHandler {
+    Mando {
         target: "pantallas"
         function alternar(): void {
             if (Paneles.activo === "ajustes" && Secciones.destino === "pantallas") Paneles.quitar("ajustes");

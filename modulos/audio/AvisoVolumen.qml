@@ -70,12 +70,12 @@ Scope {
     // La pantalla con foco, como Lanzador.
     PantallaFoco { id: enfocada; onHallada: p => { if (avisador.movida !== "") avisador.pantalla = p; } }
 
-    IpcHandler {
+    Mando {
         target: "volumen"
         function subir(): void { Volumen.mover(Preferencias.leer("volumenes.paso", 5) / 100); avisador.mostrar("salida"); }
         function bajar(): void { Volumen.mover(-Preferencias.leer("volumenes.paso", 5) / 100); avisador.mostrar("salida"); }
     }
-    IpcHandler {
+    Mando {
         target: "brillo"
         function subir(): void { Brillo.tecla(0.1); avisador.mostrar("brillo"); }
         function bajar(): void { Brillo.tecla(-0.1); avisador.mostrar("brillo"); }

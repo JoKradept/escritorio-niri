@@ -20,7 +20,7 @@ Scope {
     AjustesGrabar { cap: captura }
     property string que: ""                 // "pantalla:<puerto>" | "ventana" | "seccion:WxH+X+Y"
 
-    IpcHandler {
+    Mando {
         target: "grabar"
         function alternar(): void { if (modulo.estado) modulo.detener(); else if (captura.abierta) captura.cerrar(); else captura.abrir(true); }
         function foto(): void { if (captura.abierta || captura.faltan > 0) captura.cerrar(); else captura.abrir(false); }

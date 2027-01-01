@@ -18,7 +18,7 @@ Singleton {
         onLoaded: {
             const d = {};
             for (const linea of text().split("\n")) {
-                const m = linea.match(/^\s*([\w+]+)[^{\/]*\{[^}]*"ipc" "call" "(\w+)" "alternar"/);
+                const m = linea.match(/^\s*([\w+]+)[^{\/]*\{[^}]*(?:"ipc" "call"|\/atajo") "(\w+)" "alternar"/);
                 if (m && !d[m[2]]) d[m[2]] = m[1].replace("Mod", "Super").replace("Space", "Espacio");
             }
             atajos.cuales = d;

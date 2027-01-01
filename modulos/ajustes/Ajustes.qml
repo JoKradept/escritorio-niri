@@ -88,7 +88,7 @@ Lanzador {
     }
 
     // Abre en una seccion: qs -c escritorio ipc call seccion abrir teclado
-    IpcHandler { target: "seccion"; function abrir(nombre: string): void { Secciones.abrir(nombre); } }
+    Mando { target: "seccion"; function abrir(nombre: string): void { Secciones.abrir(nombre); } }
 
     panel: Component {
         Lateral {

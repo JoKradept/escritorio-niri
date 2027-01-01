@@ -68,7 +68,7 @@ Scope {
     readonly property bool doceHoras: ver("doceHoras")
     readonly property bool conSegundos: ver("segundos")
 
-    IpcHandler {
+    Mando {
         target: "barra"
         function fijar(): void { barra.fijar(true); }
         function soltar(): void { barra.fijar(false); }

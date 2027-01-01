@@ -94,7 +94,7 @@ Scope {
     readonly property bool baja: enPila && umbral > 0 && UPower.displayDevice.ready && UPower.displayDevice.percentage * 100 <= umbral
     onBajaChanged: if (baja) Quickshell.execDetached(["notify-send", "-a", "Energía", "-u", "critical", "Batería baja", "Queda " + Math.round(UPower.displayDevice.percentage * 100) + " %. Conecta el cargador."])
 
-    IpcHandler {
+    Mando {
         target: "energia"
         function noDormir(): void { raiz.noDormir = !raiz.noDormir; }
     }

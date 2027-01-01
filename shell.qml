@@ -4,6 +4,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.nucleo
 import qs.modulos.pantallas
 import qs.modulos.audio
 import qs.modulos.paleta
@@ -27,6 +28,7 @@ import qs.modulos.sistema
 // Los modulos no se importan entre si: solo usan qs.nucleo.
 ShellRoot {
     id: raiz
+    Component.onCompleted: Canal.escucha = true
 
     FileView {
         id: archivo
@@ -124,4 +126,3 @@ ShellRoot {
         AjustesSistema {}
     }
 }
-

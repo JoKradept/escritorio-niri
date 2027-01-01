@@ -1,0 +1,10 @@
+#!/bin/sh
+# Lo mismo que `qs -c escritorio ipc call`, en 2 ms en lugar de unos 50: escribe en el canal de la interfaz (nucleo/Canal.qml).
+# Para los atajos de niri:   spawn "~/.config/quickshell/escritorio/atajo" "ajustes" "alternar"
+# Si la interfaz no esta escuchando va por el camino de siempre, y falla si tampoco contesta (asi se puede poner `|| otra cosa`).
+c=$XDG_RUNTIME_DIR/escritorio-canal
+if read -r p 2>/dev/null <"$c.pid" && kill -0 "$p" 2>/dev/null; then
+    echo "$*" 1<>"$c"         # abierto de ida y vuelta no se queda esperando a que alguien lea
+else
+    exec qs -c escritorio ipc call "$@"
+fi

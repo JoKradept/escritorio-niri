@@ -15,7 +15,7 @@ Singleton {
     signal pedido(string nombre)
     function abrir(nombre) { pedido(nombre); }
     // Lo mismo que un atajo de niri, en esta misma instancia: Paneles.llamar("grabar", "alternar")
-    function llamar(...que) { Quickshell.execDetached(["qs", "ipc", "--pid", "" + Quickshell.processId, "call", ...que]); }
+    function llamar(...que) { Canal.llamar(...que); }
 
     // Abrir un programa. La UI reiniciada con otra escala la lleva en su entorno: los demas no deben heredarla.
     function lanzar(orden, carpeta) {

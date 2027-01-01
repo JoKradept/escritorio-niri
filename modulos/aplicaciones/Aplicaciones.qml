@@ -20,7 +20,7 @@ Lanzador {
     AjustesAplicaciones { datos: lanzador.losDatos }
 
     // Solo para pruebas: lo mismo que el teclado, desde fuera.
-    IpcHandler {
+    Mando {
         target: "aplicaciones-prueba"
         function escribir(t: string): void { if (lanzador.ventana) lanzador.ventana.escribir(t); }
         function mover(n: int): void { if (lanzador.ventana) lanzador.ventana.mover(n); }

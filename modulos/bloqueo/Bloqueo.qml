@@ -8,7 +8,7 @@ Scope {
     id: modulo
     readonly property var entorno: ({ ESCRITORIO_ESTADO: Quickshell.stateDir })
     function orden(...que) { Quickshell.execDetached({ command: [Quickshell.shellPath("modulos/bloqueo/bloquear.sh"), ...que], environment: entorno }); }
-    IpcHandler {
+    Mando {
         target: "bloqueo"
         function bloquear(): void { modulo.orden(); }
         function inactividad(): void { modulo.orden("inactividad"); }

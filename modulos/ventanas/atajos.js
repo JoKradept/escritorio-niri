@@ -78,8 +78,11 @@ const DICHAS = { "←": "izquierda", "→": "derecha", "↑": "arriba", "↓": "
 
 function tecla(t) { return TECLAS[t.toLowerCase()] ?? (t.length === 1 ? t.toUpperCase() : t.replace(/^XF86/, "")); }
 
+// El guion `atajo` es un `ipc call` mas corto.
+function enTexto(a) { return a.args.join(" ").replace(/\S*\/atajo /, "ipc call "); }
+
 function orden(a) {
-    const orden = a.args.join(" ");
+    const orden = enTexto(a);
     if (orden.indexOf("ipc call grabar") >= 0 || (a.accion !== "spawn" && a.accion !== "spawn-sh")) return null;
     const modulo = orden.match(/ipc call (\w+)/);
     if (/ipc call barra asomar/.test(orden)) return ["Escritorio", "Asomar la barra"];
@@ -104,7 +107,7 @@ function describir(a) {
     let g = "Otros", t = ACCIONES[a.accion];
     const o = orden(a);
     if (o) { g = o[0]; t = o[1]; }
-    else if (a.args.join(" ").indexOf("ipc call grabar") >= 0) { g = "Captura"; t = "Capturar o grabar la pantalla"; }
+    else if (enTexto(a).indexOf("ipc call grabar") >= 0) { g = "Captura"; t = "Capturar o grabar la pantalla"; }
     else if (NUMERADAS[a.accion]) { g = "Espacios de trabajo"; t = NUMERADAS[a.accion] + (/^\d+$/.test(n) ? " (por número)" : " «" + n + "»"); }
     else {
         if (a.accion === "set-column-width") t = n.indexOf("-") === 0 ? "Hacer la columna más angosta" : "Hacer la columna más ancha";

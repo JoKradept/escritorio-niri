@@ -39,9 +39,9 @@ modulos/<nombre>/  un módulo; no importa a otros módulos, solo qs.nucleo
    ```kdl
    spawn-at-startup "qs" "-c" "escritorio"
    binds {
-       Mod+O { spawn "qs" "-c" "escritorio" "ipc" "call" "ajustes" "alternar"; }
-       Mod+Space { spawn "qs" "-c" "escritorio" "ipc" "call" "aplicaciones" "alternar"; }
-       Mod { release { spawn "qs" "-c" "escritorio" "ipc" "call" "barra" "asomar"; }; }   // Super sola: la barra, 3 s
+       Mod+O { spawn "~/.config/quickshell/escritorio/atajo" "ajustes" "alternar"; }
+       Mod+Space { spawn "~/.config/quickshell/escritorio/atajo" "aplicaciones" "alternar"; }
+       Mod { release { spawn "~/.config/quickshell/escritorio/atajo" "barra" "asomar"; }; }   // Super sola: la barra, 3 s
    }
    ```
 5. El menú y el portapapeles difuminan lo de atrás. Para que incluya las ventanas, y no solo el fondo de pantalla, agrega también:

@@ -100,7 +100,7 @@ Lanzador {
 
     // Solo para pruebas: lo mismo que el teclado, desde fuera.
     property var escena: null
-    IpcHandler {
+    Mando {
         target: "portapapeles-prueba"
         function escribir(t: string): void { lanzador.escena?.escribir(t); }
         function mover(n: int): void { lanzador.escena?.mover(n); }

@@ -24,7 +24,7 @@ Lanzador {
     property var selectorPrueba: null
     property var selectorPrueba2: null  // el de la lista sin fondo
     property int altoPrueba: 0          // >0: alto de las columnas (para revisar sin desplazar)
-    IpcHandler {
+    Mando {
         target: "paleta-prueba"
         function abrirSelector(): void { if (lanzador.selectorPrueba) lanzador.selectorPrueba.abrir(); }
         function abrirSelectorSinFondo(): void { if (lanzador.selectorPrueba2) lanzador.selectorPrueba2.abrir(); }

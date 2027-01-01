@@ -117,7 +117,7 @@ Scope {
         }
     }
 
-    IpcHandler {
+    Mando {
         target: "avisos"
         function modo(m: string): void { if (["normal", "discreto", "nomolestar"].includes(m)) avisos.ponerModo(m); }
         function siguiente(): void {

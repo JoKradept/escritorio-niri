@@ -52,7 +52,7 @@ Scope {
     }
     Timer { id: rehacer; interval: 30 }
 
-    IpcHandler {
+    Mando {
         target: lanzador.nombre
         function alternar(): void { lanzador.alternar(); }
         function abrir(): void { lanzador.abrir(); }

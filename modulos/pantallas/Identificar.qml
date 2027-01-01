@@ -17,7 +17,7 @@ Scope {
     }
 
     // qs -c escritorio ipc call identificar mostrar
-    IpcHandler {
+    Mando {
         target: "identificar"
         function mostrar(): void { identificar.mostrar(); }
     }

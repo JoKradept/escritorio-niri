@@ -51,7 +51,7 @@ Singleton {
         }
     }
 
-    IpcHandler {
+    Mando {
         target: "juego"
         function alternar(): void { juego.alternar(); }
         function estado(): string { return juego.activo ? juego.titulo : "apagado"; }
