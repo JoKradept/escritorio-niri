@@ -9,6 +9,12 @@ import Quickshell
 Singleton {
     // Ajustes, avisos y ventanitas de la barra van en morado, como en osu!.
     readonly property Colores panel: Colores { tono: 255 }
+    readonly property Colores barra: Colores { tono: 200 }
+    // Las piezas comunes toman los colores de donde estan: el primer padre que diga `colores`, o los de los ajustes.
+    function coloresDe(pieza) {
+        for (let p = pieza.parent; p; p = p.parent) if (p.colores !== undefined) return p.colores;
+        return panel;
+    }
 
     // Color liso del fondo de pantalla (ajustes > Fondo): de fabrica, el azul de la UI.
     readonly property color fondoColor: Qt.hsla((Preferencias.leer("fondo.tono", 200) % 360) / 360, 0.3, Preferencias.leer("fondo.claridad", 0.15), 1)

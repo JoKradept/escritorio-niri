@@ -104,7 +104,7 @@ Item {
                 implicitHeight: 5 * Math.max(0, 1 - abre.valor)
                 bottomLeftRadius: 6
                 bottomRightRadius: 6
-                color: index === 0 ? Tema.panel.borde : Tema.panel.superficie2
+                color: index === 0 ? Tema.barra.borde : Tema.barra.superficie2
             }
         }
     }

@@ -7,6 +7,7 @@ import qs.nucleo
 // Con `icono` lleva un cuadro que se pulsa (silenciar): `apagado` lo pone en rojo.
 Item {
     id: barra
+    readonly property Colores tinta: Tema.coloresDe(barra)
 
     property string texto: ""
     property string icono: ""
@@ -51,9 +52,9 @@ Item {
         height: parent.height - 4
         topLeftRadius: 4
         bottomLeftRadius: 4
-        color: barra.apagado ? Tema.rojo : tocar.containsMouse ? Tema.panel.superficie : Tema.panel.fondo
+        color: barra.apagado ? Tema.rojo : tocar.containsMouse ? barra.tinta.superficie : barra.tinta.fondo
         Behavior on color { Cambio {} }
-        Icono { anchors.centerIn: parent; text: barra.icono; tono: barra.apagado ? Tema.panel.fondoAlto : Tema.panel.contenido }
+        Icono { anchors.centerIn: parent; text: barra.icono; tono: barra.apagado ? barra.tinta.fondoAlto : barra.tinta.contenido }
         Suena { target: tocar; prendido: !barra.apagado }
         MouseArea { id: tocar; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: barra.alternado() }
         Globo { visible: tocar.containsMouse && barra.ayuda !== ""; texto: barra.ayuda }
@@ -65,7 +66,7 @@ Item {
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
-        Letra { width: parent.width; text: barra.texto; osu: 13; peso: Font.Medium; tono: Tema.panel.contenido; elide: Text.ElideRight }
+        Letra { width: parent.width; text: barra.texto; osu: 13; peso: Font.Medium; tono: barra.tinta.contenido; elide: Text.ElideRight }
         Letra { text: barra.apagado ? "Silencio" : Math.round(barra.valor * 100) + " %"; osu: 16; peso: Font.DemiBold }
     }
     Riel {

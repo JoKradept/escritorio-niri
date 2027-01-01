@@ -22,6 +22,7 @@ Cajon {
 
     Rubro {
         titulo: "Canasta"
+        plegable: false
         cuenta: panel.canasta.cosas.length || -1
         ayuda: "Arrastra un renglón a otra app. Los archivos originales no se mueven ni se borran."
         acciones: [{ texto: "Pegar", hacer: () => panel.pegar() }]
@@ -33,21 +34,21 @@ Cajon {
                 Layout.fillWidth: true
                 implicitHeight: 96
                 radius: 5
-                color: Tema.panel.fondo
+                color: Tema.barra.fondo
                 border.width: 2
-                border.color: panel.recibe ? Tema.panel.acento : Tema.panel.orilla
+                border.color: panel.recibe ? Tema.barra.acento : Tema.barra.orilla
                 Behavior on border.color { Tinte {} }
                 Column {
                     anchors.centerIn: parent
                     width: parent.width - 32
                     spacing: 6
-                    Icono { anchors.horizontalCenter: parent.horizontalCenter; text: "󱆁"; tam: "grande"; tono: panel.recibe ? Tema.panel.acento : Tema.panel.textoSuave }
+                    Icono { anchors.horizontalCenter: parent.horizontalCenter; text: "󱆁"; tam: "grande"; tono: panel.recibe ? Tema.barra.acento : Tema.barra.textoSuave }
                     Letra {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap
                         osu: 14
-                        tono: Tema.panel.contenido
+                        tono: Tema.barra.contenido
                         text: panel.recibe ? "Suéltalo aquí" : "Arrastra aquí archivos, imágenes, texto o enlaces, o pégalos con Ctrl+V. Luego arrástralos a otra app."
                     }
                 }

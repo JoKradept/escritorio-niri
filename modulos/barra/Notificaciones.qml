@@ -38,12 +38,12 @@ Cajon {
         Rubro {
             Layout.topMargin: 16
             titulo: "Notificaciones"
+            plegable: false
             cuenta: panel.avisos.lista.length > 0 ? panel.avisos.lista.length : -1
             acciones: panel.avisos.lista.length > 0 ? [{ texto: "Borrar todas", hacer: () => panel.borrarTodas() }] : []
         }
         Franja {
             Layout.fillWidth: true
-            color: Tema.panel.fondo
             opciones: [
                 { valor: "normal", icono: "󰂚", texto: "Normal", ayuda: "Salen en la esquina" },
                 { valor: "discreto", icono: "󰂠", texto: "Discreto", ayuda: "Una pestañita en la orilla con cuántas hay" },
@@ -64,8 +64,8 @@ Cajon {
             Layout.fillWidth: true
             Layout.topMargin: 90
             spacing: 8
-            Icono { Layout.alignment: Qt.AlignHCenter; text: "󰂚"; tam: "gigante"; tono: Tema.panel.textoTenue }
-            Letra { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: "No tienes avisos"; osu: 16; peso: Font.DemiBold; tono: Tema.panel.textoSuave }
+            Icono { Layout.alignment: Qt.AlignHCenter; text: "󰂚"; tam: "gigante"; tono: Tema.barra.textoTenue }
+            Letra { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: "No tienes avisos"; osu: 16; peso: Font.DemiBold; tono: Tema.barra.textoSuave }
         }
     }
     Repeater {

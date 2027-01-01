@@ -18,6 +18,7 @@ import qs.nucleo
 Item {
     id: tarjeta
 
+    readonly property Colores colores: Tema.barra      // ver Tema.coloresDe
     property var aviso: null
     property bool flotante: false       // en la esquina de la pantalla (con sombra)
     property int cuantas: 1             // las de su app, si va encima de un monton
@@ -36,7 +37,7 @@ Item {
     // Un color por app, siempre el mismo; rojo si es urgente.
     readonly property color tono: {
         if (urgente) return Tema.rojo;
-        const t = [Tema.panel.acento, Tema.panel.acento, Tema.lima, Tema.naranja, Tema.amarillo, Tema.rosa];
+        const t = [Tema.barra.acento, Tema.barra.acento, Tema.lima, Tema.naranja, Tema.amarillo, Tema.rosa];
         let h = 0;
         for (const c of app.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
         return t[h % t.length];
@@ -238,7 +239,7 @@ Item {
         height: Math.max(60, cuerpo.implicitHeight + 20 + (tarjeta.conTiempo ? 3 : 0))
         Behavior on height { NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
         radius: 6
-        color: encima.hovered ? Tema.panel.superficie2 : Tema.panel.superficie
+        color: encima.hovered ? Tema.barra.superficie2 : Tema.barra.superficie
         Behavior on color { ColorAnimation { duration: Movimiento.ms(200); easing.type: Easing.OutQuint } }
 
         // Clic en la tarjeta (donde no hay botones): ir a la app; derecho: detalles; de en medio: borrar.
@@ -259,7 +260,7 @@ Item {
             height: parent.height
             topLeftRadius: hoja.radius
             bottomLeftRadius: hoja.radius
-            color: Tema.panel.fondo
+            color: Tema.barra.fondo
             IconImage {
                 anchors.centerIn: parent
                 implicitSize: 24
@@ -330,7 +331,7 @@ Item {
                     tono: tarjeta.tono
                     elide: Text.ElideRight
                 }
-                Letra { visible: tarjeta.recibida > 0; text: tarjeta.corta(tarjeta.recibida); osu: 13; peso: Font.Medium; tono: Tema.panel.textoSuave }
+                Letra { visible: tarjeta.recibida > 0; text: tarjeta.corta(tarjeta.recibida); osu: 13; peso: Font.Medium; tono: Tema.barra.textoSuave }
                 BotonChico {
                     implicitWidth: 20; implicitHeight: 18
                     icono: "󰇘"
@@ -355,7 +356,7 @@ Item {
                 textFormat: Text.PlainText      // lo escribe cualquier app (o un codigo QR): que se vea tal cual
                 osu: 15
                 peso: Font.Medium
-                tono: Tema.panel.contenido
+                tono: Tema.barra.contenido
                 wrapMode: Text.Wrap
                 maximumLineCount: tarjeta.flotante ? 4 : 3
                 elide: Text.ElideRight
@@ -367,7 +368,7 @@ Item {
                 Layout.preferredHeight: 110
                 Layout.topMargin: 2
                 radio: 5
-                color: Tema.panel.fondo
+                color: Tema.barra.fondo
                 source: tarjeta.conImagen ? tarjeta.imagen : ""
                 sourceSize.width: 600
                 MouseArea {
@@ -503,11 +504,12 @@ Item {
             // ---- los detalles: un panel lateral de alto completo, con el estilo de las ventanitas de la barra.
             Rectangle {
                 id: detalle
+                readonly property Colores colores: Tema.barra      // ver Tema.coloresDe
                 visible: ventana.modo === "detalle"
                 width: Math.min(460, capa.width)
                 height: capa.height
                 x: capa.width - width * Math.min(1, abre.valor)
-                color: Tema.panel.fondoMedio
+                color: Tema.barra.fondoMedio
                 MouseArea { anchors.fill: parent }       // que el clic adentro no cierre
 
                 RowLayout {
@@ -520,7 +522,7 @@ Item {
                         text: tarjeta.recibida ? new Date(tarjeta.recibida).toLocaleString(Qt.locale("es_MX"), "dddd d 'de' MMMM · HH:mm") : "Detalles"
                         osu: 15
                         peso: Font.DemiBold
-                        tono: Tema.panel.textoSuave
+                        tono: Tema.barra.textoSuave
                     }
                     BotonChico { icono: "󰅖"; ayuda: "Cerrar (Esc)"; onPulsado: ventana.active = false }
                 }
@@ -554,7 +556,7 @@ Item {
                             osu: 17
                             peso: Font.Medium
                             lineHeight: 1.2
-                            tono: hay ? Tema.panel.contenido : Tema.panel.textoTenue
+                            tono: hay ? Tema.barra.contenido : Tema.barra.textoTenue
                             wrapMode: Text.Wrap
                         }
                         // La imagen entera de ancho; si es muy alta se recorta. Clic: a pantalla completa.
@@ -564,7 +566,7 @@ Item {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.min(340, width * (medida.width > 0 ? medida.height / medida.width : 0.56))
                             radio: 9
-                            color: Tema.panel.fondo
+                            color: Tema.barra.fondo
                             source: tarjeta.conImagen ? tarjeta.imagen : ""
                             mipmap: true
                             Rectangle {
@@ -593,7 +595,7 @@ Item {
                     y: parent.height - height
                     width: parent.width
                     height: botonesDetalle.implicitHeight + 32
-                    color: Tema.panel.fondo
+                    color: Tema.barra.fondo
                     ColumnLayout {
                         id: botonesDetalle
                         x: 20

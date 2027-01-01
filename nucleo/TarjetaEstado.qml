@@ -7,6 +7,7 @@ import qs.nucleo
 // Lo que se ponga adentro va debajo del titulo (una barra de volumen, por ejemplo).
 Rectangle {
     id: tarjeta
+    readonly property Colores tinta: Tema.coloresDe(tarjeta)
 
     property string icono: ""
     property string imagen: ""              // el icono de una app, en lugar de `icono`
@@ -24,8 +25,8 @@ Rectangle {
     radius: 9
     gradient: Gradient {
         orientation: Gradient.Horizontal
-        GradientStop { position: 0; color: tarjeta.viva ? Qt.darker(tarjeta.tono, 1.5) : Tema.panel.fondo; Behavior on color { Tinte {} } }
-        GradientStop { position: 1; color: tarjeta.viva ? tarjeta.tono : Tema.panel.superficie; Behavior on color { Tinte {} } }
+        GradientStop { position: 0; color: tarjeta.viva ? Qt.darker(tarjeta.tono, 1.5) : tarjeta.tinta.fondo; Behavior on color { Tinte {} } }
+        GradientStop { position: 1; color: tarjeta.viva ? tarjeta.tono : tarjeta.tinta.superficie; Behavior on color { Tinte {} } }
     }
     ColumnLayout {
         id: columna
@@ -42,7 +43,7 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 0
                 Letra { Layout.fillWidth: true; text: tarjeta.titulo; textFormat: Text.PlainText; osu: 20; peso: Font.Bold; tono: "#ffffff"; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95 }
-                Letra { Layout.fillWidth: true; visible: text !== ""; text: tarjeta.detalle; textFormat: Text.PlainText; osu: 14; peso: Font.Medium; tono: tarjeta.viva ? "#efe8ff" : Tema.panel.textoSuave; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+                Letra { Layout.fillWidth: true; visible: text !== ""; text: tarjeta.detalle; textFormat: Text.PlainText; osu: 14; peso: Font.Medium; tono: tarjeta.viva ? "#efe8ff" : tarjeta.tinta.textoSuave; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
             }
         }
         ColumnLayout { id: abajo; visible: children.length > 0; Layout.fillWidth: true; spacing: 8 }

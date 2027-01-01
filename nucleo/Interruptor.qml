@@ -4,9 +4,11 @@ import qs.nucleo
 // El interruptor de osu! (SwitchButton): apagado, angosto y solo la orilla; prendido, lleno.
 Item {
     id: interruptor
+    readonly property Colores tinta: Tema.coloresDe(interruptor)
 
     property bool activo: false
     property bool habilitado: true
+    property bool encima: area.containsMouse
     signal cambiado(bool valor)
     readonly property real inclinacion: 0   // para Enfoque
     readonly property real radio: 8
@@ -14,7 +16,7 @@ Item {
     implicitWidth: 56
     implicitHeight: 16
 
-    readonly property color base: area.containsMouse ? Tema.panel.acento : activo ? Tema.oscuro(Tema.panel.acento, 0.1) : Tema.panel.orilla
+    readonly property color base: encima ? interruptor.tinta.acento : activo ? Tema.oscuro(interruptor.tinta.acento, 0.1) : interruptor.tinta.orilla
     readonly property color orilla: habilitado ? base : Tema.oscuro(base, 0.4)
     Rectangle {
         anchors.centerIn: parent

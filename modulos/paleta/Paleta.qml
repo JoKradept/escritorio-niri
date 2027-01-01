@@ -447,7 +447,7 @@ Lanzador {
                         }
                         Muestra {
                             nombre: "Cajón"
-                            nota: "Las ventanitas de la barra (van en un Tablero): lo importante arriba, baldosas que se prenden y rubros"
+                            nota: "Las ventanitas de la barra (van en un Tablero): secciones que se prenden o se pliegan y renglones"
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: muestraCajon.height
@@ -457,10 +457,10 @@ Lanzador {
                                     ancho: parent.width
                                     property bool prendido: true
                                     property real volumen: 0.6
-                                    TarjetaEstado { icono: "󰈀"; titulo: "Conectado por cable"; detalle: "enp2s0 · 10.0.0.2" }
-                                    Cuadricula {
-                                        Baldosa { icono: "󰖩"; titulo: "WiFi"; prendido: muestraCajon.prendido; onAlternado: muestraCajon.prendido = !muestraCajon.prendido }
-                                        Baldosa { icono: "󰖂"; titulo: "VPN"; prendido: !muestraCajon.prendido; confirmar: prendido; pregunta: "¿Cortar la VPN?"; onAlternado: muestraCajon.prendido = !muestraCajon.prendido }
+                                    Rubro {
+                                        titulo: "WiFi"; interruptor: true; prendido: muestraCajon.prendido; confirmar: prendido; pregunta: "¿Cortar tu internet?"
+                                        onAlternado: muestraCajon.prendido = !muestraCajon.prendido
+                                        Renglon { icono: "󰤨"; texto: "Mi red"; detalle: "Conectada"; elegida: true }
                                     }
                                     Franja {
                                         property int cual: 0

@@ -1,7 +1,7 @@
 import QtQuick
 
 // Los colores que osu! saca de un tono (OverlayColourProvider). Tema trae los del menu (azul, 200) y en
-// `Tema.panel` los de ajustes, avisos y ventanitas de la barra (morado, 255).
+// `Tema.panel` los de ajustes (morado, 255); `Tema.barra`, los de avisos y ventanitas de la barra (azul, 200).
 QtObject {
     required property real tono
     function hsl(s, l) { return Qt.hsla(tono / 360, s, l, 1); }

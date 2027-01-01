@@ -5,9 +5,11 @@ import qs.nucleo
 // Renglon de un Cajon, con el fondo de los ajustes de osu! y el icono en su cuadro como en sus
 // notificaciones. `elegida`: el cuadro toma color y sale la lucecita verde a la izquierda.
 // Con `interruptor`, a la derecha lleva el de osu! (y no la lucecita).
+// Con `confirmar`, el primer clic solo hace la `pregunta` y el segundo la cumple.
 //   Renglon { icono: "󰓃"; texto: "Bocinas"; detalle: "En uso"; elegida: true; onPulsada: ... }
 Item {
     id: renglon
+    readonly property Colores tinta: Tema.coloresDe(renglon)
 
     property string icono: ""
     property string texto: ""
@@ -15,9 +17,23 @@ Item {
     property bool elegida: false
     property bool interruptor: false
     property bool pulsable: true
-    property color tono: Tema.panel.acento
+    property color tono: renglon.tinta.acento
     property alias accesorios: accesorios.data
+    property bool ocupado: false            // cambiando: no recibe clics
+    property bool confirmar: false
+    property string pregunta: "¿Seguro?"
+    property string falla: ""               // por que no se pudo: completa, al pasar el raton
+    property string ayuda: ""
+    property bool seguro: false             // esperando el segundo clic
     signal pulsada
+    function tocar() {
+        if (!pulsable || ocupado) return;
+        seguro = confirmar && !seguro;
+        if (seguro) duda.restart(); else pulsada();
+    }
+    // Lo que se iba a cortar ya se fue: la pregunta no aplica.
+    onConfirmarChanged: if (!confirmar) seguro = false
+    Timer { id: duda; interval: 4000; onTriggered: renglon.seguro = false }
 
     readonly property real inclinacion: 0
     readonly property real radio: 5
@@ -55,12 +71,12 @@ Item {
         height: parent.height - 4
         topLeftRadius: 4
         bottomLeftRadius: 4
-        color: renglon.elegida ? renglon.tono : Tema.panel.fondo
+        color: renglon.elegida ? renglon.tono : renglon.tinta.fondo
         Behavior on color { Tinte {} }
         Icono {
             anchors.centerIn: parent
             text: renglon.icono
-            tono: renglon.elegida ? Tema.sobre(renglon.tono) : Tema.panel.contenido
+            tono: renglon.elegida ? Tema.sobre(renglon.tono) : renglon.tinta.contenido
             Behavior on tono { Tinte {} }
         }
     }
@@ -70,7 +86,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: renglon.pulsable ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: if (renglon.pulsable) renglon.pulsada()
+        onClicked: renglon.tocar()
     }
     ColumnLayout {
         id: letras
@@ -93,10 +109,10 @@ Item {
         Letra {
             Layout.fillWidth: true
             visible: text !== ""
-            text: renglon.detalle
+            text: renglon.seguro ? renglon.pregunta : renglon.ocupado ? "Cambiando…" : renglon.falla !== "" ? "No se pudo" : renglon.detalle
             osu: 13
             peso: Font.Medium
-            tono: Tema.panel.textoSuave
+            tono: renglon.seguro || renglon.falla !== "" && !renglon.ocupado ? "#ffcc22" : renglon.tinta.textoSuave
             elide: Text.ElideRight
         }
     }
@@ -118,7 +134,7 @@ Item {
                 width: parent.width * (0.75 + 0.25 * abre.valor)
                 height: 16
                 radius: 8
-                readonly property color orilla: area.containsMouse ? Tema.panel.acento : renglon.elegida ? Qt.darker(Tema.panel.acento, 1.1) : Tema.panel.orilla
+                readonly property color orilla: area.containsMouse ? renglon.tinta.acento : renglon.elegida ? Qt.darker(renglon.tinta.acento, 1.1) : renglon.tinta.orilla
                 color: renglon.elegida ? orilla : Tema.alfa(orilla, 0)
                 border.width: 3.2
                 border.color: orilla
@@ -129,7 +145,8 @@ Item {
         }
     }
 
+    Globo { visible: area.containsMouse && !renglon.seguro && texto !== ""; texto: renglon.falla || renglon.ayuda }
     activeFocusOnTab: renglon.pulsable && renglon.enabled
-    Keys.onPressed: e => Tema.tecla(e, renglon, () => { if (renglon.pulsable) renglon.pulsada(); })
+    Keys.onPressed: e => Tema.tecla(e, renglon, () => renglon.tocar())
     Enfoque {}
 }

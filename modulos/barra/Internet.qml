@@ -3,8 +3,8 @@ import QtQuick.Layouts
 import Quickshell
 import qs.nucleo
 
-// Ventanita de internet: arriba como estas conectado; luego lo que se prende (WiFi, hotspot, cable, VPN y modo
-// avion, siempre en ese orden) y debajo el detalle de lo que esta prendido. El Bluetooth tiene la suya.
+// Ventanita de internet: el cable, el WiFi con sus redes, el hotspot, las VPN y el modo avion. Lo prendido se
+// despliega; lo que casi no se usa empieza plegado. El Bluetooth tiene la suya.
 // No sale en lo que se graba o comparte, salvo que se prenda en los ajustes; con el QR, nunca (lleva la contrasena).
 Cajon {
     id: panel
@@ -22,116 +22,34 @@ Cajon {
     readonly property bool enTailscale: con.tailscale?.estado === "Running"
     readonly property var pares: enTailscale ? con.tailscale.pares : []
     property bool todosLosPares: false  // tambien los desconectados
-    property bool verPreparar: false    // como se prepara el hotspot
     readonly property int gente: wifi?.hotspotActivo ? wifi.conectados : 0
     readonly property string cortarGente: gente === 1 ? "¿Desconectar a 1?" : "¿Desconectar a los " + gente + "?"
     readonly property bool porWifi: con.salida?.tipo === "wifi"
     function copiar(texto) { Quickshell.execDetached(["wl-copy", "--", texto]); }
 
-    TarjetaEstado {
-        icono: panel.con.iconoRed
-        viva: panel.con.salida !== null
-        titulo: panel.con.salida ? (panel.porWifi ? panel.wifi?.conectada?.nombre ?? "Conectado por WiFi" : panel.con.salida.tipo === "cable" ? "Conectado por cable" : "Conectado por VPN")
-              : panel.con.avion ? "Modo avión" : "Sin internet"
-        detalle: panel.con.salida ? panel.con.salida.nombre + (panel.con.salida.ip ? " · " + panel.con.salida.ip : "")
-               : panel.con.avionFisico ? "Lo puso la tecla o el interruptor de tu computadora: se quita desde ahí"
-               : panel.con.avion ? "El cable sigue funcionando" : "Conecta un cable o entra a una red"
-    }
-
-    Cuadricula {
-        Baldosa {
-            visible: panel.hayTarjeta
-            enabled: !panel.con.avion
-            icono: "󰖩"
-            titulo: "WiFi"
-            prendido: panel.enWifi
-            detalle: !prendido ? "Apagado" : panel.wifi.conectada?.nombre ?? "Sin conectar"
-            ocupado: panel.wifi?.cambiando ?? false
-            // Una sola tarjeta: prender el WiFi apaga el hotspot, y al reves.
-            confirmar: prendido ? panel.porWifi : panel.gente > 0
-            pregunta: prendido ? "¿Cortar tu internet?" : panel.cortarGente
-            falla: panel.wifi?.errorHotspot ? "" : panel.wifi?.error ?? ""
-            onAlternado: panel.wifi.ponerWifi(!prendido)
-        }
-        Baldosa {
-            visible: panel.hayTarjeta
-            enabled: !panel.con.avion
-            icono: "󱜠"
-            titulo: "Hotspot"
-            readonly property bool listo: panel.wifi?.hotspotListo ?? false
-            prendido: panel.wifi?.hotspotActivo ?? false
-            detalle: !listo ? "Falta prepararlo" : !prendido ? "Apagado" : panel.gente === 0 ? "Nadie conectado" : panel.gente === 1 ? "1 aparato" : panel.gente + " aparatos"
-            ayuda: "Comparte tu internet por WiFi"
-            ocupado: panel.wifi?.cambiando ?? false
-            confirmar: listo && (prendido ? panel.gente > 0 : panel.porWifi)
-            pregunta: prendido ? panel.cortarGente : "¿Cortar tu internet?"
-            falla: panel.wifi?.errorHotspot ? panel.wifi.error : ""
-            onAlternado: if (!listo) panel.verPreparar = !panel.verPreparar; else if (prendido) panel.wifi.apagarHotspot(); else panel.wifi.prenderHotspot()
-        }
-        Baldosa {
-            visible: panel.cables.length > 0
-            icono: "󰈀"
-            titulo: "Cable"
-            prendido: panel.cables.some(i => i.encendida)
-            detalle: !prendido ? "Apagado" : panel.cables.some(i => i.arriba) ? "Conectado" : "Sin cable"
-            ayuda: panel.cables.length < 2 ? "" : panel.cables.map(i => i.nombre + (i.ip ? " · " + i.ip : "")).join("\n")
-            ocupado: panel.con.cambiandoCable
-            confirmar: prendido && panel.con.salida?.tipo === "cable"
-            pregunta: "¿Cortar tu internet?"
-            falla: panel.con.errorCable
-            onAlternado: panel.con.ponerCable(!prendido)
-        }
-        Baldosa {
-            visible: panel.con.tailscale !== null
-            icono: "󰖂"
-            titulo: "Tailscale"
-            prendido: panel.enTailscale
-            detalle: !prendido ? "VPN apagada" : panel.con.tailscale.ip || "Conectada"
-            ocupado: panel.con.cambiandoVpn === "tailscale"
-            confirmar: prendido
-            pregunta: "¿Cortar la VPN?"
-            falla: panel.con.errorVpnDe === "tailscale" ? panel.con.errorVpn : ""
-            onAlternado: panel.con.ponerVpn("tailscale", !prendido)
-        }
-        // ScriptModel: la red se relee cada 10 s y no debe rehacer la baldosa a medio confirmar.
-        Repeater {
-            model: ScriptModel { values: panel.con.nombresWg }
-            Baldosa {
-                required property string modelData
-                readonly property var red: panel.con.interfaces.find(i => i.nombre === modelData && i.arriba) ?? null
-                readonly property bool choca: panel.con.choca(modelData)
-                icono: "󰦝"
-                titulo: modelData
-                prendido: red !== null
-                detalle: !red ? "WireGuard" : red.recibido > 0 ? red.ip || "Conectado" : "No contesta"
-                ayuda: [red && !(red.recibido > 0) ? "Prendido, pero el servidor no contesta" : "",
-                        choca ? "Lleva a la red en la que ya estás: apágalo si algo de ella no responde" : "",
-                        panel.con.todoPorAqui(modelData) ? "Todo tu internet pasa por este túnel" : ""].filter(t => t !== "").join("\n")
-                ocupado: panel.con.cambiandoVpn === modelData
-                confirmar: prendido || choca
-                pregunta: prendido ? "¿Cortar la VPN?" : "¿Cortar tu red?"
-                falla: panel.con.errorVpnDe === modelData ? panel.con.errorVpn : ""
-                onAlternado: panel.con.ponerVpn(modelData, !prendido)
+    Rubro {
+        mostrar: panel.cables.length > 0
+        titulo: "Cable"
+        interruptor: true
+        prendido: panel.cables.some(i => i.encendida)
+        ocupado: panel.con.cambiandoCable
+        confirmar: prendido && panel.con.salida?.tipo === "cable"
+        pregunta: "¿Cortar tu internet?"
+        falla: panel.con.errorCable
+        onAlternado: panel.con.ponerCable(!prendido)
+        Vivos {
+            clave: i => i.nombre
+            valores: panel.cables
+            Renglon {
+                required property var modelData
+                pulsable: false
+                icono: "󰈀"
+                texto: modelData.nombre
+                detalle: modelData.nombre === panel.con.principal ? "Conectado · " + modelData.ip
+                       : !modelData.encendida ? "Apagado"
+                       : modelData.arriba ? "Encendido · " + (modelData.ip || "sin dirección") : "Sin cable conectado"
+                elegida: modelData.nombre === panel.con.principal
             }
-        }
-        // Al quitarlo, lo inalambrico vuelve como estaba.
-        Baldosa {
-            visible: panel.con.hayAntenas
-            icono: "󰀝"
-            titulo: "Modo avión"
-            prendido: panel.con.avion
-            ayuda: "Apaga WiFi, hotspot y Bluetooth. El cable sigue funcionando"
-            ocupado: panel.con.cambiandoAvion
-            confirmar: !prendido && (panel.porWifi || panel.gente > 0)
-            pregunta: panel.gente > 0 ? panel.cortarGente : "¿Cortar tu internet?"
-            falla: panel.con.errorAvion
-            onAlternado: panel.con.ponerAvion(!prendido, panel.wifi?.encendido ? panel.wifi.rutaTarjeta : "")
-        }
-    }
-    Aparece {
-        mostrar: panel.verPreparar && !(panel.wifi?.hotspotListo ?? false)
-        NotaCajon {
-            text: "Prepara el hotspot una vez, en una terminal:\nsudo " + Quickshell.shellPath("modulos/barra/sistema/instalar-hotspot.sh")
         }
     }
 
@@ -139,6 +57,7 @@ Cajon {
     Rubro {
         mostrar: (panel.wifi?.qr ?? "") !== "" || (panel.wifi?.faltaClave ?? false)
         titulo: "QR · " + (panel.wifi?.compartiendo ?? "")
+        plegable: false
         acciones: [{ texto: "Ocultar", hacer: () => panel.wifi.cerrarQr() }]
         // La contrasena no estaba en el llavero (la red se guardo fuera de la barra).
         Aparece {
@@ -180,23 +99,7 @@ Cajon {
         Aparece { mostrar: (panel.wifi?.qr ?? "") !== ""; NotaCajon { horizontalAlignment: Text.AlignHCenter; text: "Escanéalo con la cámara del teléfono" } }
     }
 
-    // ---- redes WiFi
-    Rubro {
-        mostrar: panel.enWifi && panel.hayWifi
-        titulo: "Redes"
-        acciones: [{ texto: panel.wifi?.leyendo ? "Cancelar" : "Leer un QR", hacer: () => panel.wifi.leyendo ? panel.wifi.pararQr() : panel.wifi.leerQr() },
-                   { texto: panel.wifi?.buscando ? "Buscando…" : "Buscar", hacer: () => panel.wifi.escanear() }]
-        Aparece {
-            mostrar: panel.wifi?.leyendo ?? false
-            Renglon {
-                icono: "󰄀"
-                texto: "Leyendo QR…"
-                detalle: "Apunta la cámara al QR de la red"
-                elegida: true
-                tono: Tema.amarillo
-                onPulsada: panel.wifi.pararQr()
-            }
-        }
+    // ---- WiFi
     Component {
         id: cRed
         ColumnLayout {
@@ -250,77 +153,179 @@ Cajon {
             }
         }
     }
+    Rubro {
+        mostrar: panel.hayTarjeta
+        enabled: !panel.con.avion
+        titulo: "WiFi"
+        interruptor: true
+        prendido: panel.enWifi
+        ocupado: panel.wifi?.cambiando ?? false
+        // Una sola tarjeta: prender el WiFi apaga el hotspot, y al reves.
+        confirmar: prendido ? panel.porWifi : panel.gente > 0
+        pregunta: prendido ? "¿Cortar tu internet?" : panel.cortarGente
+        falla: panel.wifi?.errorHotspot ? "" : panel.wifi?.error ?? ""
+        onAlternado: panel.wifi.ponerWifi(!prendido)
+        Aparece {
+            mostrar: panel.wifi?.leyendo ?? false
+            Renglon {
+                icono: "󰄀"
+                texto: "Leyendo QR…"
+                detalle: "Apunta la cámara al QR de la red"
+                elegida: true
+                tono: Tema.amarillo
+                onPulsada: panel.wifi.pararQr()
+            }
+        }
         // Vivos: al releer la lista no se rehace lo que sigue igual (se perdia la contrasena a medio escribir).
         Vivos { valores: panel.redes.filter(r => r.conectada); clave: r => r.ruta; fila: cRed }
         // Sin conexion, las redes son lo que se viene a buscar.
         Vivos { valores: panel.wifi?.conectada ? [] : panel.otras; clave: r => r.ruta; fila: cRed }
         Rubro {
             mostrar: (panel.wifi?.conectada ?? null) !== null && cuenta > 0
+            anidado: true
             titulo: "Otras redes"
             recogido: true
             cuenta: panel.otras.length || -1
             Vivos { valores: panel.wifi?.conectada ? panel.otras : []; clave: r => r.ruta; fila: cRed }
         }
+        RowLayout {
+            visible: panel.hayWifi
+            Layout.fillWidth: true
+            spacing: 4
+            BotonCajon { Layout.fillWidth: true; texto: panel.wifi?.buscando ? "Buscando…" : "Buscar redes"; onPulsado: panel.wifi.escanear() }
+            BotonCajon { Layout.fillWidth: true; texto: panel.wifi?.leyendo ? "Cancelar" : "Leer un QR"; onPulsado: panel.wifi.leyendo ? panel.wifi.pararQr() : panel.wifi.leerQr() }
+        }
     }
 
-    // ---- hotspot
+    // ---- hotspot: compartir el internet (del cable) por WiFi
     Rubro {
-        mostrar: panel.wifi?.hotspotActivo ?? false
+        id: hotspot
+        readonly property bool listo: panel.wifi?.hotspotListo ?? false
+        mostrar: panel.hayTarjeta
+        enabled: !panel.con.avion
         titulo: "Hotspot"
-        acciones: [{ texto: "Ver QR", hacer: () => panel.wifi.compartirHotspot() }]
-        NotaCajon { text: "Nombre"; tono: Tema.panel.contenido }
-        CampoCajon { id: nombreHotspot; secreto: false; texto: panel.wifi?.hotspotNombre ?? ""; pista: "Nombre del hotspot" }
-        NotaCajon { text: "Contraseña"; tono: Tema.panel.contenido }
-        CampoCajon { id: claveHotspot; texto: panel.wifi?.hotspotClave ?? ""; pista: "8 o más letras" }
-        // Los cambios piden volver a levantarlo.
-        Aparece {
-            mostrar: nombreHotspot.texto !== panel.wifi?.hotspotNombre || claveHotspot.texto !== panel.wifi?.hotspotClave
-            BotonCajon {
-                enabled: nombreHotspot.texto !== "" && claveHotspot.texto.length >= 8
-                Layout.fillWidth: true
-                texto: claveHotspot.texto.length < 8 ? "La contraseña necesita 8 letras" : "Guardar y reiniciar el hotspot"
-                onPulsado: { if (!enabled) return; panel.wifi.guardarHotspot(nombreHotspot.texto, claveHotspot.texto); panel.wifi.prenderHotspot(); }
+        recogido: true                      // sin preparar: el encabezado dice como se prepara
+        interruptor: listo
+        prendido: panel.wifi?.hotspotActivo ?? false
+        ocupado: panel.wifi?.cambiando ?? false
+        confirmar: prendido ? panel.gente > 0 : panel.porWifi
+        pregunta: prendido ? panel.cortarGente : "¿Cortar tu internet?"
+        falla: panel.wifi?.errorHotspot ? panel.wifi.error : ""
+        acciones: listo ? [{ texto: "Ver QR", hacer: () => panel.wifi.compartirHotspot() }] : []
+        onAlternado: if (prendido) panel.wifi.apagarHotspot(); else panel.wifi.prenderHotspot()
+        NotaCajon {
+            text: !hotspot.listo ? "Comparte tu internet por WiFi. Prepáralo una vez, en una terminal:\nsudo " + Quickshell.shellPath("modulos/barra/sistema/instalar-hotspot.sh")
+                : panel.gente === 0 ? "Nadie conectado." : panel.gente === 1 ? "1 aparato conectado." : panel.gente + " aparatos conectados."
+        }
+        Rubro {
+            mostrar: hotspot.listo
+            anidado: true
+            titulo: "Nombre y contraseña"
+            recogido: true
+            CampoCajon { id: nombreHotspot; secreto: false; texto: panel.wifi?.hotspotNombre ?? ""; pista: "Nombre del hotspot" }
+            CampoCajon { id: claveHotspot; texto: panel.wifi?.hotspotClave ?? ""; pista: "8 o más letras" }
+            // Los cambios piden volver a levantarlo.
+            Aparece {
+                mostrar: nombreHotspot.texto !== panel.wifi?.hotspotNombre || claveHotspot.texto !== panel.wifi?.hotspotClave
+                BotonCajon {
+                    enabled: nombreHotspot.texto !== "" && claveHotspot.texto.length >= 8
+                    Layout.fillWidth: true
+                    texto: claveHotspot.texto.length < 8 ? "La contraseña necesita 8 letras" : "Guardar y reiniciar el hotspot"
+                    onPulsado: { if (!enabled) return; panel.wifi.guardarHotspot(nombreHotspot.texto, claveHotspot.texto); panel.wifi.prenderHotspot(); }
+                }
             }
         }
     }
 
-    // ---- VPN: los equipos de Tailscale (los desconectados, al pedirlos) y los tuneles de WireGuard
+    // ---- VPN: Tailscale con sus equipos (los desconectados, al pedirlos) y los tuneles de WireGuard
     Rubro {
-        readonly property int lejos: panel.pares.filter(p => !p.en_linea).length
-        mostrar: panel.enTailscale
-        titulo: "Equipos en Tailscale"
-        acciones: lejos > 0 ? [{ texto: panel.todosLosPares ? "Ver menos" : "Ver todos", hacer: () => panel.todosLosPares = !panel.todosLosPares }] : []
-        Vivos {
-            clave: p => (p.yo ? "yo " : "") + p.nombre + p.ip
-            valores: [{ nombre: "Esta computadora", ip: panel.con.tailscale?.ip ?? "", en_linea: true, yo: true }]
-                .concat(panel.pares.filter(p => p.en_linea || panel.todosLosPares))
+        mostrar: panel.con.tailscale !== null || panel.con.hayWg || panel.con.nombresWg.length > 0
+        titulo: "VPN"
+        Aparece {
+            mostrar: panel.con.tailscale !== null
             Renglon {
-                required property var modelData
-                pulsable: false
-                enabled: modelData.en_linea
-                icono: modelData.yo ? "󰌢" : modelData.en_linea ? "󰍹" : "󰶐"
-                texto: modelData.nombre
-                detalle: modelData.en_linea ? modelData.ip : "Desconectado"
-                elegida: modelData.yo ?? false
-                accesorios: BotonFila { visible: modelData.ip !== ""; icono: "󰆏"; texto: "Copiar su dirección"; onPulsado: panel.copiar(modelData.ip) }
+                icono: "󰖂"
+                texto: "Tailscale"
+                detalle: !elegida ? "Apagado" : panel.con.tailscale.ip || "Conectado"
+                interruptor: true
+                elegida: panel.enTailscale
+                ocupado: panel.con.cambiandoVpn === "tailscale"
+                confirmar: elegida
+                pregunta: "¿Cortar la VPN?"
+                falla: panel.con.errorVpnDe === "tailscale" ? panel.con.errorVpn : ""
+                onPulsada: panel.con.ponerVpn("tailscale", !elegida)
             }
         }
-    }
-    Rubro {
-        mostrar: panel.con.hayWg
-        titulo: "Túneles WireGuard"
-        ayuda: "Elige el archivo .conf que te dio tu servidor"
-        acciones: panel.con.agregandoTunel ? [] : [{ texto: "Agregar VPN", hacer: () => { panel.con.agregarTunel(); panel.cerrar(); } }]
+        Rubro {
+            readonly property int lejos: panel.pares.filter(p => !p.en_linea).length
+            mostrar: panel.enTailscale
+            anidado: true
+            titulo: "Equipos"
+            recogido: true
+            cuenta: panel.pares.length - lejos
+            acciones: lejos > 0 ? [{ texto: panel.todosLosPares ? "Ver menos" : "Ver todos", hacer: () => panel.todosLosPares = !panel.todosLosPares }] : []
+            Vivos {
+                clave: p => (p.yo ? "yo " : "") + p.nombre + p.ip
+                valores: [{ nombre: "Esta computadora", ip: panel.con.tailscale?.ip ?? "", en_linea: true, yo: true }]
+                    .concat(panel.pares.filter(p => p.en_linea || panel.todosLosPares))
+                Renglon {
+                    required property var modelData
+                    pulsable: false
+                    enabled: modelData.en_linea
+                    icono: modelData.yo ? "󰌢" : modelData.en_linea ? "󰍹" : "󰶐"
+                    texto: modelData.nombre
+                    detalle: modelData.en_linea ? modelData.ip : "Desconectado"
+                    elegida: modelData.yo ?? false
+                    accesorios: BotonFila { visible: modelData.ip !== ""; icono: "󰆏"; texto: "Copiar su dirección"; onPulsado: panel.copiar(modelData.ip) }
+                }
+            }
+        }
         Vivos {
-            clave: t => t.nombre
-            valores: panel.con.tuneles
+            valores: panel.con.nombresWg
             Renglon {
                 required property var modelData
-                pulsable: false
+                readonly property var red: panel.con.interfaces.find(i => i.nombre === modelData && i.arriba) ?? null
+                readonly property bool choca: panel.con.choca(modelData)
                 icono: "󰦝"
-                texto: modelData.nombre
-                accesorios: BotonFila { icono: "󰆴"; texto: "Quitar este túnel"; onPulsado: panel.con.quitarTunel(modelData.nombre) }
+                texto: modelData
+                detalle: !red ? "WireGuard · apagado" : red.recibido > 0 ? red.ip || "Conectado" : "No contesta"
+                ayuda: [red && !(red.recibido > 0) ? "Prendido, pero el servidor no contesta" : "",
+                        choca ? "Lleva a la red en la que ya estás: apágalo si algo de ella no responde" : "",
+                        panel.con.todoPorAqui(modelData) ? "Todo tu internet pasa por este túnel" : ""].filter(t => t !== "").join("\n")
+                interruptor: true
+                elegida: red !== null
+                ocupado: panel.con.cambiandoVpn === modelData
+                confirmar: elegida || choca
+                pregunta: elegida ? "¿Cortar la VPN?" : "¿Cortar tu red?"
+                falla: panel.con.errorVpnDe === modelData ? panel.con.errorVpn : ""
+                onPulsada: panel.con.ponerVpn(modelData, !elegida)
+                accesorios: BotonFila {
+                    visible: panel.con.tuneles.some(t => t.nombre === modelData)
+                    icono: "󰆴"; texto: "Quitar este túnel"
+                    onPulsado: panel.con.quitarTunel(modelData)
+                }
             }
+        }
+        Aparece {
+            mostrar: panel.con.hayWg && !panel.con.agregandoTunel
+            BotonCajon { Layout.fillWidth: true; texto: "Agregar un túnel WireGuard"; onPulsado: { panel.con.agregarTunel(); panel.cerrar(); } }
+        }
+    }
+
+    // ---- al quitarlo, lo inalambrico vuelve como estaba
+    Aparece {
+        mostrar: panel.con.hayAntenas
+        Renglon {
+            icono: "󰀝"
+            texto: "Modo avión"
+            detalle: panel.con.avionFisico ? "Se quita con la tecla de tu computadora" : elegida ? "El cable sigue funcionando" : "Apaga WiFi, hotspot y Bluetooth"
+            interruptor: true
+            elegida: panel.con.avion
+            ocupado: panel.con.cambiandoAvion
+            confirmar: !elegida && (panel.porWifi || panel.gente > 0)
+            pregunta: panel.gente > 0 ? panel.cortarGente : "¿Cortar tu internet?"
+            falla: panel.con.errorAvion
+            onPulsada: panel.con.ponerAvion(!elegida, panel.wifi?.encendido ? panel.wifi.rutaTarjeta : "")
         }
     }
 }

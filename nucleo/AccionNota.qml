@@ -5,6 +5,7 @@ import qs.nucleo
 // `fuerte`: la accion principal, con el color de la app.
 Item {
     id: accion
+    readonly property Colores tinta: Tema.coloresDe(accion)
     property string texto: ""
     property string icono: ""
     property color tono: Tema.texto
@@ -40,8 +41,8 @@ Item {
         transform: Translate { x: accion.hundido - (accion.dura && toque.containsMouse && !toque.pressed ? 1 : 0); y: accion.hundido - (accion.dura && toque.containsMouse && !toque.pressed ? 1 : 0) }
         border.width: accion.dura ? 1.5 : 0
         border.color: accion.tono
-        color: accion.dura ? (accion.fuerte ? accion.tono : Tema.panel.fondo)
-             : accion.sobreColor ? (accion.fuerte ? Tema.alfa(Tema.panel.fondoAlto, toque.pressed ? 1 : toque.containsMouse ? 0.92 : 0.82)
+        color: accion.dura ? (accion.fuerte ? accion.tono : accion.tinta.fondo)
+             : accion.sobreColor ? (accion.fuerte ? Tema.alfa(accion.tinta.fondoAlto, toque.pressed ? 1 : toque.containsMouse ? 0.92 : 0.82)
                                                   : Tema.alfa("#000000", toque.pressed ? 0.3 : toque.containsMouse ? 0.22 : 0.14))
              : accion.fuerte ? Tema.alfa(accion.tono, toque.pressed ? 0.42 : toque.containsMouse ? 0.32 : 0.22)
                              : Tema.alfa(Tema.texto, toque.pressed ? 0.16 : toque.containsMouse ? 0.11 : 0.06)
@@ -57,9 +58,9 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: accion.icono
             tam: "chico"
-            tono: accion.dura ? (accion.fuerte ? Tema.panel.fondoAlto : accion.tono)
-                : accion.sobreColor ? (accion.fuerte ? Tema.texto : Tema.panel.fondoAlto)
-                : accion.fuerte ? Qt.lighter(accion.tono, 1.25) : Tema.panel.textoSuave
+            tono: accion.dura ? (accion.fuerte ? accion.tinta.fondoAlto : accion.tono)
+                : accion.sobreColor ? (accion.fuerte ? Tema.texto : accion.tinta.fondoAlto)
+                : accion.fuerte ? Qt.lighter(accion.tono, 1.25) : accion.tinta.textoSuave
         }
         Texto {
             visible: accion.texto !== ""
@@ -68,8 +69,8 @@ Item {
             tipo: "boton"
             font.pixelSize: accion.letra
             font.weight: accion.dura ? Font.Bold : Font.Medium
-            tono: accion.dura ? (accion.fuerte ? Tema.panel.fondoAlto : Tema.texto)
-                : accion.sobreColor ? (accion.fuerte ? Tema.texto : Tema.panel.fondoAlto)
+            tono: accion.dura ? (accion.fuerte ? accion.tinta.fondoAlto : Tema.texto)
+                : accion.sobreColor ? (accion.fuerte ? Tema.texto : accion.tinta.fondoAlto)
                 : accion.fuerte ? Qt.lighter(accion.tono, 1.3) : Tema.texto
         }
     }

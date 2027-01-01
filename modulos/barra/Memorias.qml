@@ -2,34 +2,30 @@ import QtQuick
 import QtQuick.Layouts
 import qs.nucleo
 
-// Ventanita de USB: por memoria, una baldosa que la monta o la expulsa y sus particiones. Clic en una particion:
-// la monta, o si ya esta montada la abre (en yazi).
+// Ventanita de USB: una seccion por memoria con sus particiones; prenderla la monta y apagarla la expulsa. Clic en una
+// particion: la monta, o si ya esta montada la abre (en yazi).
 Cajon {
     id: panel
 
     property var con
 
-    Aparece { mostrar: panel.con.memorias.length === 0; NotaCajon { text: "No hay memorias conectadas." } }
+    Aparece { mostrar: panel.con.memorias.length === 0; NotaCajon { text: "No hay memorias USB conectadas." } }
     Vivos {
         clave: m => m.ruta
         valores: panel.con.memorias
-        ColumnLayout {
+        Rubro {
             id: memoria
             required property var modelData
-            Layout.fillWidth: true
-            spacing: 4
-            Baldosa {
-                readonly property bool suya: panel.con.usbDe === memoria.modelData.ruta
-                icono: "󰕓"
-                titulo: memoria.modelData.nombre
-                prendido: memoria.modelData.particiones.some(p => p.montada)
-                detalle: memoria.modelData.tam + (prendido ? " · clic para expulsarla" : " · clic para montarla")
-                ocupado: suya && panel.con.usbOcupada
-                falla: suya ? panel.con.errorUsb : ""
-                confirmar: prendido
-                pregunta: "¿Expulsar?"
-                onAlternado: if (prendido) panel.con.expulsar(memoria.modelData); else panel.con.montar(memoria.modelData, memoria.modelData.particiones)
-            }
+            readonly property bool suya: panel.con.usbDe === modelData.ruta
+            titulo: modelData.nombre + " · " + modelData.tam
+            // Prendida: montada. Apagarla la expulsa.
+            interruptor: true
+            prendido: modelData.particiones.some(p => p.montada)
+            ocupado: suya && panel.con.usbOcupada
+            falla: suya ? panel.con.errorUsb : ""
+            confirmar: prendido
+            pregunta: "¿Expulsar?"
+            onAlternado: if (prendido) panel.con.expulsar(modelData); else panel.con.montar(modelData, modelData.particiones)
             Vivos {
                 clave: p => p.ruta
                 valores: memoria.modelData.particiones

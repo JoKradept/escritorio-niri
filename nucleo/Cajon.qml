@@ -2,9 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.nucleo
 
-// Contenido de una ventanita de la barra, como los paneles que abre la barra de osu!: gris liso.
-// Arriba una TarjetaEstado con lo importante, luego las Baldosas que se prenden y los Rubros; si no caben, se
-// desplaza (`cabeza` se queda fija). Lo muestra Tablero. `forma`:
+// Contenido de una ventanita de la barra, como los paneles que abre la barra de osu!: gris liso,
+// con Rubros uno bajo otro; si no caben, se desplaza (`cabeza` se queda fija). Lo muestra Tablero. `forma`:
 //   "panel":   cuelga de la barra, bajo su boton (el de la cuenta, LoginOverlay: 360 de ancho)
 //   "lateral": pegado a la orilla derecha y de alto completo (NotificationOverlay; mas ancha: 380)
 //   "suelta":  una tarjeta con margen y sin fondo propio (NowPlayingOverlay: 400)
@@ -13,6 +12,7 @@ Item {
     id: cajon
 
     property string forma: "panel"
+    readonly property Colores colores: Tema.barra      // ver Tema.coloresDe
     property real ancho: forma === "lateral" ? 380 : forma === "suelta" ? 400 : 360
     property real altoMaximo: 100000        // lo que cabe en la pantalla (lo pone Tablero)
     default property alias contenido: cuerpo.data
@@ -26,8 +26,8 @@ Item {
     property bool naciendo: true
     Timer { interval: 60; running: true; onTriggered: cajon.naciendo = false }
 
-    readonly property real relleno: forma === "suelta" ? 0 : 16
-    readonly property real altoNatural: cuerpo.implicitHeight + 2 * relleno
+    readonly property real relleno: forma === "suelta" ? 0 : forma === "lateral" ? 16 : 20
+    readonly property real altoNatural: cuerpo.implicitHeight + 2 * cuerpo.y
     implicitWidth: ancho
     implicitHeight: forma === "lateral" ? altoMaximo : Math.min(altoNatural, altoMaximo)
     width: ancho
@@ -67,9 +67,9 @@ Item {
         ColumnLayout {
             id: cuerpo
             x: cajon.relleno
-            y: cajon.relleno
+            y: Math.min(14, cajon.relleno)
             width: cajon.width - 2 * x
-            spacing: cajon.forma === "panel" ? 12 : 0
+            spacing: cajon.forma === "panel" ? 8 : 0
         }
     }
     Item { id: fijoArriba; width: parent.width; height: childrenRect.height }

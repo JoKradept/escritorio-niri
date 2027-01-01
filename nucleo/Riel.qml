@@ -5,6 +5,7 @@ import qs.nucleo
 // valor de fabrica (doble clic regresa a el). `solo`: recibe el teclado (en un RenglonBarra lo recibe el renglon).
 Item {
     id: riel
+    readonly property Colores tinta: Tema.coloresDe(riel)
 
     property real valor: 0                  // 0 a 1
     property real predeterminado: NaN
@@ -12,9 +13,9 @@ Item {
     property bool apagado: false
     property bool enfocado: activeFocus
     property bool solo: false
-    property color lleno: Tema.panel.orilla
-    property color hueco: Tema.panel.fondo
-    property color mango: Tema.panel.acento
+    property color lleno: riel.tinta.orilla
+    property color hueco: riel.tinta.fondo
+    property color mango: riel.tinta.acento
     signal movido(real valor)
     signal repuesto
 
@@ -51,7 +52,7 @@ Item {
         width: 4
         height: ahi ? 28 : 6
         radius: 2
-        color: Tema.alfa(Tema.panel.contenido, ahi ? 0.7 : 0.35)
+        color: Tema.alfa(riel.tinta.contenido, ahi ? 0.7 : 0.35)
         Behavior on height { NumberAnimation { duration: Movimiento.ms(250); easing.type: Easing.OutElastic; easing.period: 1.2 } }
     }
     MouseArea {

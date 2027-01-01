@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import Quickshell.Services.UPower
 import qs.nucleo
 
-// Ventanita de energia: la bateria en grande, el modo de energia, el brillo de cada monitor y el modo juego.
+// Ventanita de energia: la bateria, el modo de energia, el brillo de cada monitor y el modo juego.
 Cajon {
     id: panel
     readonly property var pila: UPower.devices.values.find(d => d.isLaptopBattery) ?? null
@@ -23,45 +23,52 @@ Cajon {
         return [t, v].filter(x => x !== "").join(" · ");
     }
 
-    Aparece {
+    Rubro {
         mostrar: panel.pila !== null
-        TarjetaEstado {
+        titulo: "Batería"
+        Renglon {
+            pulsable: false
             icono: Tema.pila(panel.total?.percentage ?? 0, !UPower.onBattery)
-            tono: UPower.onBattery && (panel.total?.percentage ?? 1) <= 0.2 ? "#d93a5c" : "#7a55ee"
-            titulo: Math.round((panel.total?.percentage ?? 0) * 100) + " %"
-            detalle: [panel.estado, panel.resto].filter(t => t !== "").join(" · ")
+            texto: Math.round((panel.total?.percentage ?? 0) * 100) + " % · " + panel.estado
+            detalle: panel.resto
+            elegida: UPower.onBattery && (panel.total?.percentage ?? 1) <= 0.2
+            tono: Tema.rojo
+        }
+        Renglon {
+            visible: panel.pila?.healthSupported ?? false
+            pulsable: false
+            icono: "󰗶"
+            texto: "Salud: " + Math.round(panel.pila?.healthPercentage ?? 0) + " %"
+            detalle: "De lo que cargaba cuando era nueva"
         }
     }
-    Aparece {
+    Rubro {
         mostrar: panel.pila !== null
-        Franja {
-            Layout.fillWidth: true
-            opciones: [
-                { valor: PowerProfile.PowerSaver, icono: "󰌪", texto: "Ahorro", ayuda: "Menos potencia, más batería" },
-                { valor: PowerProfile.Balanced, icono: "󰗑", texto: "Normal", ayuda: "Equilibrado: para el uso de diario" },
-                { valor: PowerProfile.Performance, icono: "󰓅", texto: "Máximo", ayuda: "Rendimiento: toda la potencia, más calor" }
-            ].filter(m => m.valor !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
-            valor: PowerProfiles.profile
-            onElegido: v => PowerProfiles.profile = v
+        titulo: "Modo de energía"
+        Repeater {
+            model: [
+                { v: PowerProfile.PowerSaver, i: "󰌪", t: "Ahorro", d: "Menos potencia, más batería" },
+                { v: PowerProfile.Balanced, i: "󰗑", t: "Equilibrado", d: "Para el uso de diario" },
+                { v: PowerProfile.Performance, i: "󰓅", t: "Rendimiento", d: "Toda la potencia, más calor" }
+            ].filter(m => m.v !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
+            Renglon {
+                required property var modelData
+                icono: modelData.i
+                texto: modelData.t
+                detalle: modelData.d
+                elegida: PowerProfiles.profile === modelData.v
+                onPulsada: PowerProfiles.profile = modelData.v
+            }
         }
     }
     Luz {}
-    Cuadricula {
-        Baldosa {
-            icono: "󰊴"
-            titulo: "Modo juego"
-            prendido: Juego.activo
-            detalle: !prendido ? "Apagado" : Juego.hayJuego && Juego.app ? Juego.app : "Prendido a mano"
-            ayuda: "Calla los avisos y quita efectos. Elige qué hace en Super+O"
-            onAlternado: Juego.alternar()
-        }
-        Baldosa {
-            visible: panel.pila?.healthSupported ?? false
-            enabled: false
-            opacity: 1
-            icono: "󰗶"
-            titulo: "Salud " + Math.round(panel.pila?.healthPercentage ?? 0) + " %"
-            detalle: "De la batería"
-        }
+    Renglon {
+        icono: "󰊴"
+        texto: "Modo juego"
+        detalle: !elegida ? "Calla los avisos y quita efectos" : Juego.hayJuego && Juego.app ? Juego.app : "Prendido a mano"
+        ayuda: "Elige qué hace en Super+O"
+        interruptor: true
+        elegida: Juego.activo
+        onPulsada: Juego.alternar()
     }
 }

@@ -4,8 +4,8 @@ import Quickshell
 import Quickshell.Bluetooth
 import qs.nucleo
 
-// Ventanita de Bluetooth: lo conectado arriba; prenderlo y hacerse visible; tus aparatos (un clic conecta o
-// desconecta) y los nuevos, al buscarlos. Como internet, no sale en lo que se graba o comparte.
+// Ventanita de Bluetooth: prenderlo y hacerse visible; tus aparatos (un clic conecta o desconecta) y los nuevos, al
+// buscarlos. Como internet, no sale en lo que se graba o comparte.
 Cajon {
     id: panel
 
@@ -33,48 +33,9 @@ Cajon {
     }
     readonly property bool prendido: adaptador?.enabled ?? false
     readonly property var unidos: mios.filter(a => a.connected)
-    readonly property var otros: mios.filter(a => !a.connected)
     readonly property bool buscando: (adaptador?.discovering ?? false) || nuevos.some(a => a.pairing)
     function pila(a) { return a.batteryAvailable ? Math.round(a.battery * 100) + " % de batería" : ""; }
     property string fallo: ""               // direccion del ultimo que no se pudo emparejar
-
-    TarjetaEstado {
-        readonly property var uno: panel.unidos[0] ?? null
-        icono: !panel.prendido ? "󰂲" : uno ? panel.iconoDe(uno) : "󰂯"
-        viva: panel.prendido
-        titulo: panel.adaptador === null ? "Sin Bluetooth" : !panel.prendido ? "Apagado" : uno ? uno.name || uno.address : "Nada conectado"
-        detalle: panel.adaptador === null ? "¿Está activo el servicio? sudo systemctl enable --now bluetooth"
-               : !panel.prendido ? "Préndelo para usar tus aparatos"
-               : !uno ? "Elige uno de tus aparatos o busca uno nuevo"
-               : panel.unidos.length > 1 ? "y " + (panel.unidos.length - 1) + " más" : panel.pila(uno) || "Conectado"
-    }
-    Aparece {
-        mostrar: panel.adaptador !== null
-        Cuadricula {
-            Baldosa {
-                icono: "󰂯"
-                titulo: "Bluetooth"
-                prendido: panel.prendido
-                confirmar: prendido && panel.unidos.length > 0
-                pregunta: panel.unidos.length === 1 ? "¿Desconectar 1 aparato?" : "¿Desconectar " + panel.unidos.length + "?"
-                onAlternado: panel.adaptador.enabled = !prendido
-            }
-            Baldosa {
-                enabled: panel.prendido
-                icono: "󰈈"
-                titulo: "Visible"
-                prendido: panel.adaptador?.discoverable ?? false
-                readonly property int minutos: Math.round((panel.adaptador?.discoverableTimeout ?? 0) / 60)
-                detalle: !prendido ? "No te encuentran" : minutos > 0 ? "Por " + minutos + " min" : "Te encuentran"
-                ayuda: "Que otros aparatos te encuentren como «" + (panel.adaptador?.name ?? "") + "»"
-                onAlternado: {
-                    const si = !prendido;
-                    if (si) panel.adaptador.pairable = true;    // visible sin esto: lo ven, pero rechaza a todos
-                    panel.adaptador.discoverable = si;
-                }
-            }
-        }
-    }
 
     Component {
         id: aparato
@@ -89,30 +50,58 @@ Cajon {
             onPulsada: panel.accion(modelData)
         }
     }
+    Aparece { mostrar: panel.adaptador === null; NotaCajon { text: "Sin Bluetooth. ¿Está activo el servicio?\nsudo systemctl enable --now bluetooth" } }
     Rubro {
-        mostrar: panel.prendido && panel.mios.length > 0
-        titulo: "Mis aparatos"
-        Vivos { valores: panel.mios; clave: a => a.address; fila: aparato }
-    }
-    Rubro {
-        mostrar: panel.prendido
-        titulo: "Nuevos"
-        acciones: [{ texto: panel.buscando ? "Detener" : "Buscar", hacer: () => panel.adaptador.discovering = !panel.buscando }]
-        Aparece { mostrar: panel.nuevos.length === 0 || !panel.buscando; NotaCajon { text: panel.buscando ? "Buscando aparatos…" : "Pon tu aparato en modo de emparejar y pulsa Buscar." } }
-        Vivos {
-            clave: a => a.address
-            valores: panel.buscando ? panel.nuevos : []
-            Renglon {
-                required property var modelData
-                icono: panel.iconoDe(modelData)
-                texto: modelData.name
-                detalle: modelData.pairing ? "Emparejando…" : panel.fallo === modelData.address ? "No se pudo. Clic para reintentar"
-                       : "Clic para emparejar"
-                readonly property bool emparejando: modelData.pairing
-                onEmparejandoChanged: if (!emparejando && !modelData.paired) panel.fallo = modelData.address
-                elegida: modelData.pairing
-                tono: Tema.amarillo
-                onPulsada: if (!modelData.pairing) panel.accion(modelData)
+        mostrar: panel.adaptador !== null
+        titulo: "Bluetooth"
+        interruptor: true
+        prendido: panel.prendido
+        confirmar: prendido && panel.unidos.length > 0
+        pregunta: panel.unidos.length === 1 ? "¿Desconectar 1 aparato?" : "¿Desconectar " + panel.unidos.length + "?"
+        onAlternado: panel.adaptador.enabled = !prendido
+        Renglon {
+            readonly property int minutos: Math.round((panel.adaptador?.discoverableTimeout ?? 0) / 60)
+            icono: "󰈈"
+            texto: "Visible"
+            detalle: elegida ? "Te ven como «" + panel.adaptador.name + "»" : "Que otros me encuentren" + (minutos > 0 ? ", " + minutos + " min" : "")
+            interruptor: true
+            elegida: panel.adaptador?.discoverable ?? false
+            onPulsada: {
+                const si = !elegida;
+                if (si) panel.adaptador.pairable = true;    // visible sin esto: lo ven, pero rechaza a todos
+                panel.adaptador.discoverable = si;
+            }
+        }
+        Rubro {
+            anidado: true
+            mostrar: panel.mios.length > 0
+            titulo: "Mis aparatos"
+            cuenta: panel.mios.length
+            Vivos { valores: panel.mios; clave: a => a.address; fila: aparato }
+        }
+        Rubro {
+            anidado: true
+            titulo: "Buscar nuevos"
+            cuenta: prendido ? panel.nuevos.length : -1
+            interruptor: true
+            prendido: panel.buscando
+            onAlternado: panel.adaptador.discovering = !prendido
+            Aparece { mostrar: panel.nuevos.length === 0; NotaCajon { text: "Buscando… Pon tu aparato en modo de emparejar." } }
+            Vivos {
+                clave: a => a.address
+                valores: panel.buscando ? panel.nuevos : []
+                Renglon {
+                    required property var modelData
+                    icono: panel.iconoDe(modelData)
+                    texto: modelData.name
+                    detalle: modelData.pairing ? "Emparejando…" : panel.fallo === modelData.address ? "No se pudo. Clic para reintentar"
+                           : "Clic para emparejar"
+                    readonly property bool emparejando: modelData.pairing
+                    onEmparejandoChanged: if (!emparejando && !modelData.paired) panel.fallo = modelData.address
+                    elegida: modelData.pairing
+                    tono: Tema.amarillo
+                    onPulsada: if (!modelData.pairing) panel.accion(modelData)
+                }
             }
         }
     }
