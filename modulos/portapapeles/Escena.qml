@@ -33,7 +33,7 @@ PanelWindow {
 
     readonly property real u: (height + franja) / 810
     readonly property real anchoU: width / u
-    readonly property real colIzq: Math.min(704, anchoU * 0.489)
+    readonly property real colIzq: Math.min(700, anchoU / 2)
     readonly property real colDer: Math.min(698, anchoU * 0.485)
 
     // ---- que se ve

@@ -9,7 +9,7 @@ Item {
     property var opciones: []
     property var valor
     property color tono: Tema.azul
-    property bool compacta: false            // como "Detalles | Clasificacion": mas baja y rayita fina
+    property bool compacta: false            // como "Detalles | Clasificacion": las de BeatmapDetailsArea
     signal elegido(var valor)
 
     implicitWidth: fila.implicitWidth
@@ -22,23 +22,18 @@ Item {
     // Linea de la activa: se desliza de una a otra.
     Rectangle {
         visible: pestanas.actual !== null
-        Orillas {
-            id: orillas
-            animar: pestanas.animar
-            izqMeta: pestanas.actual ? pestanas.actual.x : 0
-            derMeta: pestanas.actual ? pestanas.actual.x + pestanas.actual.width : 0
-        }
-        x: orillas.izq
-        width: orillas.ancho
+        x: pestanas.actual ? pestanas.actual.x : 0
+        width: pestanas.actual ? pestanas.actual.width : 0
+        Behavior on x { enabled: pestanas.animar; NumberAnimation { duration: Movimiento.ms(300); easing.type: Easing.OutQuint } }
         anchors.bottom: parent.bottom
-        height: pestanas.compacta ? 1.5 : 3
+        height: pestanas.compacta ? 2 : 3
         radius: height / 2
         color: pestanas.tono
     }
 
   Row {
     id: fila
-    spacing: pestanas.compacta ? 18 : 22
+    spacing: pestanas.compacta ? 20 : 22
 
     Repeater {
         model: pestanas.opciones
@@ -50,16 +45,18 @@ Item {
             Component.onCompleted: if (activa) pestanas.elegirItem(pestana, false)
 
             implicitWidth: etiqueta.implicitWidth
-            implicitHeight: pestanas.compacta ? 30 : 34
+            implicitHeight: pestanas.compacta ? 22 : 34
 
             Texto {
                 id: etiqueta
                 anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: pestanas.compacta ? -1.5 : 0
                 text: pestana.modelData.texto
                 tipo: pestanas.compacta ? "control" : "opcion"
                 font.weight: pestana.activa ? Font.Bold : Font.Medium
+                font.letterSpacing: pestana.activa ? -0.4 : 0
                 tono: pestana.activa || area.containsMouse ? Tema.texto : pestanas.compacta ? Tema.contenido : Tema.textoTenue
-                Behavior on tono { Tinte {} }
+                Behavior on tono { ColorAnimation { duration: Movimiento.ms(300); easing.type: Easing.OutQuint } }
             }
             Suena { target: area; tipo: "tabselect" }
             MouseArea {

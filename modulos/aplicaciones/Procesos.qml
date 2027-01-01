@@ -172,7 +172,7 @@ Item {
         opacity: 1 - asoma.valor
         transform: Translate { x: -100 * asoma.valor }
         Resorte { id: asoma; inicio: 1; meta: abajo.p ? 0 : 1; respuesta: 0.5; freno: 1 }
-        Cuna { x: -80; height: 100; width: vista.derecha + 40 - x - vista.k * (vista.arriba + abajo.y + height / 2) }
+        Cuna { borde: vista.derecha; enY: vista.arriba + abajo.y; parte: 1.055; height: 100 }
         MouseArea { width: vista.derecha - 130; height: 100; acceptedButtons: Qt.AllButtons }
         Letra {
             x: 36

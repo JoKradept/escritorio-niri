@@ -13,7 +13,7 @@ Item {
     readonly property var ventanas: app ? datos.ventanas(app) : []
     readonly property var gasta: app && ventanas.length ? datos.gasta(app) : null
     readonly property real k: Tema.inclinacion
-    readonly property real derecha: v.colIzq + 7                // la orilla derecha, en y = 0
+    readonly property real derecha: v.colIzq + 4                // la orilla derecha, en y = 0
     readonly property int usos: app ? datos.usosDe(app, v.accion) : 0
     readonly property real nivel: usos / datos.masUsos
     readonly property color tono: app ? v.tonoAccion(v.accion) : Tema.rosa
@@ -34,14 +34,14 @@ Item {
     Item {
         id: arriba
         width: parent.width
-        height: 245
+        height: 242.5
         transform: Translate { x: entra1.corrida }
         opacity: entra1.opacidad
         Llegada { id: entra1; distancia: -150; respuesta: 0.5; freno: 1 }
         Component.onCompleted: entra1.entrar(0)
 
         // Inclinada como en el juego: su orilla izquierda queda fuera de la pantalla.
-        Cuna { x: -80; y: -10; height: 255; width: ficha.derecha - x - ficha.k * (y + height / 2) }
+        Cuna { borde: ficha.derecha; y: 20; height: 222.5 }
         MouseArea { width: ficha.derecha - 50; height: parent.height; acceptedButtons: Qt.AllButtons }
 
         Item {
@@ -50,13 +50,13 @@ Item {
             opacity: ficha.arribaVe === "app" ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { Fundido {} }
-            Insignia { x: 16.5; y: 55; height: 15; recta: true; mayusculas: true; tono: ficha.app ? Tema[ficha.app.tono] : Tema.lima; texto: ficha.app ? ficha.app.categoria : "—" }
-            Letra { x: 16.5; y: 74; width: ficha.derecha - 60; text: ficha.app ? ficha.app.nombre : "Nada elegido"; osu: 33; peso: Font.Medium }
-            Letra { x: 17.5; y: 107; width: ficha.derecha - 70; text: ficha.app ? ficha.app.detalle || ficha.app.id : ""; osu: 18; peso: Font.Bold }
+            Insignia { x: 12; y: 52; height: 15.5; recta: true; mayusculas: true; tono: ficha.app ? Tema[ficha.app.tono] : Tema.lima; texto: ficha.app ? ficha.app.categoria : "—" }
+            LetraSombra { x: 12; y: 71; width: ficha.derecha - 60; text: ficha.app ? ficha.app.nombre : "Nada elegido"; osu: 32; peso: Font.Medium }
+            LetraSombra { x: 13; y: 104; width: ficha.derecha - 70; text: ficha.app ? ficha.app.detalle || ficha.app.id : ""; osu: 18; peso: Font.Bold; font.letterSpacing: -0.4 }
             Row {
-                y: 129
-                spacing: 7
-                DatoCuna { conFondo: true; margen: 16.5; icono: "󰼛"; texto: ficha.app ? ficha.app.usos + (ficha.app.usos === 1 ? " vez" : " veces") : "0" }
+                y: 126
+                spacing: 2
+                DatoCuna { conFondo: true; margen: 12; icono: "󰼛"; texto: ficha.app ? ficha.app.usos + (ficha.app.usos === 1 ? " vez" : " veces") : "0" }
                 DatoCuna {
                     conFondo: true
                     pulsable: ficha.app !== null
@@ -65,38 +65,38 @@ Item {
                     texto: activo ? "Favorita" : "Agregar"
                     onPulsado: { ficha.datos.alternarFavorita(ficha.app); ficha.v.enfocar(); }
                 }
-                Item { width: 2; height: 1 }
+                Item { width: 5; height: 1 }
                 DatoCuna { icono: "󰅐"; texto: ficha.app ? Util.hace(ficha.app.ultimo, ficha.ahora.getTime()) : "—" }
-                Item { width: 2; height: 1 }
+                Item { width: 1; height: 1 }
                 DatoCuna { icono: "󰖲"; texto: ficha.ventanas.length === 0 ? "cerrada" : ficha.ventanas.length === 1 ? "1 ventana" : ficha.ventanas.length + " ventanas" }
             }
 
             // Lo que se va a abrir y sus numeros
-            Cuna { x: -80; y: 163; height: 82; width: ficha.derecha - x - ficha.k * (y + height / 2) }
+            Cuna { borde: ficha.derecha; y: 160; height: 82.5 }
             Row {
-                x: 17
-                y: 168
-                height: 18
+                x: 12
+                y: 165
+                height: 20
                 spacing: 6
-                Insignia { anchors.verticalCenter: parent.verticalCenter; recta: true; height: 18; icono: "󰓎"; texto: "" + ficha.usos; tono: ficha.tono; tonoTexto: ficha.tono.hslLightness < 0.52 ? Tema.amarillo : Tema.textoSobreColor }
+                Insignia { anchors.verticalCenter: parent.verticalCenter; recta: true; height: 19; icono: "󰓎"; texto: "" + ficha.usos; tono: ficha.tono; tonoTexto: ficha.tono.hslLightness < 0.52 ? Tema.amarillo : Tema.textoSobreColor }
                 Letra { anchors.verticalCenter: parent.verticalCenter; text: ficha.app ? ficha.v.nombreAccion(ficha.v.accion) : ""; osu: 16; peso: Font.Bold; tono: ficha.tono.hslLightness < 0.5 ? Qt.lighter(ficha.tono, 1.6) : ficha.tono }
                 Letra { anchors.verticalCenter: parent.verticalCenter; text: "con"; osu: 16; peso: Font.Medium; tono: ficha.tono.hslLightness < 0.5 ? Qt.lighter(ficha.tono, 1.6) : ficha.tono }
                 Letra { anchors.verticalCenter: parent.verticalCenter; text: ficha.app ? ficha.v.programa(ficha.app) : ""; osu: 16; peso: Font.Bold; tono: Tema.girar("#a6c5d9") }
             }
-            Forma { x: -80; y: 191; height: 52; width: ficha.derecha - 2 - x - ficha.k * (y + height / 2); radius: 8; color: Tema.alfa(Tema.fondo, 0.8) }
+            Forma { x: -16 - ficha.k * (y + height / 2); y: 190; height: 51; width: ficha.derecha + 14.5; radius: 8.5; color: Tema.alfa(Tema.fondo, 0.8) }
             Row {
-                x: 16.5
-                y: 199.5
-                spacing: 9
-                Estadistica { width: 64; etiqueta: "Ventanas"; texto: "" + ficha.ventanas.length; parte: ficha.ventanas.length / 5; tono: ficha.tono }
-                Estadistica { width: 64; etiqueta: "Acciones"; texto: ficha.app ? "" + ficha.app.acciones.length : "0"; parte: (ficha.app?.acciones.length ?? 0) / 6; tono: ficha.tono }
-                Estadistica { width: 64; etiqueta: "Procesos"; texto: "" + (ficha.gasta?.procesos ?? 0); parte: (ficha.gasta?.procesos ?? 0) / 30; tono: ficha.tono }
+                x: 12
+                y: 197.5
+                spacing: 8
+                Estadistica { width: 65; etiqueta: "Ventanas"; texto: "" + ficha.ventanas.length; parte: ficha.ventanas.length / 5; tono: ficha.tono }
+                Estadistica { width: 65; etiqueta: "Acciones"; texto: ficha.app ? "" + ficha.app.acciones.length : "0"; parte: (ficha.app?.acciones.length ?? 0) / 6; tono: ficha.tono }
+                Estadistica { width: 65; etiqueta: "Procesos"; texto: "" + (ficha.gasta?.procesos ?? 0); parte: (ficha.gasta?.procesos ?? 0) / 30; tono: ficha.tono }
             }
             Row {
                 anchors.right: parent.left
-                anchors.rightMargin: -(ficha.derecha - 64)
-                y: 199.5
-                spacing: 9
+                anchors.rightMargin: -(ficha.derecha - 60)
+                y: 197.5
+                spacing: 8
                 Estadistica { etiqueta: "Uso"; texto: Math.round(100 * (ficha.app?.usos ?? 0) / Math.max(1, ficha.datos.totalUsos)) + " %"; parte: (ficha.app?.usos ?? 0) / Math.max(1, ficha.datos.totalUsos); tono: ficha.tono }
                 Estadistica { etiqueta: "Memoria"; texto: ficha.gasta ? Util.memoria(ficha.gasta.ram) : "—"; parte: (ficha.gasta?.ram ?? 0) / 4096; tono: ficha.tono }
                 Estadistica { etiqueta: "Procesador"; texto: ficha.gasta ? ("" + ficha.gasta.cpu).replace(".", ",") + " %" : "—"; parte: (ficha.gasta?.cpu ?? 0) / 25; tono: ficha.tono }
@@ -104,15 +104,15 @@ Item {
             }
         }
         Loader {
-            x: 16.5
-            y: 80
-            width: ficha.derecha - ficha.k * 245 - x - 22
+            x: 12
+            y: 77
+            width: ficha.derecha - ficha.k * 242 - x - 22
             active: ficha.arribaVe === "equipo" || opacity > 0
             opacity: ficha.arribaVe === "equipo" ? 1 : 0
             Behavior on opacity { Fundido {} }
             sourceComponent: Equipo { monitor: elMonitor }
         }
-        Insignia { visible: ficha.arribaVe === "equipo"; x: 16.5; y: 55; height: 15; recta: true; mayusculas: true; tono: Tema.azul; texto: "Equipo" }
+        Insignia { visible: ficha.arribaVe === "equipo"; x: 12; y: 52; height: 15.5; recta: true; mayusculas: true; tono: Tema.azul; texto: "Equipo" }
         Pestanas {
             x: ficha.derecha - ficha.k * 65 - 24 - width
             y: 49
@@ -127,7 +127,7 @@ Item {
     // ---- abajo
     Item {
         id: abajo
-        y: 252
+        y: 246.5
         width: parent.width
         height: parent.height - y
         transform: Translate { x: entra2.corrida }
@@ -136,8 +136,8 @@ Item {
         Component.onCompleted: entra2.entrar(1)
 
         Pestanas {
-            x: 16.5
-            y: -2
+            x: 12
+            y: 7.5
             compacta: true
             opciones: [{ valor: "detalles", texto: "Detalles" }].concat(ficha.conProcesos ? [{ valor: "procesos", texto: "Procesos" }] : [], [{ valor: "nada", texto: "Ocultar" }])
             valor: ficha.pestana
@@ -147,8 +147,9 @@ Item {
         Row {
             id: controles
             // La orilla derecha sigue la diagonal de la ficha.
-            x: ficha.derecha - ficha.k * (abajo.y + 15) - 5 - width
-            spacing: 6
+            x: ficha.derecha - ficha.k * (abajo.y + 17.5) - 5 - width
+            y: 2.5
+            spacing: 5
             opacity: ficha.pestana === "procesos" ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { Fundido {} }
@@ -178,7 +179,7 @@ Item {
             ficha: ficha
             datos: ficha.datos
             monitor: elMonitor
-            y: 37.5
+            y: 39
             arriba: abajo.y + y
             width: parent.width
             height: parent.height - y
@@ -186,31 +187,39 @@ Item {
             activa: visible && !ficha.v.saliendo
         }
 
-        // -- detalles
+        // -- detalles, como la hoja de la cancion (BeatmapMetadataWedge)
         Item {
             visible: ficha.pestana === "detalles"
-            y: 38
+            y: 40
             width: parent.width
-            height: 250
-            Cuna { x: -80; height: parent.height; width: ficha.derecha - x - ficha.k * (abajo.y + parent.y + height / 2) }
-            Column {
-                x: 16.5
-                y: 12
-                spacing: 9
-                width: ficha.derecha - 130
-                component Renglon: Column {
+            height: 174
+            Cuna { borde: ficha.derecha; enY: abajo.y + parent.y; parte: 0.916; height: parent.height }
+            Grid {
+                id: hoja
+                x: 12
+                y: 16
+                width: ficha.derecha * 0.916 - 104
+                columns: 3
+                rowSpacing: 10
+                component Renglon: Item {
                     property alias titulo: t.text
                     property alias texto: d.text
-                    width: parent.width
-                    visible: texto !== ""
-                    Letra { id: t; osu: 14; peso: Font.Bold; tono: Tema.contenido }
-                    Letra { id: d; width: parent.width; osu: 16; peso: Font.Medium; wrapMode: Text.Wrap; maximumLineCount: 2 }
+                    width: hoja.width / 3
+                    height: visible ? 28 : 0
+                    Letra { id: t; y: -1; osu: 14; peso: Font.Bold; font.letterSpacing: -0.3 }
+                    Letra { id: d; y: 13; width: parent.width - 10; osu: 14; peso: Font.Medium; tono: Tema.contenido }
                 }
-                Renglon { titulo: "Descripción"; texto: ficha.app?.entrada.comment ?? "" }
-                Renglon { titulo: "Comando"; texto: ficha.app ? ficha.app.entrada.command.join(" ") : "" }
-                Renglon { titulo: "Identificador"; texto: ficha.app?.id ?? "" }
-                Renglon { titulo: "Palabras clave"; texto: ficha.app ? [...ficha.app.entrada.keywords].join(", ") : "" }
-                Renglon { titulo: "Categorías"; texto: ficha.app ? [...ficha.app.entrada.categories].join(", ") : "" }
+                Renglon { titulo: "Programa"; texto: ficha.app ? ficha.v.programa(ficha.app) : "-" }
+                Renglon { titulo: "Identificador"; texto: ficha.app?.id ?? "-" }
+                Renglon { titulo: "Categorías"; texto: ficha.app ? [...ficha.app.entrada.categories].join(", ") || "-" : "-" }
+            }
+            Column {
+                x: 12
+                y: 54
+                spacing: 10
+                Renglon { width: hoja.width; titulo: "Descripción"; texto: ficha.app?.entrada.comment || "-" }
+                Renglon { width: hoja.width; titulo: "Comando"; texto: ficha.app ? ficha.app.entrada.command.join(" ") : "-" }
+                Renglon { width: hoja.width; titulo: "Palabras clave"; texto: ficha.app ? [...ficha.app.entrada.keywords].join(", ") || "-" : "-" }
             }
         }
     }

@@ -11,12 +11,14 @@ ColumnLayout {
     property color tono: Tema.lima
     property string izquierda: ""       // texto arriba a la izquierda
     property string derecha: ""         // texto arriba a la derecha
-    property real grosor: 5
+    property real grosor: 4
 
     // Se llena desde 0 al aparecer. `enVivo` (nivel de sonido): sube de golpe y baja rapido.
     property bool enVivo: false
-    readonly property real vista: Math.max(0, enVivo ? nivel : llena.valor)
-    Resorte { id: llena; inicio: 0; meta: medidor.enVivo ? 0 : Math.max(0, Math.min(1, medidor.fraccion)); tipo: "largo" }
+    readonly property real vista: Math.max(0, enVivo ? nivel : llena)
+    property real llena: 0
+    Component.onCompleted: llena = Qt.binding(() => enVivo ? 0 : Math.max(0, Math.min(1, fraccion)))
+    Behavior on llena { NumberAnimation { duration: Movimiento.ms(300); easing.type: Easing.OutQuint } }
     // En vivo el nivel cambia sin parar: con Ritmo, 30 por segundo.
     property real nivel: 0
     Ritmo {
@@ -28,14 +30,14 @@ ColumnLayout {
         }
     }
 
-    spacing: 4
+    spacing: 2
 
     RowLayout {
         visible: medidor.izquierda !== "" || medidor.derecha !== ""
         Layout.fillWidth: true
-        Texto { text: medidor.izquierda; tipo: "control"; tono: Tema.texto }
+        Texto { text: medidor.izquierda; font.pixelSize: Tema.letraOsu(14); tono: Tema.contenido }
         Item { Layout.fillWidth: true }
-        Texto { text: medidor.derecha; tipo: "control"; tono: Tema.texto }
+        Texto { text: medidor.derecha; font.pixelSize: Tema.letraOsu(14); tono: Tema.contenido }
     }
     Item {
         Layout.fillWidth: true
@@ -43,7 +45,7 @@ ColumnLayout {
         Rectangle {
             anchors.fill: parent
             radius: height / 2
-            color: Tema.alfa(Tema.fondoAlto, 0.9)
+            color: Tema.fondoAlto
         }
         Rectangle {
             height: parent.height
