@@ -136,7 +136,7 @@ Cajon {
             // Irse: las tarjetas se desvanecen una tras otra y los de abajo cierran el hueco.
             property bool yendo: false
             lugar: hueco.valor
-            Resorte { id: hueco; inicio: panel.asentado ? 0 : 1; meta: grupo.yendo ? 0 : 1; respuesta: 0.34; freno: 1 }
+            Resorte { id: hueco; inicio: panel.asentado ? 0 : 1; meta: grupo.yendo ? 0 : 1; dura: 600 }
             Timer { id: cerrarHueco; onTriggered: grupo.yendo = true }
             // Si llego otra mientras se iba, el rubro sigue aqui despues de borrar: regresa.
             Timer { id: volver; onTriggered: grupo.yendo = false }

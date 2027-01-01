@@ -53,8 +53,7 @@ Lanzador {
                 id: presencia
                 inicio: 0
                 meta: ventana.saliendo ? 0 : 1
-                respuesta: ventana.saliendo ? 0.24 : 0.18
-                freno: 1
+                dura: ventana.saliendo ? 600 : 300
             }
             WlrLayershell.namespace: "escritorio-aplicaciones"
 
@@ -288,7 +287,7 @@ Lanzador {
                     scale: ventana.u
                     transformOrigin: Item.TopLeft
                     focus: true
-                    opacity: ventana.saliendo ? Math.max(0, presencia.valor) : 1
+                    opacity: ventana.saliendo ? Math.pow(Math.max(0, 1 - 2 * presencia.avance), 5) : 1      // 300 ms; las cunas siguen, 600
 
                     Keys.onPressed: e => {
                         const ctrl = e.modifiers & Qt.ControlModifier;
@@ -311,7 +310,7 @@ Lanzador {
 
                     Item {
                         anchors.fill: parent
-                        transform: Translate { x: ventana.saliendo ? 200 * (1 - presencia.valor) : 0 }
+                        transform: Translate { x: ventana.saliendo ? 150 * (1 - presencia.valor) : 0 }
                         Carrusel { id: carrusel; visible: !ventana.modoEmojis; v: ventana; datos: lanzador.losDatos; anchors.right: parent.right; width: ventana.colDer; height: 810 }
                         Filtros { id: filtros; teclas: [lados]; v: ventana; width: parent.width; onAceptado: ventana.abrir() }
                         // Izquierda y derecha las usaria el campo de texto: pasan antes por aqui.
@@ -337,7 +336,7 @@ Lanzador {
                         datos: lanzador.losDatos
                         width: parent.width / 2
                         height: 810
-                        transform: Translate { x: ventana.saliendo ? -200 * (1 - presencia.valor) : 0 }
+                        transform: Translate { x: ventana.saliendo ? -150 * (1 - presencia.valor) : 0 }
                     }
                     Pie { id: pie; v: ventana; datos: lanzador.losDatos; cerrar: () => lanzador.cerrar(); width: parent.width; y: 760 }
                     Loader {

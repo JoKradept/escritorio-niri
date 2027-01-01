@@ -47,14 +47,15 @@ Item {
             readonly property bool elegida: !esGrupo && modelData.clave === carrusel.v.elegida
             // Las curvas de osu!: el lugar se acerca a la mitad cada 50 ms (Carousel), la sangria en 400 ms (Panel).
             property real lugar: carrusel.v.plano.pos[fila.index] ?? 0
-            Behavior on lugar { enabled: fila.viva; NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutExpo } }
+            Behavior on lugar { enabled: fila.viva && carrusel.v.lista; NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutExpo } }
             property real adentro: fila.abierta ? 35 : fila.esGrupo ? 135 : fila.elegida ? 55 : 155
-            Behavior on adentro { enabled: fila.viva; NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
-            Llegada { id: llegada; distancia: 640; escalon: 42; respuesta: 0.55; freno: 0.95 }
+            Behavior on adentro { enabled: fila.viva && carrusel.v.lista; NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
+            Llegada { id: llegada; distancia: 0; escalon: 0; dura: 400 }
             property bool viva: false
 
             y: lugar - carrusel.corrido
-            x: adentro + llegada.corrida + carrusel.curvaEn(y + 36)
+            opacity: 1 - llegada.valor
+            x: adentro + carrusel.curvaEn(y + 36)
             width: carrusel.width - x + 12              // se sale un poco por la orilla
             height: carrusel.v.plano.alto[index] ?? 0
             visible: y + height > 60 && y < carrusel.height - 30
@@ -63,13 +64,11 @@ Item {
             onVisibleChanged: if (visible) vista = true
             z: elegida ? 1 : 0
 
-            // Al abrir entran en ola desde el centro; las que llegan al buscar, juntas.
+            // Aparecen en su lugar, todas juntas.
             Component.onCompleted: {
                 viva = true;
                 if (visible) vista = true;
-                if (!carrusel.v.lista) { llegada.escalon = 18; llegada.respuesta = 0.4; }
-                llegada.entrar(carrusel.v.lista ? Math.min(8, modelData.de !== "" ? modelData.n : 0) * 0.6
-                                                : Math.min(8, Math.abs(index - Math.max(0, carrusel.v.indice))));
+                llegada.entrar(0);
             }
 
             Loader {
@@ -142,8 +141,8 @@ Item {
                             readonly property int usos: carrusel.datos.usosDe(fila.app, cual)
                             y: 75 + index * 48
                             opacity: sale.opacidad
-                            Llegada { id: sale; distancia: 180; respuesta: 0.4; freno: 0.95 }
-                            Component.onCompleted: { if (!carrusel.v.lista) { sale.escalon = 16; sale.respuesta = 0.3; } sale.entrar(index + 1); }
+                            Llegada { id: sale; distancia: 0; escalon: 0; dura: 400 }
+                            Component.onCompleted: sale.entrar(0)
                             // La elegida sobresale (70); las otras quedan mas adentro (145).
                             property real sobresale: (elegida ? 70 : 145) - 55
                             Behavior on sobresale { NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }

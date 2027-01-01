@@ -61,8 +61,8 @@ FocusScope {
     // Lo que se ve persigue al valor; arrastrando va casi pegado al cursor.
     readonly property real vistaDesde: Math.max(0, sigueDesde.valor)
     readonly property real vistaHasta: Math.min(1, sigueHasta.valor)
-    Resorte { id: sigueDesde; meta: (rango.desde - rango.minimo) / rango.tramo; tipo: "seco"; respuesta: area.pressed ? 0.1 : 0.24 }
-    Resorte { id: sigueHasta; meta: (rango.hasta - rango.minimo) / rango.tramo; tipo: "seco"; respuesta: area.pressed ? 0.1 : 0.24 }
+    Resorte { id: sigueDesde; meta: (rango.desde - rango.minimo) / rango.tramo; tipo: "seco"; dura: area.pressed ? 200 : 400 }
+    Resorte { id: sigueHasta; meta: (rango.hasta - rango.minimo) / rango.tramo; tipo: "seco"; dura: area.pressed ? 200 : 400 }
     readonly property real xDesde: util * vistaDesde
     readonly property real xHasta: util * vistaHasta
 

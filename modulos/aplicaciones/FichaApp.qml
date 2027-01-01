@@ -37,7 +37,7 @@ Item {
         height: 242.5
         transform: Translate { x: entra1.corrida }
         opacity: entra1.opacidad
-        Llegada { id: entra1; distancia: -150; respuesta: 0.5; freno: 1 }
+        Llegada { id: entra1; distancia: -150; dura: 600 }
         Component.onCompleted: entra1.entrar(0)
 
         // Inclinada como en el juego: su orilla izquierda queda fuera de la pantalla.
@@ -132,8 +132,8 @@ Item {
         height: parent.height - y
         transform: Translate { x: entra2.corrida }
         opacity: entra2.opacidad
-        Llegada { id: entra2; distancia: -150; respuesta: 0.55; freno: 1 }
-        Component.onCompleted: entra2.entrar(1)
+        Llegada { id: entra2; distancia: -150; dura: 600 }
+        Component.onCompleted: entra2.entrar(0)
 
         Pestanas {
             x: 12

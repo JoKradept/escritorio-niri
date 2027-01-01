@@ -106,7 +106,7 @@ Scope {
             WlrLayershell.namespace: "escritorio-anillo-privado"    // no sale en lo que se graba
             mask: Region {}
 
-            Resorte { id: entra; inicio: 0; meta: anillos.saliendo ? 0 : 1; respuesta: anillos.saliendo ? 0.16 : 0.24; freno: anillos.saliendo ? 1 : 0.8 }
+            Resorte { id: entra; inicio: 0; meta: anillos.saliendo ? 0 : 1; dura: anillos.saliendo ? 300 : 400 }
 
             Rectangle {
                 anchors.fill: parent

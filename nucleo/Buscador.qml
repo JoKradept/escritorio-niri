@@ -44,7 +44,7 @@ Item {
         width: buscador.plano ? 40 : 50
         // Vacio: lupa (un clic enfoca). Con texto: ✕ que lo borra.
         readonly property bool conTexto: entrada.text !== ""
-        Resorte { id: cambia; meta: tramoLupa.conTexto ? 1 : 0; respuesta: 0.28; freno: 0.6 }
+        Resorte { id: cambia; meta: tramoLupa.conTexto ? 1 : 0; dura: 500 }
         Resorte { id: toca; meta: zonaLupa.pressed ? 0.8 : zonaLupa.containsMouse ? 1.14 : 1; tipo: "vivo" }
         Icono {
             anchors.centerIn: parent

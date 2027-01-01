@@ -52,10 +52,10 @@ Lanzador {
 
             property bool llego: false
             Timer { interval: 210; running: true; onTriggered: ventana.llego = true }
-            Resorte { id: velo; inicio: 0; meta: ventana.saliendo ? 0 : 1; respuesta: 0.2; freno: 1 }
-            Resorte { id: viaje; inicio: 0; meta: 1; respuesta: 0.36; freno: 0.86; onValorChanged: if (valor > 0) Paneles.galletaFuera = true }
+            Resorte { id: velo; inicio: 0; meta: ventana.saliendo ? 0 : 1; dura: 300 }
+            Resorte { id: viaje; inicio: 0; meta: 1; dura: 600; onValorChanged: if (valor > 0) Paneles.galletaFuera = true }
             Component.onDestruction: Paneles.galletaFuera = false
-            Resorte { id: abre; inicio: 0; meta: ventana.llego ? 1 : 0; respuesta: 0.34; freno: 0.8 }
+            Resorte { id: abre; inicio: 0; meta: ventana.llego ? 1 : 0; dura: 600 }
 
             Item {
                 anchors.fill: parent

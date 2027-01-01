@@ -12,7 +12,7 @@ Resorte {
     property real porMuesca: 70             // px por paso de la rueda
     property real finura: 1                 // multiplicador del touchpad
 
-    freno: 1
+    fisico: true
     respuesta: 0.33
 
     function sujetar(y) { return Math.max(minimo, Math.min(maximo, y)); }

@@ -17,14 +17,12 @@ Resorte {
 
     inicio: 0
     meta: mostrar ? 1 : 0
-    respuesta: mostrar ? 0.4 : 0.26
-    freno: mostrar ? 0.78 : 1
+    dura: mostrar ? 600 : 300
 
     // El hueco: al salir se cierra un poco despues de que se fue; al crearse ya esta abierto.
     readonly property Resorte espacio: Resorte {
         meta: presencia.mostrar ? 1 : 0
-        respuesta: presencia.mostrar ? 0.28 : 0.34
-        freno: 1
+        dura: 500
         onMetaChanged: if (meta === 0 && lista) retraso = 0.08
     }
 }

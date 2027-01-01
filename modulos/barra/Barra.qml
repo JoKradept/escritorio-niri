@@ -293,7 +293,7 @@ Scope {
                 WlrLayershell.layer: WlrLayer.Top
                 WlrLayershell.namespace: "escritorio-barra-velo"
                 mask: Region {}
-                Resorte { id: velo; inicio: 0; meta: pantalla.velado ? 1 : 0; respuesta: pantalla.velado ? 0.2 : 0.14; freno: 1 }
+                Resorte { id: velo; inicio: 0; meta: pantalla.velado ? 1 : 0; dura: pantalla.velado ? 2500 : 200 }
                 Rectangle {
                     anchors.fill: parent
                     opacity: Math.max(0, Math.min(1, velo.valor))
@@ -413,7 +413,7 @@ Scope {
                         }
 
                         // ---- centro: el escritorio, o las categorias mientras el menu esta abierto
-                        Resorte { id: cambio; meta: pantalla.conMenu ? 1 : 0; respuesta: 0.22; freno: 1 }
+                        Resorte { id: cambio; meta: pantalla.conMenu ? 1 : 0; dura: 400 }
                         Item {
                             id: centro
                             anchors.left: izquierda.right

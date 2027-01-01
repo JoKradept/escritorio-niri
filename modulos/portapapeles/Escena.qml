@@ -27,8 +27,7 @@ PanelWindow {
         id: presencia
         inicio: 0
         meta: ventana.saliendo ? 0 : 1
-        respuesta: ventana.saliendo ? 0.24 : 0.18
-        freno: 1
+        dura: ventana.saliendo ? 600 : 300
     }
 
     readonly property real u: (height + franja) / 810
@@ -112,7 +111,7 @@ PanelWindow {
         scale: ventana.u
         transformOrigin: Item.TopLeft
         focus: true
-        opacity: ventana.saliendo ? Math.max(0, presencia.valor) : 1
+        opacity: ventana.saliendo ? Math.pow(Math.max(0, 1 - 2 * presencia.avance), 5) : 1      // 300 ms; las cunas siguen, 600
 
         Keys.onPressed: e => {
             const ctrl = e.modifiers & Qt.ControlModifier;
@@ -134,7 +133,7 @@ PanelWindow {
             anchors.right: parent.right
             width: ventana.colDer
             height: 810
-            transform: Translate { x: ventana.saliendo ? 200 * (1 - presencia.valor) : 0 }
+            transform: Translate { x: ventana.saliendo ? 150 * (1 - presencia.valor) : 0 }
             readonly property int paso: 75
             // La elegida queda a la misma altura que en el menu.
             function centrar() { rec.meta = rec.sujetar(ventana.indice * paso + 36 - height * 0.525); }
@@ -160,20 +159,20 @@ PanelWindow {
                     readonly property var clase: Clases.de(modelData)
                     property bool viva: false
                     property real lugar: fila.index * carrusel.paso
-                    Behavior on lugar { enabled: fila.viva; NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutExpo } }
+                    Behavior on lugar { enabled: fila.viva && ventana.lista0; NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutExpo } }
                     property real adentro: fila.elegida ? 55 : 155
-                    Behavior on adentro { enabled: fila.viva; NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
-                    Llegada { id: llegada; distancia: 640; escalon: 42; respuesta: 0.55; freno: 0.95 }
+                    Behavior on adentro { enabled: fila.viva && ventana.lista0; NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
+                    Llegada { id: llegada; distancia: 0; escalon: 0; dura: 400 }
                     y: lugar - rec.valor
-                    x: adentro + llegada.corrida + Clases.curva(Math.max(0, Math.min(carrusel.height, y + 36)), carrusel.height)
+                    opacity: 1 - llegada.valor
+                    x: adentro + Clases.curva(Math.max(0, Math.min(carrusel.height, y + 36)), carrusel.height)
                     width: carrusel.width - x + 12
                     height: 72
                     visible: y + height > 60 && y < carrusel.height - 30
                     z: elegida ? 1 : 0
                     Component.onCompleted: {
                         viva = true;
-                        if (!ventana.lista0) { llegada.escalon = 18; llegada.respuesta = 0.4; }
-                        llegada.entrar(Math.min(8, Math.abs(index - Math.max(0, ventana.indice))));
+                        llegada.entrar(0);
                     }
                     // Las 150 tarjetas de golpe tardarian: cada una se hace la primera vez que asoma.
                     property bool hecha: false
@@ -223,9 +222,9 @@ PanelWindow {
             function izqEn(y) { return width + 7 - ancho - k * y; }
             width: parent.width
             height: 146
-            transform: Translate { x: entra.corrida + (ventana.saliendo ? 200 * (1 - presencia.valor) : 0) }
+            transform: Translate { x: entra.corrida + (ventana.saliendo ? 150 * (1 - presencia.valor) : 0) }
             opacity: entra.opacidad
-            Llegada { id: entra; distancia: 150; respuesta: 0.5; freno: 1 }
+            Llegada { id: entra; distancia: 150; dura: 600 }
             Component.onCompleted: entra.entrar(0)
             Cuna { volteada: true; y: -12; height: parent.height + 12; x: filtros.izqEn(y + height / 2) - 3; width: filtros.ancho + 60 }
             MouseArea { x: filtros.izqEn(73); width: parent.width; height: parent.height; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton }
@@ -269,7 +268,7 @@ PanelWindow {
             v: ventana
             width: parent.width / 2
             height: 760
-            transform: Translate { x: ventana.saliendo ? -200 * (1 - presencia.valor) : 0 }
+            transform: Translate { x: ventana.saliendo ? -150 * (1 - presencia.valor) : 0 }
         }
 
         // ---- pie
@@ -279,7 +278,7 @@ PanelWindow {
             width: parent.width
             height: 50
             transform: Translate { y: sube.corrida }
-            Llegada { id: sube; distancia: 90; respuesta: 0.45; freno: 1 }
+            Llegada { id: sube; distancia: 50; dura: 500 }
             Component.onCompleted: sube.entrar(0)
             Rectangle { anchors.fill: parent; color: Tema.fondo }
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }

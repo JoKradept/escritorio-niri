@@ -1,22 +1,29 @@
 import QtQuick
 import qs.nucleo
 
-// Un numero que persigue a `meta` como un resorte. Es la base de todo el movimiento:
+// Un numero que va hacia `meta` con las curvas de osu!. Es la base de todo el movimiento:
 //   Resorte { id: ancho; meta: activo ? 24 : 0; tipo: "vivo" }      width: ancho.valor
-// A diferencia de una animacion con duracion, si la meta cambia a medio camino sigue desde la
-// velocidad que lleva: no hay tirones. Se calcula exacto en cada cuadro (sirve a 165 Hz).
+// Va en OutQuint durante `dura` (con `rebote`, en OutElastic); si la meta cambia a medio camino, sale de donde iba.
+// Con `fisico` si es un resorte (respuesta y freno): conserva la velocidad. Es para lo que sigue a la mano o a la
+// rueda (Recorrido) y para los empujones.
 FrameAnimation {
     id: resorte
 
     property real meta: 0
     property string tipo: "suave"               // ver Movimiento.tipos
-    property real respuesta: Movimiento.tipos[tipo].respuesta
-    property real freno: Movimiento.tipos[tipo].freno
+    property real dura: Movimiento.tipos[tipo]  // ms
+    property real rebote: 0                     // periodo de OutElastic: 0.6 es OutElasticHalf; 0: OutQuint
+    property bool fisico: false
+    property real respuesta: 0.3                // segundos que tarda en ir y volver una vez
+    property real freno: 1                      // 1: llega sin pasarse; menos: rebota
     property bool animar: true                  // false: salta a la meta
     property real inicio: NaN                   // valor al crearse; por defecto, la meta (quieto)
 
     property real valor: 0
+    property real avance: 1                     // 0..1: cuanto de `dura` lleva
     property real velocidad: 0
+    property real salida: 0                     // de donde salio
+    property bool empujado: false
     property bool lista: false
     property real precision: 0.001
     property real minimo: 0.0004                // lo mas chico que se nota, en sus unidades: mas cerca que eso ya llego
@@ -24,12 +31,12 @@ FrameAnimation {
 
     running: false
 
-    function poner(v) { lista = true; retraso = 0; velocidad = 0; valor = v; }
+    function poner(v) { lista = true; retraso = 0; velocidad = 0; empujado = false; avance = 1; valor = v; }
     function saltar(v) { running = false; poner(v); }
     // Empujon: sale con esa velocidad (unidades por segundo) y regresa a la meta. Recien creado no hace nada.
-    function empujar(v) { if (!lista) return; velocidad += v; arrancar(); }
+    function empujar(v) { if (!lista) return; arrancar(); velocidad += v; empujado = true; afinar(); }
     // Sin animaciones ya esta en la meta: asi tampoco se queda a medias quien hizo saltar() antes.
-    function arrancar() { if (!Movimiento.anima) { saltar(meta); return; } afinar(); running = true; }
+    function arrancar() { if (!Movimiento.anima) { saltar(meta); return; } salida = valor; avance = 0; empujado = false; afinar(); running = true; }
     function afinar() {
         precision = Math.max(minimo, 0.0008 * (Math.abs(meta - valor) + Math.abs(velocidad) * respuesta / 6));
     }
@@ -57,6 +64,13 @@ FrameAnimation {
             if (retraso >= 0) return;
             t = -retraso;               // lo que sobro de este cuadro ya cuenta
             retraso = 0;
+        }
+        if (!fisico && !empujado) {
+            avance = Math.min(1, avance + t * 1000 / Math.max(1, dura));
+            if (avance >= 1) { saltar(meta); return; }
+            const f = rebote > 0 ? Math.pow(2, -10 * avance) * Math.cos(2 * Math.PI * avance / rebote) : Math.pow(1 - avance, 5);
+            valor = meta + (salida - meta) * f;
+            return;
         }
         const w = 2 * Math.PI / respuesta, x = valor - meta, v = velocidad;
         let nx, nv;

@@ -69,7 +69,7 @@ ColumnLayout {
         implicitHeight: (cuerpo.implicitHeight + 10) * Math.max(0, abre.valor)
         visible: abre.valor > 0.004
         enabled: plegable.abierto
-        Resorte { id: abre; meta: plegable.abierto ? 1 : 0; respuesta: 0.3; freno: 1 }
+        Resorte { id: abre; meta: plegable.abierto ? 1 : 0; dura: 500 }
         Item {
             x: -20
             width: parent.width + 60

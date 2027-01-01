@@ -85,7 +85,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width * 0.5 - 8
         height: 40
-        Resorte { id: sigue; meta: Math.max(0, Math.min(1, barra.valor)); tipo: "seco"; respuesta: mano.pressed ? 0.12 : 0.24 }
+        Resorte { id: sigue; meta: Math.max(0, Math.min(1, barra.valor)); tipo: "seco"; dura: mano.pressed ? 200 : 400 }
         Rectangle { anchors.fill: parent; radius: 5; color: Tema.panel.fondo }
         Rectangle {
             width: riel.x0 + 5

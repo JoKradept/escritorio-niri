@@ -31,13 +31,12 @@ PanelWindow {
     mask: saliendo ? sinRaton : null
     Region { id: sinRaton }
 
-    // 0 = fuera, 1 = en su lugar. Llega creciendo desde abajo; se va mas rapido.
+    // 0 = fuera, 1 = en su lugar. Llega creciendo; se va mas rapido.
     Resorte {
         id: presencia
         inicio: 0
         meta: panel.saliendo ? 0 : 1
-        respuesta: panel.saliendo ? 0.2 : 0.36
-        freno: panel.saliendo ? 1 : 0.68
+        dura: panel.saliendo ? 300 : 500
     }
     WlrLayershell.namespace: "escritorio-" + titulo.toLowerCase()
 

@@ -186,7 +186,7 @@ Item {
         enabled: rubro.abierto
         clip: abre.valor < 0.999
         opacity: Math.min(1, abre.valor * 1.3)
-        Resorte { id: abre; meta: rubro.abierto ? 1 : 0; respuesta: 0.3; freno: 1 }
+        Resorte { id: abre; meta: rubro.abierto ? 1 : 0; dura: 500 }
         ColumnLayout {
             id: cuerpo
             x: rubro.izquierda

@@ -178,7 +178,7 @@ Cajon {
         opacity: Math.max(0, Math.min(1, abre.valor))
         implicitHeight: (lista.implicitHeight + 20) * Math.max(0, abre.valor)
         clip: true
-        Resorte { id: abre; meta: panel.conLista ? 1 : 0; respuesta: 0.3; freno: 1 }
+        Resorte { id: abre; meta: panel.conLista ? 1 : 0; dura: 500 }
         Rectangle { anchors.fill: parent; radius: 5; color: "#333333" }
         ColumnLayout {
             id: lista

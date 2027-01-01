@@ -4,5 +4,5 @@ import qs.nucleo
 // Cambio de transparencia comun a todo:  Behavior on opacity { Fundido {} }
 NumberAnimation {
     duration: Movimiento.fundido
-    easing.type: Easing.OutCubic
+    easing.type: Easing.OutQuint
 }

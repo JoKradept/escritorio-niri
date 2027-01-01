@@ -27,7 +27,7 @@ Item {
 
     implicitWidth: (188 + ancho.valor) * Math.max(0, apertura)
     implicitHeight: 134
-    Resorte { id: ancho; meta: area.containsMouse || boton.elegido ? 34 : 0; tipo: "vivo" }
+    Resorte { id: ancho; meta: area.containsMouse || boton.elegido ? 34 : 0; rebote: 0.6; dura: 500 }
 
     Forma {
         anchors.fill: parent

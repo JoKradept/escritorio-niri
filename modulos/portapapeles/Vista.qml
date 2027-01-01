@@ -27,7 +27,7 @@ Item {
         height: 146
         transform: Translate { x: entra1.corrida }
         opacity: entra1.opacidad
-        Llegada { id: entra1; distancia: -150; respuesta: 0.5; freno: 1 }
+        Llegada { id: entra1; distancia: -150; dura: 600 }
         Component.onCompleted: entra1.entrar(0)
         Cuna { borde: vista.derecha; y: 20; height: 126 }
         MouseArea { width: vista.derecha - 40; height: parent.height; acceptedButtons: Qt.AllButtons }
@@ -73,8 +73,8 @@ Item {
         visible: vista.cosa !== null
         transform: Translate { x: entra2.corrida }
         opacity: entra2.opacidad
-        Llegada { id: entra2; distancia: -150; respuesta: 0.55; freno: 1 }
-        Component.onCompleted: entra2.entrar(1)
+        Llegada { id: entra2; distancia: -150; dura: 600 }
+        Component.onCompleted: entra2.entrar(0)
         Cuna { borde: vista.derecha; enY: abajo.y; height: parent.height }
         MouseArea { width: vista.derecha - 100; height: parent.height; acceptedButtons: Qt.AllButtons; onWheel: r => rec.rueda(r) }
 

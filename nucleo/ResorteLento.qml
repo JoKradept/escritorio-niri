@@ -5,6 +5,7 @@ import qs.nucleo
 // mueven seguido aunque nadie toque nada, como el tic del reloj.
 Resorte {
     id: lento
+    fisico: true
     readonly property Timer paso: Timer {
         interval: 33
         repeat: true

@@ -54,8 +54,8 @@ Item {
             // Arrastrando sigue al cursor de cerca; al soltarla se acomoda como iman.
             x: vaX.valor
             y: vaY.valor
-            Resorte { id: vaX; meta: esquema.origenX + monitor.g.x * esquema.factor + monitor.dx + 2; respuesta: arrastre.pressed ? 0.09 : 0.3; freno: arrastre.pressed ? 1 : 0.7; animar: esquema.quieto }
-            Resorte { id: vaY; meta: esquema.origenY + monitor.g.y * esquema.factor + monitor.dy + 2; respuesta: arrastre.pressed ? 0.09 : 0.3; freno: arrastre.pressed ? 1 : 0.7; animar: esquema.quieto }
+            Resorte { id: vaX; meta: esquema.origenX + monitor.g.x * esquema.factor + monitor.dx + 2; fisico: true; respuesta: arrastre.pressed ? 0.09 : 0.3; freno: arrastre.pressed ? 1 : 1; animar: esquema.quieto }
+            Resorte { id: vaY; meta: esquema.origenY + monitor.g.y * esquema.factor + monitor.dy + 2; fisico: true; respuesta: arrastre.pressed ? 0.09 : 0.3; freno: arrastre.pressed ? 1 : 1; animar: esquema.quieto }
             width: g.width * esquema.factor - 4
             height: g.height * esquema.factor - 4
             z: arrastre.pressed ? 10 : (elegido ? 5 : 1)

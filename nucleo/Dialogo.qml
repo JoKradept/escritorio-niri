@@ -58,7 +58,7 @@ PanelWindow {
         NumberAnimation { target: dialogo; property: "ve"; to: 0; duration: Movimiento.ms(500); easing.type: Easing.OutQuint }
         NumberAnimation { target: dialogo; property: "talla"; to: 0.7; duration: Movimiento.ms(500); easing.type: Easing.OutQuad }
     }
-    Resorte { id: golpe; meta: 0; respuesta: 0.16; freno: 0.28 }
+    Resorte { id: golpe; meta: 0; fisico: true; respuesta: 0.16; freno: 0.28 }
 
     Rectangle {
         anchors.fill: parent

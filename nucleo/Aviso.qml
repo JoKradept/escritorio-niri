@@ -31,9 +31,9 @@ Item {
     enabled: mostrar
     Presencia { id: esta; mostrar: aviso.mostrar }
     // El icono da un brinquito al llegar.
-    function brincar() { salta.saltar(0.4); salta.empujar(6); }
+    function brincar() { salta.saltar(0.7); salta.arrancar(); }
     Component.onCompleted: if (mostrar) brincar()
-    Resorte { id: salta; meta: 1; respuesta: 0.34; freno: 0.42 }
+    Resorte { id: salta; meta: 1; dura: 750; rebote: 0.6 }
 
     // Mientras se va conserva lo ultimo que decia, aunque quien lo usa ya haya borrado el texto.
     property string dicho: ""

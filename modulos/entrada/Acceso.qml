@@ -44,8 +44,8 @@ FocusScope {
         e.accepted = true;
     }
 
-    Resorte { id: abre; meta: acceso.abierto ? 1 : 0; respuesta: 0.34; freno: 0.78 }
-    Resorte { id: golpe; meta: 0; respuesta: 0.16; freno: 0.28 }
+    Resorte { id: abre; meta: acceso.abierto ? 1 : 0; dura: 600 }
+    Resorte { id: golpe; meta: 0; fisico: true; respuesta: 0.16; freno: 0.28 }
 
     opacity: yendose ? 0 : 1
     Behavior on opacity { NumberAnimation { duration: Movimiento.ms(260) } }

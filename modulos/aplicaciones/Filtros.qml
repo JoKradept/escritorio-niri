@@ -18,7 +18,7 @@ Item {
     height: 174
     transform: Translate { x: entra.corrida }
     opacity: entra.opacidad
-    Llegada { id: entra; distancia: 150; respuesta: 0.5; freno: 1 }
+    Llegada { id: entra; distancia: 150; dura: 600 }
     Component.onCompleted: entra.entrar(0)
 
     Cuna { volteada: true; y: -12; height: parent.height + 12; x: filtros.izqEn(y + height / 2) - 3; width: filtros.ancho + 60 }

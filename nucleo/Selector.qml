@@ -304,7 +304,7 @@ Item {
                     // Al abrir, las opciones entran desde la derecha, una tras otra.
                     readonly property real corrida: llegada.corrida
                     opacity: llegada.opacidad
-                    Llegada { id: llegada; distancia: 48; escalon: 16; respuesta: 0.28 }
+                    Llegada { id: llegada; distancia: 0; escalon: 0; dura: 300 }
                     // Con fondo de lista solo se deslizan las letras: el renglon completo se saldria por
                     // la orilla. Sin fondo, cada opcion flota y se mueve entera.
                     readonly property real corridaLetras: selector.listaSinFondo ? 0 : corrida
@@ -321,7 +321,7 @@ Item {
                     // Se prende de golpe y se apaga despacio: al recorrer la lista deja estela.
                     property real luz: 0
                     readonly property real asoma: empuja.valor      // flechita que empuja el texto
-                    Resorte { id: empuja; meta: fila.senalada ? 1 : 0; respuesta: 0.24; freno: fila.senalada ? 0.55 : 1 }
+                    Resorte { id: empuja; meta: fila.senalada ? 1 : 0; dura: 400 }
                     onSenaladaChanged: { prender.stop(); apagar.stop(); senalada ? prender.start() : apagar.start(); }
                     NumberAnimation { id: prender; target: fila; property: "luz"; to: 1; duration: Movimiento.ms(60) }
                     NumberAnimation { id: apagar; target: fila; property: "luz"; to: 0; duration: Movimiento.ms(500); easing.type: Easing.OutCubic }

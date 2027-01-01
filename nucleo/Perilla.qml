@@ -101,7 +101,7 @@ Item {
             readonly property color brillo: perilla.anillo ? "transparent" : perilla.tono
         }
 
-        Resorte { id: sigue; meta: perilla.valor; freno: 1; respuesta: 0.24 }
+        Resorte { id: sigue; meta: perilla.valor; dura: 400 }
         // En osu! el numero cuenta junto con el arco, y al tope dice MAX y brilla.
         Text {
             anchors.centerIn: parent

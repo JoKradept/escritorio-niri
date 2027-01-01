@@ -39,8 +39,8 @@ FocusScope {
         function onFallo() { clave.limpiar(); clave.enfocar(); golpe.empujar(1400); }
     }
 
-    Resorte { id: abre; meta: escena.raiz.abierto && !escena.raiz.yendose ? 1 : 0; respuesta: 0.34; freno: 0.78 }
-    Resorte { id: golpe; meta: 0; respuesta: 0.16; freno: 0.28 }
+    Resorte { id: abre; meta: escena.raiz.abierto && !escena.raiz.yendose ? 1 : 0; dura: 600 }
+    Resorte { id: golpe; meta: 0; fisico: true; respuesta: 0.16; freno: 0.28 }
     opacity: raiz.yendose ? 0 : 1
     Behavior on opacity { SequentialAnimation { PauseAnimation { duration: Movimiento.ms(420) } NumberAnimation { duration: Movimiento.ms(180) } } }
 
@@ -211,7 +211,7 @@ FocusScope {
         }
     }
     Rectangle {
-        Resorte { id: sale; meta: escena.viendoAvisos ? 1 : 0; respuesta: 0.3; freno: 1 }
+        Resorte { id: sale; meta: escena.viendoAvisos ? 1 : 0; dura: 500 }
         visible: sale.valor > 0.005
         y: barra.height
         x: parent.width - width * sale.valor

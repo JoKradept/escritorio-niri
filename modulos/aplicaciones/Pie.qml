@@ -13,7 +13,7 @@ Item {
     height: 50
 
     transform: Translate { y: entra.corrida }
-    Llegada { id: entra; distancia: 90; respuesta: 0.45; freno: 1 }
+    Llegada { id: entra; distancia: 50; dura: 500 }
     Component.onCompleted: entra.entrar(0)
 
     Rectangle { anchors.fill: parent; color: Tema.fondo }
@@ -37,7 +37,7 @@ Item {
         y: -26 - height + 14 * (1 - sale.valor)
         opacity: Math.max(0, Math.min(1, sale.valor))
         visible: opacity > 0.01
-        Resorte { id: sale; meta: pie.opciones && pie.v.app ? 1 : 0; respuesta: 0.28; freno: 0.8 }
+        Resorte { id: sale; meta: pie.opciones && pie.v.app ? 1 : 0; dura: 500 }
         Rectangle { anchors.fill: parent; radius: 10; color: Tema.fondo; border.width: 2; border.color: "#8c66ff" }
         MouseArea { anchors.fill: parent }
         Column {
