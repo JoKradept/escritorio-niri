@@ -1,17 +1,18 @@
 import QtQuick
+import QtQuick.Shapes
 import qs.nucleo
 
-// Fila de la clasificacion de osu! (BeatmapLeaderboardScore): puesto, imagen, nombre, dos datos,
-// numero grande y letra de rango. Todo se inclina junto; el texto va derecho.
-// `propia`: el puesto va sobre verde, como la mejor puntuacion personal.
+// Fila de la clasificacion de osu!: medidas, colores y tiempos de BeatmapLeaderboardScore.cs (MIT), comprobados
+// contra su dibujo real. Puesto, imagen, nombre, dos datos, numero grande y letra de rango.
+// Todo se inclina junto; el texto va derecho. `propia`: el puesto sobre verde, como la mejor puntuacion personal.
 Item {
     id: fila
 
     property string puesto: ""
     property string imagen: ""
     property string glifo: "󰣆"
-    property string chapa: ""               // pildora chica sobre el nombre (las banderas del juego)
-    property color tonoChapa: Tema.azul
+    property string insignia: ""            // icono en un cuadro del tamano de la bandera del juego
+    property color tono: Tema.azul          // de la insignia, y del cuadro si no hay imagen
     property string hace: ""
     property string nombre: ""
     property string titulo1: ""
@@ -24,21 +25,19 @@ Item {
     property var marcas: []                 // [{ icono, tono }] debajo del numero (los mods)
     property string rango: "D"
     property bool propia: false
-    property bool elegida: false
+    property vector2d velo: Qt.vector2d(1, 1)       // opacidad arriba y abajo, para desvanecerse en la orilla de una lista
     signal pulsada
     signal pulsadaDoble
 
     readonly property color tonoRango: Tema.rangos[rango] ?? Tema.textoTenue
     readonly property real k: Tema.inclinacion
     readonly property bool encima: area.containsMouse
-    readonly property color claro: encima || elegida ? Qt.lighter(Tema.superficie, 1.2) : Tema.superficie
-    readonly property real anchoRango: 35
-    readonly property real anchoNumero: 170
+    function claro(c) { return encima ? Qt.rgba(Math.min(1, c.r * 1.2), Math.min(1, c.g * 1.2), Math.min(1, c.b * 1.2), 1) : c; }
+    function visto(y) { return Math.max(0, Math.min(1, velo.x + (velo.y - velo.x) * y / height)); }
 
     implicitWidth: 590
     implicitHeight: 50
 
-    // Todo el fondo lo pinta la grafica de una vez (sombras/fila.frag): con recortes, cada fila gastaba seis imagenes.
     Image {     // la portada: el icono hecho mancha de color
         id: mancha
         visible: false
@@ -47,6 +46,8 @@ Item {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }
+    Ritmo { id: ritmo; activo: fila.visible && (fila.Window.window?.visible ?? false) }
+    // Todo el fondo lo pinta la grafica de una vez, con los triangulos.
     ShaderEffect {
         anchors.fill: parent
         anchors.margins: -2
@@ -55,43 +56,27 @@ Item {
         readonly property vector2d tamano: Qt.vector2d(fila.width, fila.height)
         readonly property real conPortada: mancha.status === Image.Ready ? 1 : 0
         readonly property vector2d recorte: {      // llena el centro sin deformarse
-            const r = (fila.width - 30 - fila.anchoNumero) / fila.height / (mancha.implicitWidth / Math.max(1, mancha.implicitHeight) || 1);
+            const r = (fila.width - 210) / fila.height / (mancha.implicitWidth / Math.max(1, mancha.implicitHeight) || 1);
             return r > 1 ? Qt.vector2d(1, 1 / r) : Qt.vector2d(r, 1);
         }
-        readonly property real anchoRango: fila.anchoRango
-        readonly property real anchoNumero: fila.anchoNumero
+        readonly property vector2d velo: fila.velo
         readonly property real propia: fila.propia ? 1 : 0
-        readonly property real borde: fila.elegida && !fila.propia ? 2 : 0
-        property color base: Tema.alfa(fila.claro, 0.45)
-        Behavior on base { Tinte {} }
-        readonly property color centro: Tema.alfa(fila.encima ? Qt.lighter(Tema.fondo, 1.25) : Tema.fondo, 0.55)
-        readonly property color tapa0: Tema.alfa(Tema.fondo, 0.25)
-        readonly property color tapa1: Tema.alfa(Tema.fondo, 0.9)
-        readonly property color caja: Qt.tint(Tema.fondo, Tema.alfa(fila.tonoChapa, 0.35))
+        readonly property real semilla: { let s = 7; for (const c of fila.nombre) s = (s * 31 + c.charCodeAt(0)) % 6007; return s / 1000; }
+        readonly property real t: ritmo.t / 1000 % 3600
+        property color base: fila.claro(Tema.superficie)
+        property color centro: fila.claro(Tema.fondo)
+        Behavior on base { ColorAnimation { duration: Movimiento.ms(200); easing.type: Easing.OutQuint } }
+        Behavior on centro { ColorAnimation { duration: Movimiento.ms(200); easing.type: Easing.OutQuint } }
+        readonly property color caja: Qt.tint(Tema.fondo, Tema.alfa(fila.tono, 0.35))
         readonly property color rango: fila.tonoRango
-        readonly property color numero0: Tema.alfa(Tema.superficie, 0)
-        readonly property color numero1: Qt.tint(Tema.alfa(fila.claro, 1), Tema.alfa(fila.tonoRango, 0.5))
-        readonly property color orilla: Tema.azul
         readonly property var portada: mancha
-    }
-
-    Triangulos {
-        anchors.right: parent.right
-        width: fila.anchoRango
-        height: parent.height
-        radio: 10
-        semilla: fila.nombre
-        relleno: false
-        cantidad: 4
-        mover: true
-        tono: Tema.alfa(Qt.darker(fila.tonoRango, 1.35), 0.8)
-        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -fila.k, 0, fila.k * fila.height / 2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
     }
 
     Item {
         x: 40
-        width: 52
+        width: 50
         height: parent.height
+        opacity: fila.visto(25)
         Image {
             id: dibujo
             anchors.centerIn: parent
@@ -102,80 +87,115 @@ Item {
             asynchronous: true
             visible: fila.imagen !== ""
         }
-        Icono { visible: !dibujo.visible; anchors.centerIn: parent; text: fila.glifo; tam: "enorme"; tono: fila.tonoChapa }
+        Icono { visible: !dibujo.visible; anchors.centerIn: parent; text: fila.glifo; tam: "enorme"; tono: fila.tono }
     }
 
-    Letra {
+    LetraSombra {
         width: 40
-        anchors.verticalCenter: parent.verticalCenter
+        y: 16
         horizontalAlignment: Text.AlignHCenter
         text: fila.puesto
-        osu: 17
+        osu: 18
         peso: Font.Bold
         elide: Text.ElideNone
-        tono: fila.propia ? Qt.rgba(0, 0, 0, 0.75) : Tema.contenido
+        style: fila.propia ? Text.Normal : Text.Raised
+        tono: fila.propia ? Tema.superficie : Tema.texto
+        opacity: fila.visto(25)
     }
-    Row {
-        x: 105
-        y: 7
-        spacing: 5
-        Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-            width: letraChapa.implicitWidth + 10
-            height: 13
-            radius: 3
-            color: fila.tonoChapa
-            Letra { id: letraChapa; anchors.centerIn: parent; text: fila.chapa; osu: 11; peso: Font.Bold; tono: Tema.textoSobreColor }
-        }
-        Letra { anchors.verticalCenter: parent.verticalCenter; text: fila.hace; osu: 14; peso: Font.Medium; tono: Tema.contenido }
+    Rectangle {
+        x: 103
+        y: 9
+        width: 20
+        height: 14
+        radius: 2
+        color: fila.tono
+        opacity: fila.visto(16)
+        Icono { anchors.centerIn: parent; text: fila.insignia; tam: "chico"; scale: 0.7; tono: Tema.textoSobreColor }
     }
-    Letra { x: 103; y: 23; width: 124; text: fila.nombre; osu: 18; peso: Font.DemiBold }
-    component Columna: Column {
+    LetraSombra { x: 128; y: 7; text: fila.hace; osu: 14; peso: Font.Bold; tono: Tema.contenido; opacity: fila.visto(16) }
+    LetraSombra { x: 100; y: 23; width: datos.x - x - 8; text: fila.nombre; osu: 18; peso: Font.Bold; font.letterSpacing: -0.5; opacity: fila.visto(32) }
+
+    component Columna: Item {
         property alias titulo: arriba.text
         property alias dato: abajo.text
         property bool bien: false
-        anchors.verticalCenter: parent.verticalCenter
-        Letra { id: arriba; osu: 12; peso: Font.Bold; tono: Tema.contenido }
-        Letra { id: abajo; osu: 15; peso: Font.DemiBold; tono: parent.bien ? "#b3ff66" : Tema.texto }
+        property real minimo: 55
+        width: Math.max(minimo, arriba.implicitWidth)
+        height: fila.height
+        LetraSombra { id: arriba; y: 11; osu: 12; peso: Font.Bold; font.letterSpacing: -0.4; tono: Tema.contenido; opacity: fila.visto(17) }
+        LetraSombra { id: abajo; y: 23; osu: 16; peso: Font.Medium; tono: parent.bien ? "#b3ff66" : Tema.texto; opacity: fila.visto(32) }
     }
-    Columna { x: 235; titulo: fila.titulo1; dato: fila.dato1; bien: fila.bien1 }
-    Columna { x: 329; titulo: fila.titulo2; dato: fila.dato2; bien: fila.bien2 }
-    Column {
+    Row {
+        id: datos
+        x: fila.width - 180 - width
+        spacing: 20
+        Columna { minimo: 60; titulo: fila.titulo1; dato: fila.dato1; bien: fila.bien1 }
+        Columna { titulo: fila.titulo2; dato: fila.dato2; bien: fila.bien2 }
+    }
+    LetraSombra {
+        id: cifra
         anchors.right: parent.right
-        anchors.rightMargin: fila.anchoRango + 11
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: -4
-        Letra { anchors.right: parent.right; text: fila.numero; osu: 30; peso: Font.Light; font.letterSpacing: 0.5 }
-        Row {
-            anchors.right: parent.right
-            spacing: -4
-            bottomPadding: 3
-            Repeater {
-                model: fila.marcas
-                Item {
-                    required property var modelData
-                    width: 22
-                    height: 15
-                    Hexagono { anchors.fill: parent; relleno: modelData.tono }
-                    Icono { anchors.centerIn: parent; text: modelData.icono; scale: 0.75; tam: "chico"; tono: Tema.textoSobreColor }
-                }
+        anchors.rightMargin: 45 + font.letterSpacing
+        y: fila.marcas.length > 0 ? -1 : 9.3
+        text: fila.numero
+        osu: 28
+        peso: Font.Light
+        font.family: Tema.fuenteCifras
+        font.letterSpacing: -1.5
+        opacity: fila.visto(y + 15)
+    }
+    Row {
+        anchors.right: parent.right
+        anchors.rightMargin: 45
+        y: 27
+        spacing: -9.3
+        opacity: fila.visto(35)
+        Repeater {
+            model: fila.marcas
+            Item {
+                required property var modelData
+                width: 23.3
+                height: 16.4
+                Hexagono { anchors.fill: parent; relleno: modelData.tono }
+                Icono { anchors.centerIn: parent; text: modelData.icono; scale: 0.75; tam: "chico"; tono: Qt.darker(modelData.tono, 10) }
             }
         }
     }
+
+    // La letra: dorada en S y SS; en las demas, un oscuro de su color.
+    readonly property var tinta: ({ X: ["#ffe7a8", "#ffb800"], S: ["#ffe7a8", "#ffb800"], A: ["#275227"], B: ["#553a2b"], C: ["#473625"], D: ["#512525"] })[rango] ?? ["#cc3333"]
     Text {
-        anchors.right: parent.right
-        width: fila.anchoRango
-        anchors.verticalCenter: parent.verticalCenter
+        id: letra
+        x: fila.width - 35
+        width: 35 + font.letterSpacing
+        y: 24.4 - height / 2
         horizontalAlignment: Text.AlignHCenter
         text: fila.rango === "X" ? "SS" : fila.rango
         font.family: Tema.fuenteRango
-        font.pixelSize: 14
-        color: Qt.darker(fila.tonoRango, 3.2)
+        font.pixelSize: 12
+        font.letterSpacing: -1.5
+        color: fila.tinta[0]
+        style: Text.Raised
+        styleColor: "#4d000000"
+        opacity: fila.visto(25)
+    }
+    Shape {     // el degradado, encima: un Text solo lleva un color
+        visible: fila.tinta.length > 1
+        anchors.fill: letra
+        opacity: letra.opacity
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            strokeColor: "transparent"
+            fillGradient: LinearGradient { y1: letra.height / 2 - 4.7; y2: letra.height / 2 + 4.7; GradientStop { position: 0; color: fila.tinta[0] } GradientStop { position: 1; color: fila.tinta[1] ?? fila.tinta[0] } }
+            PathText { x: (letra.width - letra.contentWidth) / 2; y: 4; text: letra.text; font: letra.font }
+        }
     }
     Suena { target: area }
     MouseArea {
         id: area
         anchors.fill: parent
+        anchors.topMargin: -2
+        anchors.bottomMargin: -2
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: fila.pulsada()

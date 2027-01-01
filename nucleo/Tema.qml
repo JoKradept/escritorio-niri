@@ -59,11 +59,13 @@ Singleton {
     // Quicksand retocada: la letra libre mas parecida a Torus, la de osu! (ver nucleo/fuentes/LEEME.md).
     readonly property string fuente: Preferencias.leer("aspecto.letra", "") || letra.name     // ajustes > Tamaño
     readonly property string fuenteRango: letraRango.name      // letras de rango: S, A, B...
+    readonly property string fuenteCifras: letraCifras.name    // numeros de ancho fijo
     FontLoader { id: letra; source: "fuentes/Redonda-Regular.ttf" }
     FontLoader { source: "fuentes/Redonda-Light.ttf" }
     FontLoader { source: "fuentes/Redonda-Medium.ttf" }
     FontLoader { source: "fuentes/Redonda-SemiBold.ttf" }
     FontLoader { source: "fuentes/Redonda-Bold.ttf" }
+    FontLoader { id: letraCifras; source: "fuentes/Redonda-Cifras.ttf" }
     FontLoader { id: letraRango; source: "fuentes/Michroma.ttf" }
     // Tamano de Quicksand que se ve igual que uno de Torus en el codigo de osu!.
     function letraOsu(n) { return n * 0.84; }

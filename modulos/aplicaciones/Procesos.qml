@@ -78,8 +78,8 @@ Item {
         imagen: vista.iconoDe(p)
         glifo: "󰘔"
         nombre: p ? vista.nombreDe(p) : ""
-        chapa: a ? a.categoria : p?.puede ? "Proceso" : "Sistema"
-        tonoChapa: a ? Tema[a.tono] : p?.puede ? Tema.acento : Tema.naranja
+        insignia: a ? vista.datos.iconos[a.categoria] ?? "󰇙" : p?.puede ? "󰘔" : "󰒔"
+        tono: a ? Tema[a.tono] : p?.puede ? Tema.acento : Tema.naranja
         hace: p ? Util.duracion(p.desde) : ""
         titulo1: vista.orden === "ram" ? "PROCESADOR" : "MEMORIA"
         dato1: p ? vista.orden === "ram" ? vista.porciento(p.cpu) : Util.memoria(p.ram) : ""
@@ -105,9 +105,13 @@ Item {
         // Los renglones se crean conforme se baja: son 60 y caben unos 8.
         property int hechos: 0
         readonly property int alcanza: Math.ceil((Math.max(rueda.valor, rueda.meta) + height) / 54) + 2
+        // Entran como en osu!: 20 px y 300 ms, una cada 30 ms. Las que se crean al bajar ya estan en su lugar.
+        property double desde: 0
+        function renovar() { desde = Date.now(); }
+        Connections { target: vista; function onAmbitoChanged() { tabla.renovar(); } }
         onAlcanzaChanged: hechos = Math.max(hechos, alcanza)
-        Component.onCompleted: hechos = Math.max(hechos, alcanza)
-        Recorrido { id: rueda; porMuesca: 108; maximo: Math.max(0, vista.filas.length * 54 - tabla.height + 40); onMaximoChanged: if (meta > maximo) meta = maximo }
+        Component.onCompleted: { renovar(); hechos = Math.max(hechos, alcanza); }
+        Recorrido { id: rueda; porMuesca: 108; maximo: Math.max(0, vista.filas.length * 54 + 155 - tabla.height); onMaximoChanged: if (meta > maximo) meta = maximo }
         Item {
             anchors.fill: parent
             clip: true
@@ -122,16 +126,26 @@ Item {
                     onActualChanged: if (actual) p = actual
                     // Los que no se ven cambian de lugar sin animarse.
                     readonly property bool cerca: Math.abs(uno.index * 54 - rueda.meta - tabla.height / 2) < tabla.height / 2 + 54
-                    Resorte { id: cambia; meta: uno.index * 54; animar: uno.visible || uno.cerca; minimo: 0.3 }
-                    y: cambia.valor - rueda.valor
-                    x: vista.derecha + 2 - width - vista.k * (vista.arriba + tabla.y + y + height / 2) + llega.corrida
+                    property real lugar: 5 + index * 54
+                    Behavior on lugar { enabled: uno.visible || uno.cerca; NumberAnimation { duration: Movimiento.ms(300); easing.type: Easing.OutQuint } }
+                    y: lugar - rueda.valor
+                    x: vista.derecha + 2 - width - vista.k * (vista.arriba + tabla.y + y + height / 2) - 20 * (1 - entra)
                     visible: y > -height && y < tabla.height
-                    opacity: llega.opacidad * Math.max(0, Math.min(1, (tabla.height - y) / 60)) * Math.max(0, Math.min(1, 1 + y / 50))
-                    Llegada { id: llega; distancia: -160; escalon: 30; respuesta: 0.5; freno: 1 }
-                    Component.onCompleted: { p = actual; llega.entrar(index); }
+                    // Se desvanece de arriba abajo al tocar una orilla de la lista; arriba, mas mientras mas se ha bajado.
+                    readonly property real orilla: Math.min(50, Math.log10(Math.max(rueda.valor, 0) + 1) * 50)
+                    velo: y + 50 >= tabla.height ? Qt.vector2d(Math.min(1, 1 - (y - tabla.height) / 50), 1 - (y + 50 - tabla.height) / 50)
+                        : y < orilla ? Qt.vector2d(1 - (orilla - y) / 50, Math.min(1, 1 - (orilla - y - 50) / 50)) : Qt.vector2d(1, 1)
+                    property real entra: 1
+                    opacity: entra
+                    SequentialAnimation {
+                        id: entrada
+                        PauseAnimation { duration: Movimiento.ms(200 + 30 * uno.index) }
+                        NumberAnimation { target: uno; property: "entra"; to: 1; duration: Movimiento.ms(300); easing.type: Easing.OutQuint }
+                    }
+                    Component.onCompleted: { p = actual; if (Date.now() - tabla.desde < 500 && Movimiento.anima) { entra = 0; entrada.start(); } }
                     puesto: "#" + (index + 1)
-                    elegida: modelData === vista.elegido
-                    onPulsada: vista.elegido = elegida ? "" : modelData
+                    propia: modelData === vista.elegido
+                    onPulsada: vista.elegido = propia ? "" : modelData
                 }
             }
         }

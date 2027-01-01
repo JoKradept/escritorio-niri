@@ -593,7 +593,7 @@ Lanzador {
                                     scale: parent.width / 610
                                     transformOrigin: Item.TopLeft
                                     puesto: "#1"; imagen: Quickshell.iconPath("kitty", true); nombre: "kitty"
-                                    chapa: "Desarrollo"; tonoChapa: Tema.lima; hace: "3 h"
+                                    insignia: "󰅩"; tono: Tema.lima; hace: "3 h"
                                     titulo1: "VENTANAS"; dato1: "2"; bien1: true
                                     titulo2: "DEL TOTAL"; dato2: "26,5 %"; numero: "9"; rango: "S"
                                 }
