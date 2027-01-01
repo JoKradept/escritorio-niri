@@ -11,7 +11,6 @@ Item {
     property bool aviso: false          // solo se ve: sin el engrane
     property string movida: ""          // la que se resalta: "salida", "micro" o "brillo"
     readonly property real paso: Preferencias.leer("volumenes.paso", 5) / 100
-    readonly property real tope: Preferencias.leer("volumenes.tope", 100) / 100
 
     property bool lista: false
     Component.onCompleted: lista = true
@@ -43,7 +42,7 @@ Item {
         activa: zona.movida === "salida"
         etiqueta: "General"
         paso: zona.paso
-        tope: zona.tope
+        tope: Volumen.tope
         nodos: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : []
 
         BotonRedondo {

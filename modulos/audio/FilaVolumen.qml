@@ -14,6 +14,7 @@ RowLayout {
     readonly property var nodo: nodos.length ? nodos[0] : null
     readonly property bool listo: nodo !== null && nodo.ready && nodo.audio !== null    // antes de `ready` el volumen dice 0
     readonly property bool callado: listo ? nodo.audio.muted : false
+    readonly property bool salida: Volumen.esSalida(nodo)
     readonly property bool entrada: nodo !== null && Util.esEntrada(nodo)
 
     Layout.fillWidth: true
@@ -31,9 +32,9 @@ RowLayout {
     }
     Ajuste {
         etiqueta: fila.etiqueta
-        valor: fila.listo ? fila.nodo.audio.volume : predeterminado
-        maximo: fila.entrada ? 1 : 1.5          // PipeWire puede amplificar la salida
-        predeterminado: 1
+        valor: fila.listo ? Volumen.leer(fila.nodo) : 0
+        maximo: fila.salida ? Volumen.tope : fila.entrada ? 1 : 1.5          // PipeWire puede amplificar las aplicaciones
+        predeterminado: fila.salida ? NaN : 1
         peligro: fila.entrada ? NaN : 1
         tonoPeligro: fila.callado ? Tema.panel.borde : Tema.naranja
         paso: 0.05
@@ -43,7 +44,7 @@ RowLayout {
         onMovido: v => {
             for (const n of fila.nodos) {
                 if (!n.audio) continue;
-                n.audio.volume = v;
+                Volumen.poner(n, v);
                 if (n.audio.muted && v > 0) n.audio.muted = false;
             }
         }

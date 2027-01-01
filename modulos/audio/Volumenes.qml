@@ -14,7 +14,6 @@ Lanzador {
 
     // ---- la rueda de las perillas (en los ajustes)
     readonly property int paso: Preferencias.leer("volumenes.paso", 5)
-    readonly property int tope: Preferencias.leer("volumenes.tope", 100)
     function poner(clave, v, fabrica) { Preferencias.poner("volumenes." + clave, v === fabrica ? undefined : v); }
     Component.onCompleted: Secciones.registrar("volumenes", 60, bloque, "escritorio", "Volumen y brillo", "󰕾")
     Component.onDestruction: Secciones.quitar("volumenes")
@@ -47,18 +46,18 @@ Lanzador {
                 }
                 Ajuste {
                     Layout.fillWidth: true
-                    etiqueta: "Tope"
-                    palabras: "rueda volumen máximo amplificar arriba de 100 boost max volume"
-                    minimo: 100
+                    etiqueta: "Tope del volumen general"
+                    palabras: "rueda oídos audífonos volumen máximo amplificar arriba de 100 boost max volume"
+                    minimo: 10
                     maximo: 150
-                    paso: 5
-                    predeterminado: 100
-                    peligro: 100
-                    valor: lanzador.tope
+                    paso: 1
+                    predeterminado: 46
+                    peligro: 60
+                    valor: Math.round(Volumen.tope * 100)
                     textoValor: valor + "%"
-                    onMovido: v => lanzador.poner("tope", Math.round(v), 100)
+                    onMovido: v => lanzador.poner("tope", Math.round(v), 46)
                 }
-                AjusteNota { text: "Es para la rueda en las perillas y sobre los botones de volumen y brillo de la barra. El tope es del volumen general. Las teclas de volumen no cambian." }
+                AjusteNota { text: "Es para la rueda en las perillas y sobre los botones de volumen y brillo de la barra. El tope cuida tus oídos: el volumen general no pasa de ahí, tampoco con las teclas ni desde otro programa." }
             }
         }
     }

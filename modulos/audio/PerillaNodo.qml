@@ -11,15 +11,15 @@ PerillaPanel {
     listo: nodo !== null && nodo.ready && nodo.audio !== null    // antes de `ready` el volumen dice 0
     readonly property bool entrada: nodo !== null && Util.esEntrada(nodo)
 
-    predeterminado: 1
-    valor: listo ? nodo.audio.volume : 0
+    predeterminado: Volumen.esSalida(nodo) ? NaN : 1       // en una salida, volver al 100 % lastima
+    valor: listo ? Volumen.leer(nodo) : 0
     apagada: listo ? nodo.audio.muted : false
     icono: Util.iconoVolumen(1, false, entrada)
     iconoApagada: Util.iconoVolumen(1, true, entrada)
     onMovido: v => {
         for (const n of nodos) {
             if (!n.audio) continue;
-            n.audio.volume = v;
+            Volumen.poner(n, v);
             if (n.audio.muted && v > 0) n.audio.muted = false;
         }
     }

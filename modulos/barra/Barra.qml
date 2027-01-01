@@ -129,7 +129,7 @@ Scope {
     readonly property string iconoAudio: {
         const a = salidaAudio?.audio;
         if (!a || a.muted || a.volume <= 0.001) return "󰖁";
-        return a.volume < 0.34 ? "󰕿" : a.volume < 0.67 ? "󰖀" : "󰕾";
+        return Volumen.leer(salidaAudio) < 0.2 ? "󰕿" : Volumen.leer(salidaAudio) < 0.55 ? "󰖀" : "󰕾";
     }
     readonly property var bt: Bluetooth.defaultAdapter
     readonly property int btConectados: bt ? bt.devices.values.filter(d => d.connected).length : 0
@@ -573,7 +573,7 @@ Scope {
                                 visible: barra.ver("audio")
                                 icono: barra.iconoAudio
                                 texto: "audio"
-                                readonly property int porciento: barra.salidaAudio?.audio ? (barra.salidaAudio.audio.muted ? 0 : Math.round(barra.salidaAudio.audio.volume * 100)) : -1
+                                readonly property int porciento: barra.salidaAudio?.audio ? (barra.salidaAudio.audio.muted ? 0 : Math.round(Volumen.leer(barra.salidaAudio) * 100)) : -1
                                 detalle: (porciento >= 0 ? "volumen al " + porciento + " % · " : "") + "la rueda lo cambia"
                                 nivel: barra.ver("volumen") ? porciento / 100 : -1
                                 activo: pantalla.abierto === "audio"
@@ -586,12 +586,10 @@ Scope {
                                         const n = Math.trunc(junta / 120), a = barra.salidaAudio?.audio;
                                         junta -= n * 120;
                                         if (n === 0 || !a) return;
-                                        // Lo amplificado (arriba del tope) no baja de golpe.
-                                        const tope = Math.max(Preferencias.leer("volumenes.tope", 100) / 100, a.volume);
                                         Paneles.volumenPuesto = Date.now();
-                                        a.volume = Math.max(0, Math.min(tope, a.volume + Preferencias.leer("volumenes.paso", 5) / 100 * n));
+                                        Volumen.poner(barra.salidaAudio, Volumen.leer(barra.salidaAudio) + Preferencias.leer("volumenes.paso", 5) / 100 * n);
                                         if (a.muted && n > 0) a.muted = false;
-                                        Sonidos.mueve(a.volume);
+                                        Sonidos.mueve(Volumen.leer(barra.salidaAudio));
                                     }
                                 }
                             }
