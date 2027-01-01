@@ -421,6 +421,16 @@ Scope {
                                 // Con el portapapeles (o el menu) abierto, cierra el que este.
                                 onPulsado: if (pantalla.conMenu) Paneles.activo = ""; else barra.abrirModulo("aplicaciones")
                             }
+                            // Solo donde se fija: en la pantalla principal.
+                            BotonArriba {
+                                visible: barra.ver("fijar") && pantalla.nombre === barra.dondeFija
+                                icono: barra.fija ? "󰐃" : "󰤱"
+                                escala: 0.8
+                                texto: barra.fija ? "soltar la barra" : "fijar la barra"
+                                detalle: barra.fija ? "se esconderá al quitar el ratón" : "se queda siempre a la vista"
+                                tonoReposo: barra.fija ? Tema.acento : "#ffffff"
+                                onPulsado: barra.fijar(!barra.fija)
+                            }
                         }
 
                         // ---- centro: el escritorio, o las categorias mientras el menu esta abierto
@@ -456,10 +466,6 @@ Scope {
                                 opacity: Math.max(0, Math.min(1, cambio.valor))
                                 visible: opacity > 0.01
                                 Modos { lista: Paneles.modos; activo: Paneles.modo; onElegido: x => Paneles.modoElegido(x) }
-                                Row {
-                                    anchors.right: parent.right
-                                    BotonArriba { icono: "󰅌"; texto: "portapapeles"; detalle: "todo lo que has copiado"; atajo: Atajos.de("portapapeles"); onPulsado: Paneles.llamar("portapapeles", "alternar") }
-                                }
                             }
                         }
 
@@ -485,13 +491,18 @@ Scope {
                                 viva: pantalla.mostrar
                                 onPedirMenu: (icono, x) => pantalla.abrirMenu(icono, x)
                             }
-                            // Compartiendo o grabando pantalla.
+                            BotonArriba {
+                                visible: barra.ver("portapapeles")
+                                icono: "󰅌"; texto: "portapapeles"; detalle: "todo lo que has copiado"; atajo: Atajos.de("portapapeles")
+                                activo: Paneles.activo === "portapapeles"
+                                onPulsado: Paneles.llamar("portapapeles", "alternar")
+                            }
                             // Grabar, capturar y lo que se comparte. Sin nada en curso abre el dialogo; grabando o
                             // compartiendo sale en rojo, tambien fuera del menu, y abre su ventanita.
                             BotonArriba {
                                 id: bGrabar
                                 readonly property bool enCurso: wm.compartiendo || Paneles.grabando !== null
-                                visible: pantalla.conMenu || enCurso || pantalla.abierto === "grabar"
+                                visible: barra.ver("grabar") || enCurso || pantalla.abierto === "grabar"
                                 icono: Paneles.grabando ? "󰑊" : wm.compartiendo ? "󰄘" : "󰄄"
                                 texto: Paneles.grabando ? "grabando" : wm.compartiendo ? "compartiendo" : "grabar o capturar"
                                 detalle: enCurso ? "detenlo o toma una captura" : "video o foto de la pantalla"

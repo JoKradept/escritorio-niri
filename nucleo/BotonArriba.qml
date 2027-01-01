@@ -9,6 +9,7 @@ Item {
     id: boton
 
     property string icono: ""
+    property real escala: 1                 // del icono: los hay que llenan mas su cuadro
     property string texto: ""
     property string detalle: ""
     property string atajo: ""
@@ -63,6 +64,7 @@ Item {
         Icono {
             anchors.verticalCenter: parent.verticalCenter
             text: boton.icono
+            scale: boton.escala
             tam: "grande"
             tono: boton.activo ? boton.tono : boton.tonoReposo
         }
