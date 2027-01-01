@@ -15,6 +15,7 @@ Scope {
     property var con                        // Conexiones
     property var wifi
     property var avisos
+    property var telefono
 
     readonly property var nada: ({ v: "nada", t: "Nada" })
     function ajustes(seccion) { return { v: "ajustes", t: "Abrir sus ajustes", hacer: () => Secciones.abrir(seccion) }; }
@@ -44,6 +45,12 @@ Scope {
             { v: "visible", t: "Hacerse visible", hacer: () => { const a = barra.bt; if (!a?.enabled) return; if (!a.discoverable) a.pairable = true; a.discoverable = !a.discoverable; },
               dice: () => !barra.bt?.enabled ? "está apagado" : barra.bt.discoverable ? "te ven como «" + barra.bt.name + "»" : "ya no te ven" },
             ajustes("red"), nada] },
+        { clave: "telefono", texto: "Teléfono", derecho: "archivos", rueda: "pantalla", acciones: [
+            { v: "archivos", t: "Ver sus archivos", hacer: () => telefono.archivos(), dice: () => diceTel(telefono.abriendo ? "abriendo sus archivos…" : "") },
+            { v: "pantalla", t: "Ver su pantalla", hacer: () => telefono.verPantalla(), dice: () => telefono.error || (telefono.viendo ? "abriendo su pantalla…" : "") },
+            { v: "enviar", t: "Enviarle un archivo", hacer: p => { p.esconder(); telefono.elegirEnvio(); }, dice: () => diceTel("") },
+            { v: "sonar", t: "Hacerlo sonar", hacer: () => { if (telefono.conectado) telefono.pedir("sonar"); }, dice: () => diceTel("está sonando") },
+            ajustes("telefono"), nada] },
         { clave: "energia", texto: "Energía", derecho: "modo", rueda: "ajustes", acciones: [
             { v: "modo", t: "Siguiente modo de energía", hacer: () => PowerProfiles.profile = otro(modos, modos.find(m => m.v === PowerProfiles.profile)).v, dice: () => "modo " + (modos.find(m => m.v === PowerProfiles.profile)?.t ?? "") },
             { v: "juego", t: "Modo juego", hacer: () => Juego.alternar(), dice: () => Juego.activo ? "modo juego" : "sin modo juego" },
@@ -52,12 +59,13 @@ Scope {
             { v: "discreto", t: "Discreto o normal", hacer: () => avisos.ponerModo(avisos.modo === "discreto" ? "normal" : "discreto"), dice: () => diceModo() },
             { v: "nomolestar", t: "No molestar", hacer: () => avisos.ponerModo(avisos.modo === "nomolestar" ? avisos.previo : "nomolestar"), dice: () => diceModo() },
             ajustes("notificaciones"), nada] },
-        { clave: "grabar", texto: "Grabar o capturar", derecho: "foto-seccion", rueda: "video-seccion", acciones: [
+        { clave: "canasta", texto: "Canasta", derecho: "foto-seccion", rueda: "video-seccion", acciones: [
             { v: "foto-seccion", t: "Capturar una sección", hacer: p => captura(p, "tomar", "seccion") },
             { v: "foto-pantalla", t: "Capturar esta pantalla", hacer: p => captura(p, "tomar", "pantalla:" + p.nombre) },
             { v: "foto-ventana", t: "Capturar una ventana", hacer: p => captura(p, "tomar", "ventana") },
             { v: "video-seccion", t: "Grabar una sección, o detener", hacer: p => captura(p, "alternar") },
             { v: "video-pantalla", t: "Grabar esta pantalla, o detener", hacer: p => captura(p, ...(Paneles.grabando ? ["detener"] : ["empezar", "pantalla:" + p.nombre])) },
+            { v: "portapapeles", t: "Abrir el portapapeles", hacer: p => { p.ir(""); Paneles.llamar("portapapeles", "alternar"); } },
             ajustes("grabar"), nada] },
         { clave: "usb", texto: "Memorias USB", derecho: "expulsar", rueda: "abrir", acciones: [
             { v: "expulsar", t: "Expulsar", hacer: (pantalla, boton) => conMemoria(pantalla, boton, m => con.expulsar(m)), dice: () => diceUsb("expulsando…") },
@@ -93,6 +101,8 @@ Scope {
     function callar(n) { if (n?.audio) n.audio.muted = !n.audio.muted; }
     function aparatos(salida) { return Pipewire.nodes.values.filter(n => n.audio !== null && !n.isStream && n.isSink === salida).sort((a, b) => a.id - b.id); }
     function nombre(n) { return n?.description || n?.nickname || n?.name || "ningún aparato"; }
+
+    function diceTel(haciendo) { return !telefono.conectado ? "no está conectado" : telefono.error || haciendo; }
 
     // ---- energia
     readonly property var modos: [{ v: PowerProfile.PowerSaver, t: "ahorro" }, { v: PowerProfile.Balanced, t: "equilibrado" }, { v: PowerProfile.Performance, t: "rendimiento" }]

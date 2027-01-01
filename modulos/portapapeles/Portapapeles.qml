@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.nucleo
+import "clases.js" as Clases
 
 // Historial del portapapeles: cada cosa que se copia (texto o imagen) queda guardada; elegirla la
 // vuelve a copiar para pegarla donde sea. Lo que un gestor de contrasenas marca como secreto no se
@@ -20,6 +21,10 @@ Lanzador {
     property int maximo: 150
 
     AjustesPortapapeles { datos: lanzador }
+    // Para la canasta de la barra, que ensena lo ultimo copiado.
+    Component.onCompleted: Paneles.portapapeles = lanzador
+    Component.onDestruction: if (Paneles.portapapeles === lanzador) Paneles.portapapeles = null
+    function resumen(cosa) { return { icono: Clases.de(cosa).icono, texto: Clases.titulo(cosa), detalle: Clases.de(cosa).nombre + " · " + Clases.hace(cosa.cuando, Date.now()) }; }
 
     // Aplica los limites de los ajustes (dias, cuantos...) sin esperar a la siguiente copia.
     function purgar() { purga.running = true; }

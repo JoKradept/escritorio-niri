@@ -34,6 +34,9 @@ Singleton {
     // Lo que el modulo grabar esta grabando ({ que, desde, ... }) o null; la barra lo muestra.
     property var grabando: null
 
+    // El modulo portapapeles, si esta activo (cosas, copiar, paraLlevar, resumen): la canasta ensena lo ultimo copiado.
+    property var portapapeles: null
+
     // El menu de apagar se llevo la galleta: la del menu de aplicaciones no se ve, para que sea la misma.
     property bool galletaFuera: false
 

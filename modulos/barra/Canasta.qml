@@ -34,19 +34,22 @@ Scope {
         if (c.tipo === "enlace") return c.valor;
         return ruta(c.valor).replace(/\/+$/, "").split("/").pop() || c.valor;
     }
-    function recibir(e) {
+    // Con `luego`, no se guarda: se le entregan las cosas (para mandarlas al telefono).
+    function recibir(e, luego) {
         const urls = e.hasUrls ? e.getDataAsString("text/uri-list").split(/\r?\n/).filter(u => u !== "" && !u.startsWith("#")) : [];
         // Una imagen de una pagina llega como enlace y tambien con sus bytes: se guarda la imagen.
         const bytes = e.formats.includes("image/png") && !urls.some(u => u.startsWith("file:")) ? e.getDataAsArrayBuffer("image/png") : null;
         if (bytes && bytes.byteLength > 0) {
             e.accept(Qt.CopyAction);
             llego();
+            const carpeta = luego ? Quickshell.env("XDG_RUNTIME_DIR") + "/escritorio-envio" : canasta.carpeta;
             const id = Date.now() + "-0", base = (ruta((urls[0] ?? "").replace(/[?#].*$/, "")).split("/").pop() || "imagen").replace(/\.\w{1,5}$/, "").slice(0, 80);
-            escribe.createObject(canasta, { bytes: bytes, path: carpeta + "/" + id + "/" + base + ".png", cosa: { id: id, tipo: "archivo", valor: aUrl(carpeta + "/" + id + "/" + base + ".png"), propia: true } });
+            escribe.createObject(canasta, { luego: luego ?? null, bytes: bytes, path: carpeta + "/" + id + "/" + base + ".png", cosa: { id: id, tipo: "archivo", valor: aUrl(carpeta + "/" + id + "/" + base + ".png"), propia: true } });
             return;
         }
         e.accept(Qt.CopyAction);
         llego();
+        if (luego) { luego(urls, urls.length > 0 ? "" : e.text); return; }
         meter(urls, e.text, e.getDataAsString("application/x-escritorio-nombre"));
     }
     // `nombre`: el que tendra la copia (en el portapapeles los archivos se llaman por su md5).
@@ -104,8 +107,9 @@ Scope {
         FileView {
             property var bytes
             property var cosa
+            property var luego: null
             preload: false
-            onSaved: { canasta.poner([cosa, ...canasta.cosas]); destroy(); }
+            onSaved: { if (luego) luego([cosa.valor], ""); else canasta.poner([cosa, ...canasta.cosas]); destroy(); }
             onSaveFailed: e => { console.warn("canasta: no se guardo la imagen", e); destroy(); }
             Component.onCompleted: setData(bytes)
         }

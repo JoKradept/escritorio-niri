@@ -61,6 +61,7 @@ Scope {
     }
 
     Canasta { id: canasta }
+    readonly property alias telefono: tel
     readonly property alias cesto: canasta      // `canasta: canasta` se leeria a si misma
 
     // Lo que sale en la barra (en los ajustes); de fabrica, todo.
@@ -108,12 +109,14 @@ Scope {
     Conexiones { id: cnx; atento: barra.hayInternetAbierto }
     Recursos { id: rec; activo: barra.fijos.includes("graficas") }     // en la barra ya no estan: solo si se fijan
     Avisos { id: avs; compartiendo: wm.compartiendo }
-    Acciones { id: acc; barra: barra; con: cnx; wifi: wf; avisos: avs }
+    Acciones { id: acc; barra: barra; con: cnx; wifi: wf; avisos: avs; telefono: tel }
     AjustesBarra { barra: barra; avisos: avs; con: cnx; acciones: acc }
     AjustesRed { barra: barra; con: cnx; wifi: wf }
     Emparejar { pantalla: Quickshell.screens.find(s => s.name === barra.dondeFija) ?? null }
     Wifi { id: wf; nm: cnx.nm; abierta: barra.hayInternetAbierto }
     property bool hayInternetAbierto: false
+    Telefono { id: tel }
+    AjustesTelefono { tel: tel }
 
     // ---- musica: todos los reproductores (playerctld solo copia al ultimo: no se cuenta)
     readonly property var reproductores: Mpris.players.values.filter(p => !p.dbusName.includes("playerctld"))
@@ -194,7 +197,7 @@ Scope {
                 if (!encima) irse.restart();        // cerrada con Esc y el raton en otro lado: la barra tambien se va
             }
 
-            // Ventanita abierta: "grabar", "internet", "bluetooth", "microfono", "audio", "usb", "energia", "avisos", "canasta" o "".
+            // Ventanita abierta: "internet", "bluetooth", "telefono", "microfono", "audio", "usb", "energia", "avisos", "canasta" o "".
             property string abierto: ""
             // La que se esta yendo: sigue viva un instante para salir hacia arriba.
             property string saliendo: ""
@@ -218,8 +221,8 @@ Scope {
                 target: barra
                 function onPedir(que) {
                     if (pantalla.nombre !== barra.dondeFija) return;
-                    que = ({ musica: "audio", brillo: "energia", bateria: "energia" })[que] ?? que;
-                    const b = ({ grabar: bGrabar, canasta: bCanasta, internet: bInternet, bluetooth: bBluetooth, microfono: bMicrofono, audio: bAudio, usb: bUsb, energia: bEnergia, avisos: bAvisos })[que];
+                    que = ({ musica: "audio", grabar: "canasta", brillo: "energia", bateria: "energia" })[que] ?? que;
+                    const b = ({ canasta: bCanasta, internet: bInternet, bluetooth: bBluetooth, telefono: bTelefono, microfono: bMicrofono, audio: bAudio, usb: bUsb, energia: bEnergia, avisos: bAvisos })[que];
                     if (!b?.visible) return;
                     pantalla.porTeclado = pantalla.abierto !== que;
                     if (pantalla.mostrar) { pantalla.alternar(que, b); return; }
@@ -270,7 +273,7 @@ Scope {
             // Se cierra si el cursor no esta ni en la barra ni en la ventanita (ni hay un menu abierto).
             readonly property bool encima: cuerpoHover.hovered || traen.containsDrag || (cesta.item?.encima ?? false) || (iconoMenu !== null && !menuSaliendo) || (normal.item?.encima ?? false)
                                            || (avisosPriv.item?.encima ?? false) || (avisosPub.item?.encima ?? false)
-                                           || (internetPriv.item?.encima ?? false) || (internetPub.item?.encima ?? false) || (grabar.item?.encima ?? false)
+                                           || (internetPriv.item?.encima ?? false) || (internetPub.item?.encima ?? false)
             onEncimaChanged: {
                 if (encima) { irse.stop(); porTeclado = false; }
                 else if (!porTeclado) irse.restart();
@@ -496,34 +499,19 @@ Scope {
                                 viva: pantalla.mostrar
                                 onPedirMenu: (icono, x) => pantalla.abrirMenu(icono, x)
                             }
-                            BotonArriba {
-                                visible: barra.ver("portapapeles")
-                                icono: "󰅌"; texto: "portapapeles"; detalle: "todo lo que has copiado"; atajo: Atajos.de("portapapeles")
-                                activo: Paneles.activo === "portapapeles"
-                                onPulsado: Paneles.llamar("portapapeles", "alternar")
-                            }
+                            // La canasta, con lo copiado y la captura. Grabando o compartiendo sale en rojo.
                             BotonArriba {
                                 id: bCanasta
-                                visible: barra.ver("canasta")
-                                icono: "󱆁"; texto: "canasta"; detalle: "arrastra cosas aquí y llévalas a otra app"
-                                cuenta: canasta.cosas.length
+                                readonly property bool enCurso: wm.compartiendo || Paneles.grabando !== null
+                                visible: barra.ver("canasta") || enCurso || pantalla.abierto === "canasta"
+                                icono: Paneles.grabando ? "󰑊" : wm.compartiendo ? "󰄘" : "󱆁"
+                                texto: Paneles.grabando ? "grabando" : wm.compartiendo ? "compartiendo" : "canasta"
+                                detalle: acc.aviso("canasta") || (enCurso ? "detenlo o toma una captura" : "captura, lo copiado y lo que arrastres aquí")
+                                cuenta: enCurso ? 0 : canasta.cosas.length
+                                tonoReposo: enCurso ? Tema.rojo : "#ffffff"
                                 activo: pantalla.abierto === "canasta"
                                 onPulsado: pantalla.alternar("canasta", bCanasta)
-                            }
-                            // Grabar, capturar y lo que se comparte. Grabando o compartiendo sale en rojo,
-                            // tambien fuera del menu.
-                            BotonArriba {
-                                id: bGrabar
-                                readonly property bool enCurso: wm.compartiendo || Paneles.grabando !== null
-                                visible: barra.ver("grabar") || enCurso || pantalla.abierto === "grabar"
-                                icono: Paneles.grabando ? "󰑊" : wm.compartiendo ? "󰄘" : "󰄄"
-                                texto: Paneles.grabando ? "grabando" : wm.compartiendo ? "compartiendo" : "grabar o capturar"
-                                detalle: acc.aviso("grabar") || (enCurso ? "detenlo o toma una captura" : "video o foto de la pantalla")
-                                onOtroClic: cual => acc.hacer("grabar", cual, pantalla, bGrabar)
-                                atajo: enCurso ? "" : Atajos.de("grabar")
-                                tonoReposo: enCurso ? Tema.rojo : "#ffffff"
-                                activo: pantalla.abierto === "grabar"
-                                onPulsado: pantalla.alternar("grabar", bGrabar)
+                                onOtroClic: cual => acc.hacer("canasta", cual, pantalla, bCanasta)
                                 Fijar { clave: "compartiendo"; duena: barra; acceptedButtons: Qt.NoButton }
                             }
                             // Solo mientras esta prendido; el clic lo apaga.
@@ -558,6 +546,18 @@ Scope {
                                 onOtroClic: cual => acc.hacer("bluetooth", cual, pantalla, bBluetooth)
                                 activo: pantalla.abierto === "bluetooth"
                                 onPulsado: pantalla.alternar("bluetooth", bBluetooth)
+                            }
+                            BotonArriba {
+                                id: bTelefono
+                                visible: tel.actual !== null && barra.ver("telefono")
+                                icono: "󰄜"; texto: "teléfono"
+                                detalle: acc.aviso("telefono") || (!tel.conectado ? tel.actual?.nombre + ", sin conexión" : tel.actual.nombre + (tel.actual.carga >= 0 ? " · " + tel.actual.carga + " %" : ""))
+                                tonoReposo: tel.conectado ? "#ffffff" : "#80ffffff"
+                                activo: pantalla.abierto === "telefono"
+                                onPulsado: pantalla.alternar("telefono", bTelefono)
+                                onOtroClic: cual => acc.hacer("telefono", cual, pantalla, bTelefono)
+                                // El clic de la rueda no pudo ensenar su pantalla: se abre la ventanita, que dice que falta.
+                                Connections { target: tel; function onPideAyuda() { if (pantalla.nombre === barra.dondeFija && !barra.abiertaEn.length && bTelefono.visible) barra.pedir("telefono"); } }
                             }
                             BotonArriba {
                                 id: bUsb
@@ -748,13 +748,14 @@ Scope {
             Component { id: cBluetooth; Dispositivos {} }
             Component { id: cAudio; Reproduciendo { reproductores: barra.reproductores; reproductor: barra.reproductor; onElegir: d => barra.elegido = d } }
             Component { id: cMicrofono; Microfono {} }
+            Component { id: cTelefono; PanelTelefono { tel: barra.telefono; onCerrar: pantalla.esconder() } }
             Component { id: cEnergia; Energia {} }
             Component { id: cUsb; Memorias { con: cnx } }
             Component { id: cAvisos; Notificaciones { avisos: avs; compartiendo: wm.compartiendo; onCerrar: { pantalla.ir(""); if (!pantalla.encima) pantalla.llamada = false; } } }
 
             LazyLoader {
                 id: normal
-                readonly property var suyas: ["microfono", "audio", "usb", "energia"]
+                readonly property var suyas: ["telefono", "microfono", "audio", "usb", "energia"]
                 // No llamarla `dentro`: hay un Item con ese id, QML toma el Item y nunca se cerraba.
                 readonly property bool abierta: suyas.includes(pantalla.abierto)
                 active: abierta || suyas.includes(pantalla.saliendo)
@@ -762,16 +763,10 @@ Scope {
                     screen: pantalla.modelData
                     ancla: pantalla.ancla
                     arriba: pantalla.alto
-                    contenido: ({ microfono: cMicrofono, audio: cAudio, usb: cUsb, energia: cEnergia })[normal.abierta ? pantalla.abierto : pantalla.saliendo] ?? null
+                    contenido: ({ telefono: cTelefono, microfono: cMicrofono, audio: cAudio, usb: cUsb, energia: cEnergia })[normal.abierta ? pantalla.abierto : pantalla.saliendo] ?? null
                     saliendo: !normal.abierta
                     onCerrar: pantalla.ir("")
                 }
-            }
-            // La de grabar tambien: que no salga en lo que se esta compartiendo.
-            LazyLoader {
-                id: grabar
-                active: pantalla.abierto === "grabar" || pantalla.saliendo === "grabar"
-                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; contenido: cGrabando; saliendo: pantalla.abierto !== "grabar" }
             }
             // La canasta: privada. Al sacar algo se quita de en medio, pero sigue viva hasta soltarlo: es el origen del arrastre.
             property bool sacando: false
@@ -788,8 +783,7 @@ Scope {
                 active: pantalla.abierto === "canasta" || pantalla.saliendo === "canasta" || pantalla.sacando
                 Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; sinTeclado: pantalla.conMenu; contenido: cCanasta; saliendo: pantalla.abierto !== "canasta" }
             }
-            Component { id: cCanasta; Guardado { canasta: barra.cesto } }
-            Component { id: cGrabando; Grabando { niri: wm; onCerrar: pantalla.esconder() } }
+            Component { id: cCanasta; Guardado { canasta: barra.cesto; niri: wm; tel: barra.telefono; onCerrar: pantalla.esconder() } }
             // Internet y Bluetooth: privadas salvo que se pida en los ajustes. Con el QR siempre: lleva la contrasena.
             readonly property var deRed: ["internet", "bluetooth"]
             readonly property bool redAbierta: deRed.includes(abierto)
