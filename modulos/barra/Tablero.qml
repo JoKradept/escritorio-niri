@@ -18,7 +18,7 @@ PanelWindow {
     property bool privada: false
     property Component contenido: null
     property bool saliendo: false
-    readonly property bool encima: zona.hovered && !saliendo
+    readonly property bool encima: (zona.hovered || (item?.recibe ?? false)) && !saliendo      // `recibe`: le arrastran algo encima
     signal cerrar
 
     readonly property var item: carga.item
@@ -70,6 +70,7 @@ PanelWindow {
          : Math.max(tablero.margen, Math.min(tablero.anchoPantalla - ancho - tablero.margen, Math.round(tablero.ancla - ancho / 2)))
         focus: true
         Keys.onEscapePressed: tablero.cerrar()
+        Keys.onPressed: e => { if (e.matches(StandardKey.Paste) && tablero.item?.pegar) { tablero.item.pegar(); e.accepted = true; } }
         HoverHandler { id: zona }
 
         Item {

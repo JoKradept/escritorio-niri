@@ -11,7 +11,7 @@ import qs.nucleo
 
 // Modulo "barra": la barra de tareas de arriba, como la barra superior de osu!.
 // Escondida: sale al dejar el cursor 0.75 s en la orilla de arriba de una pantalla, y se va al salir.
-// Fijada (boton de la derecha): solo en la pantalla principal del servicio `pantallas`, y niri le
+// Fijada (boton del alfiler): solo en la pantalla principal del servicio `pantallas`, y niri le
 // deja su espacio. Tambien es el servidor de notificaciones (Avisos). Lo fijado se recuerda en ~/.local/state.
 Scope {
     id: barra
@@ -49,6 +49,9 @@ Scope {
         fijos = fijos.includes(clave) ? fijos.filter(k => k !== clave) : [...fijos, clave];
         guardar();
     }
+
+    Canasta { id: canasta }
+    readonly property alias cesto: canasta      // `canasta: canasta` se leeria a si misma
 
     // Lo que sale en la barra (en los ajustes); de fabrica, todo.
     function ver(que) { return Preferencias.leer("barra." + que, true) !== false; }
@@ -121,7 +124,8 @@ Scope {
 
     // ---- audio y bluetooth, para los iconos
     readonly property var salidaAudio: Pipewire.defaultAudioSink
-    PwObjectTracker { objects: barra.salidaAudio ? [barra.salidaAudio] : [] }
+    PwObjectTracker { objects: [barra.salidaAudio, barra.microfono].filter(n => n) }
+    readonly property var microfono: Pipewire.defaultAudioSource
     readonly property string iconoAudio: {
         const a = salidaAudio?.audio;
         if (!a || a.muted || a.volume <= 0.001) return "󰖁";
@@ -179,7 +183,7 @@ Scope {
                 if (!encima) irse.restart();        // cerrada con Esc y el raton en otro lado: la barra tambien se va
             }
 
-            // Ventanita abierta: "grabar", "internet", "bluetooth", "musica", "audio", "usb", "energia", "avisos" o "".
+            // Ventanita abierta: "grabar", "internet", "bluetooth", "musica", "audio", "usb", "energia", "avisos", "canasta" o "".
             property string abierto: ""
             // La que se esta yendo: sigue viva un instante para salir hacia arriba.
             property string saliendo: ""
@@ -203,7 +207,7 @@ Scope {
                 function onPedir(que) {
                     if (pantalla.nombre !== barra.dondeFija) return;
                     que = ({ musica: barra.reproductor ? "musica" : "audio", brillo: "energia", bateria: "energia" })[que] ?? que;
-                    const b = ({ grabar: bGrabar, internet: bInternet, bluetooth: bBluetooth, musica: bMusica, audio: bAudio, usb: bUsb, energia: bEnergia, avisos: bAvisos })[que];
+                    const b = ({ grabar: bGrabar, canasta: bCanasta, internet: bInternet, bluetooth: bBluetooth, musica: bMusica, audio: bAudio, usb: bUsb, energia: bEnergia, avisos: bAvisos })[que];
                     if (!b) return;
                     pantalla.porTeclado = pantalla.abierto !== que;
                     if (pantalla.mostrar) { pantalla.alternar(que, b); return; }
@@ -250,7 +254,7 @@ Scope {
             }
 
             // Se cierra si el cursor no esta ni en la barra ni en la ventanita (ni hay un menu abierto).
-            readonly property bool encima: cuerpoHover.hovered || (iconoMenu !== null && !menuSaliendo) || (normal.item?.encima ?? false)
+            readonly property bool encima: cuerpoHover.hovered || traen.containsDrag || (cesta.item?.encima ?? false) || (iconoMenu !== null && !menuSaliendo) || (normal.item?.encima ?? false)
                                            || (avisosPriv.item?.encima ?? false) || (avisosPub.item?.encima ?? false)
                                            || (internetPriv.item?.encima ?? false) || (internetPub.item?.encima ?? false) || (grabar.item?.encima ?? false)
             onEncimaChanged: {
@@ -262,10 +266,16 @@ Scope {
                 interval: 300
                 onTriggered: {
                     // Con los detalles de una notificacion abiertos encima, espera a que se cierren.
-                    if (Paneles.encimaDeTodo > 0) return;
+                    if (Paneles.encimaDeTodo > 0 || despues.running) return;
                     pantalla.ir("");
                     if (!pantalla.fijaAqui) pantalla.llamada = false;
                 }
+            }
+            // Recien soltado algo en la canasta: un momento para verlo.
+            Timer { id: despues; interval: 2000; onTriggered: if (!pantalla.encima && !pantalla.porTeclado) irse.restart() }
+            Connections {
+                target: canasta
+                function onLlego() { if (pantalla.abierto === "canasta") despues.restart(); }
             }
             Connections {
                 target: Paneles
@@ -287,6 +297,16 @@ Scope {
                     hoverEnabled: true
                     onEntered: llegar.restart()
                     onExited: llegar.stop()
+                }
+                // Arrastrando algo, el raton no avisa que entro. Se rehace cada vez: esta ventana se oculta con lo
+                // arrastrado adentro, y el DropArea se queda creyendo que ahi sigue.
+                Loader {
+                    anchors.fill: parent
+                    active: !pantalla.mostrar && barra.ver("canasta")
+                    sourceComponent: DropArea {
+                        onEntered: e => { e.accepted = canasta.sirve(e); if (e.accepted) llegar.restart(); }
+                        onExited: llegar.stop()
+                    }
                 }
                 Timer { id: llegar; interval: Math.max(1, barra.espera); onTriggered: pantalla.llamada = true }
             }
@@ -400,6 +420,17 @@ Scope {
                     HoverHandler { id: cuerpoHover }
 
                     FondoBarra { anchors.fill: parent }
+                    // Arrastrar algo a la barra abre la canasta; se puede soltar en cualquiera de las dos.
+                    DropArea {
+                        id: traen
+                        anchors.fill: parent
+                        enabled: barra.ver("canasta")
+                        onEntered: e => {
+                            e.accepted = canasta.sirve(e);
+                            if (e.accepted && pantalla.abierto !== "canasta") pantalla.alternar("canasta", bCanasta);
+                        }
+                        onDropped: e => canasta.recibir(e)
+                    }
 
                     // Por dentro va en unidades de osu! (40 de alto) y se agranda junto, como el menu.
                     Item {
@@ -497,6 +528,14 @@ Scope {
                                 activo: Paneles.activo === "portapapeles"
                                 onPulsado: Paneles.llamar("portapapeles", "alternar")
                             }
+                            BotonArriba {
+                                id: bCanasta
+                                visible: barra.ver("canasta")
+                                icono: "󱆁"; texto: "canasta"; detalle: "arrastra cosas aquí y llévalas a otra app"
+                                cuenta: canasta.cosas.length
+                                activo: pantalla.abierto === "canasta"
+                                onPulsado: pantalla.alternar("canasta", bCanasta)
+                            }
                             // Grabar, capturar y lo que se comparte. Sin nada en curso abre el dialogo; grabando o
                             // compartiendo sale en rojo, tambien fuera del menu, y abre su ventanita.
                             BotonArriba {
@@ -554,6 +593,16 @@ Scope {
                                 cuenta: cnx.memorias.length
                                 activo: pantalla.abierto === "usb"
                                 onPulsado: pantalla.alternar("usb", bUsb)
+                            }
+                            // Un clic lo silencia; que aparato y su volumen, en la ventanita de audio.
+                            BotonArriba {
+                                readonly property var audio: barra.microfono?.audio ?? null
+                                visible: barra.ver("microfono") && audio !== null
+                                icono: audio?.muted ? "󰍭" : "󰍬"
+                                texto: audio?.muted ? "micrófono silenciado" : "micrófono prendido"
+                                detalle: audio?.muted ? "clic para prenderlo" : "clic para silenciarlo"
+                                tonoReposo: audio?.muted ? Tema.rojo : "#ffffff"
+                                onPulsado: audio.muted = !audio.muted
                             }
                             BotonArriba {
                                 id: bAudio
@@ -724,6 +773,21 @@ Scope {
                 active: pantalla.abierto === "grabar" || pantalla.saliendo === "grabar"
                 Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: true; contenido: cGrabando; saliendo: pantalla.abierto !== "grabar" }
             }
+            // La canasta: privada. Al sacar algo se quita de en medio, pero sigue viva hasta soltarlo: es el origen del arrastre.
+            property bool sacando: false
+            Connections {
+                target: canasta
+                function onArrastraChanged() {
+                    pantalla.sacando = canasta.arrastra && pantalla.abierto === "canasta";
+                    if (pantalla.sacando) { pantalla.ir(""); pantalla.llamada = false; }
+                }
+            }
+            LazyLoader {
+                id: cesta
+                active: pantalla.abierto === "canasta" || pantalla.saliendo === "canasta" || pantalla.sacando
+                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: true; contenido: cCanasta; saliendo: pantalla.abierto !== "canasta" }
+            }
+            Component { id: cCanasta; Guardado { canasta: barra.cesto } }
             Component { id: cGrabando; Grabando { niri: wm; onCerrar: { pantalla.ir(""); pantalla.llamada = false; } } }
             // Internet y Bluetooth: privadas salvo que se pida en los ajustes. Con el QR siempre: lleva la contrasena.
             readonly property var deRed: ["internet", "bluetooth"]
