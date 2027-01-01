@@ -93,13 +93,23 @@ Item {
     property int duracion: 0
     readonly property bool conTiempo: duracion > 0 && !urgente
     property real queda: 1
-    NumberAnimation { id: cuenta; target: tarjeta; property: "queda"; to: 0; onFinished: tarjeta.irse("ocultar") }
+    // Con Timer y no con una animacion: esa redibuja la ventana en cada refresco todo el rato que dura el aviso.
+    Timer {
+        id: cuenta
+        property double desde: 0
+        interval: 50
+        repeat: true
+        onTriggered: {
+            tarjeta.queda = Math.max(0, 1 - (Date.now() - desde) / tarjeta.duracion);
+            if (tarjeta.queda === 0) { stop(); tarjeta.irse("ocultar"); }
+        }
+    }
     NumberAnimation { id: llena; target: tarjeta; property: "queda"; to: 1; duration: Movimiento.ms(300); easing.type: Easing.OutCubic }
     function contar() {
         if (!conTiempo) return;
         llena.stop();
         queda = 1;
-        cuenta.duration = duracion;
+        cuenta.desde = Date.now();
         cuenta.restart();
     }
     Component.onCompleted: {
