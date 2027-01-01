@@ -99,11 +99,11 @@ Scope {
             }
             Apartado {
                 parte: true
-                titulo: "Diseño por aplicación"
+                titulo: "Fondos y música"
                 icono: "󰸉"
                 AjusteInterruptor {
-                    etiqueta: "Diseño por aplicación"
-                    detalle: "Fondos y canción propios al elegirla en el menú"
+                    etiqueta: "Usar perfiles"
+                    detalle: "Fondos y canción al elegir una aplicación en el menú"
                     palabras: "imagen gif canción música fondo cambiante tema theme background song"
                     predeterminado: false
                     activo: ajustes.datos.conDisenos
@@ -148,7 +148,20 @@ Scope {
                     textoValor: valor + "%"
                     onMovido: v => Sonidos.poner("aplicaciones.disenoVolumen", v / 100)
                 }
-                AjusteNota { text: "Se le pone a cada una en el menú: elígela y abre Opciones. Con varios fondos, se turnan. La canción no suena si ya hay música o si estás grabando." }
+                AjusteNota { text: "Se crean y se asignan en el menú: elige una aplicación y abre Opciones > Perfil. Uno sirve para varias. Con varios fondos, se turnan. La canción no suena si ya hay música o si estás grabando." }
+            }
+            Apartado {
+                parte: true
+                titulo: "Ocultar al compartir"
+                icono: "󰈉"
+                AjusteTexto {
+                    etiqueta: "Ventanas con estos títulos"
+                    pista: "banco, correo, nómina"
+                    palabras: "privadas navegador pestaña página privacidad grabar compartir pantalla screencast browser title hide"
+                    valor: ajustes.datos.titulosPrivados.join(", ")
+                    onCambiado: v => ajustes.datos.ponerTitulosPrivados(v)
+                }
+                AjusteNota { text: "Palabras de 3 letras o más, separadas con comas. Al compartir o grabar no sale ninguna ventana cuyo título las tenga, mientras las tenga: al cargar la página puede verse un instante. Una app completa se oculta en el menú > Opciones." }
             }
             Apartado {
                 parte: true

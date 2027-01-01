@@ -64,21 +64,41 @@ Scope {
         const f = guardado.favoritas;
         guardar({ favoritas: f.includes(app.id) ? f.filter(k => k !== app.id) : [...f, app.id] });
     }
-    // ---- diseño por aplicacion (opcional): sus fondos y su cancion, que se ven y suenan al elegirla (FondoDiseno)
+    // ---- perfiles de fondos y musica (opcional): generales; cada aplicacion usa uno, que se ve y suena al elegirla
+    // (FondoDiseno). perfiles: [{ id, nombre, fondos: [rutas], cancion: ruta }]; disenos: { app.id: id del perfil }
     readonly property bool conDisenos: Preferencias.leer("aplicaciones.disenos", false) === true
-    function disenoDe(app) { return conDisenos && app ? guardado.disenos?.[app.id] ?? null : null; }
-    function ponerDiseno(id, cambios) {
+    readonly property var perfiles: guardado.perfiles ?? []
+    function perfilDe(app) { return app ? perfiles.find(p => p.id === guardado.disenos?.[app.id]) ?? null : null; }
+    function disenoDe(app) { return conDisenos ? perfilDe(app) : null; }
+    function usarPerfil(app, id) {
         const d = Object.assign({}, guardado.disenos);
-        if (cambios) d[id] = Object.assign({}, d[id], cambios); else delete d[id];
+        if (id) d[app.id] = id; else delete d[app.id];
         guardar({ disenos: d });
+        if (id && !conDisenos) Preferencias.poner("aplicaciones.disenos", true);     // elegir uno es querer verlo
+    }
+    function nuevoPerfil(app) {
+        const id = "p" + Date.now();
+        let n = 1;
+        while (perfiles.some(p => p.nombre === "Perfil " + n)) n++;
+        guardar({ perfiles: [...perfiles, { id: id, nombre: "Perfil " + n, fondos: [], cancion: "" }] });
+        usarPerfil(app, id);
+        return id;
+    }
+    function cambiarPerfil(id, cambios) { guardar({ perfiles: perfiles.map(p => p.id === id ? Object.assign({}, p, cambios) : p) }); }
+    function borrarPerfil(id) {
+        const d = {};
+        for (const k in guardado.disenos) if (guardado.disenos[k] !== id) d[k] = guardado.disenos[k];
+        guardar({ perfiles: perfiles.filter(p => p.id !== id), disenos: d });
     }
     property string volverA: ""             // la aplicacion en la que se abre el menu al regresar de elegir archivos
+    property string editando: ""            // y el perfil que se estaba editando
     property string notaDiseno: ""
     // El menu tapa todo y toma el teclado: se cierra mientras se eligen los archivos, y regresa.
-    function pedirDiseno(app, que) {
+    function pedirDiseno(app, perfil, que) {
         if (pide.running) return;
         notaDiseno = "";
         pide.id_ = app.id;
+        pide.perfil = perfil;
         pide.que = que;
         pide.running = true;
         Paneles.activo = "";
@@ -86,15 +106,17 @@ Scope {
     Process {
         id: pide
         property string id_: ""
+        property string perfil: ""
         property string que: ""
         command: ["python3", Quickshell.shellPath("modulos/aplicaciones/diseno.py"), que]
         stdout: StdioCollector { id: pedido }
         stderr: StdioCollector { id: quejas }
         onExited: codigo => {
             if (codigo === 0) {
-                try { const r = JSON.parse(pedido.text); datos.ponerDiseno(id_, que === "fondos" ? { fondos: r } : { cancion: r[0] }); } catch (e) {}
+                try { const r = JSON.parse(pedido.text); datos.cambiarPerfil(perfil, que === "fondos" ? { fondos: r } : { cancion: r[0] }); } catch (e) {}
             } else if (codigo === 2) datos.notaDiseno = que === "fondos" ? "Ese archivo no sirve: usa PNG, JPG o GIF." : "Ese archivo no sirve: usa MP3, FLAC, OGG, OPUS o WAV.";
             else if (quejas.text.trim() !== "") datos.notaDiseno = "No se pudo abrir la ventana de archivos.";
+            datos.editando = perfil;
             datos.volverA = id_;
             Paneles.abrir("aplicaciones");
         }
@@ -105,10 +127,22 @@ Scope {
     function alternarPrivada(app) {
         const p = guardado.privadas;
         guardar({ privadas: p.includes(app.id) ? p.filter(k => k !== app.id) : [...p, app.id] });
+        escribirPrivadas();
+    }
+    // Ventanas sueltas, por lo que diga su titulo (una pestana del navegador). Aqui y no en Preferencias: son privadas
+    // y no deben ir en un respaldo de ajustes. De tres letras o mas: una sola letra ocultaria casi todo.
+    readonly property var titulosPrivados: guardado.titulosPrivados ?? []
+    function ponerTitulosPrivados(texto) {
+        guardar({ titulosPrivados: [...new Set(texto.split(",").map(t => t.trim()).filter(t => t.length >= 3))] });
+        escribirPrivadas();
+    }
+    function literal(t) { return t.replace(/[!-\/:;=?@\[-`{-~]/g, c => "\\" + c); }     // para la regex de niri
+    function escribirPrivadas() {
         // Mismos nombres con los que ventanas() las reconoce. Una regla sin `match` taparia todo: sin apps, no hay regla.
         const nombres = [...new Set(apps.filter(a => guardado.privadas.includes(a.id)).reduce((l, a) => [...l, a.id, a.entrada.startupClass], []).filter(n => n))];
-        const cuales = nombres.map(n => '    match app-id=r#"(?i)^' + n.replace(/[^\w ]/g, c => "\\" + c) + '$"#\n').join("");
-        reglas.setText("// Lo escribe el menu de aplicaciones (Opciones > Ocultar al compartir). No lo edites.\n"
+        const cuales = nombres.map(n => '    match app-id=r#"(?i)^' + literal(n) + '$"#\n').join("")
+                     + titulosPrivados.map(t => '    match title=r#"(?i)' + literal(t) + '"#\n').join("");
+        reglas.setText("// Lo escribe el menu de aplicaciones (Opciones, y sus ajustes). No lo edites.\n"
             + (cuales === "" ? "" : "window-rule {\n" + cuales + '    block-out-from "screencast" kind="hide"\n}\n'));
     }
     function olvidar(app) {
