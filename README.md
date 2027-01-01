@@ -16,8 +16,8 @@ modulos.json       { "pantallas": true, ... }
 nucleo/            tema y componentes compartidos: todo el estilo vive aquí
                    (Tema, Forma, Tarjeta, Ficha, Texto, Icono, Boton, Chip, Opcion,
                     Campo, Seccion, Aviso, Selector, Segmentos, Interruptor,
-                    Deslizador, Buscador, Pestanas, Dato, Insignia, Globo,
-                    Hexagono, Ajuste, AjusteRecto, Perilla, Restablecer, Asomo, Grupo, Tramo, Cascada, FilaAjuste, Contador, Apriete, Entrada, Rango, BotonBarra, BotonPie, BotonVolver, Reloj, Tira, TarjetaImagen, TarjetaGrupo, Subtarjeta, Letra, Cuna, Estadistica, DatoCuna, FilaPuesto, Triangulos (fondo), Sistema (singleton: datos del equipo), Info, Medidor, BarraSegmentada, Histograma,
+                    Buscador, Pestanas, Dato, Insignia, Globo,
+                    Hexagono, Ajuste, BotonAjuste, Rotulo, Perilla, Asomo, Tramo, Cascada, Contador, Apriete, Entrada, Rango, BotonBarra, BotonPie, BotonVolver, Reloj, Tira, TarjetaImagen, TarjetaGrupo, Subtarjeta, Letra, Cuna, Estadistica, DatoCuna, FilaPuesto, Triangulos (fondo), Sistema (singleton: datos del equipo), Info, Medidor, BarraSegmentada, Histograma,
                     Panel, Lanzador, Paneles)
                    Regla: los módulos no usan Rectangle/Text ni colores propios.
 modulos/<nombre>/  un módulo; no importa a otros módulos, solo qs.nucleo
@@ -95,18 +95,15 @@ mismos nombres que salen debajo de cada muestra en la paleta (Super + Shift + C)
 | Aviso | normal · orilla (`orilla`) |
 | Segmentos | normal · relieve (`relieve`) |
 | Selector | boton: normal · relieve (`relieve`). Lista: caja · flotante (`listaSinFondo`) · tarjeta (`etiqueta`: como la fila de Ajuste, con contorno morado) · recta (`listaRecta`, baja alineada; se combina con las otras). Seleccion: suave (gris) · llena (`seleccion: "llena"`) |
-| Interruptor | normal · relieve (`relieve`) · lateral (`relieveLateral`) · pildora (`pildora`) |
-| Deslizador | pildora · fino (`pildora: false`) · silenciado (`apagado`) |
 | Ficha | inclinada · recta (`inclinacion: 0`) |
 | Grafica | barras (`BarraSegmentada`) · histograma (`Histograma`) |
 | Reloj | hora con la fecha · solo hora (`conFecha: false`) · algo mas junto a la fecha (`extra`) |
 | Tira (pildoritas de color) | normal · con icono (`icono`) |
-| Asomo (boton que sale de una orilla) | derecha · izquierda (`lado`) · con el raton (`mostrar`) |
 | Entrada (envuelve a cualquiera: `Entrada { Boton {} }`) | derecha · izquierda (`desde: "izquierda"`) |
 
 Opcion y Selector ya entran desde la derecha; `conEntrada: false` lo apaga.
 
-Sin tipos: Logo (la galleta de osu! con Arch), FondoTriangulos, Dialogo (pregunta al centro con dos botones), CampoClave (contraseña con ojo), Tarjeta con imagen (`TarjetaImagen`), Tarjeta de grupo (`TarjetaGrupo`), Triangulos (rellenos; `relleno: false` = solo la orilla, para lo de la seleccion de canciones), Subtarjeta (el renglon que sale debajo, como una dificultad), Cuña (`Cuna`, fondo inclinado pegado a una orilla), Dato de cuña (`DatoCuna`, icono y valor), Estadística (`Estadistica`, rayita, nombre y valor), Fila de puesto (`FilaPuesto`, renglon de la clasificacion), Letra (`Letra`, texto con los tamaños de osu!), Boton de barra (`BotonBarra`), Boton de arriba (`BotonArriba`), Modos (`Modos`), Usuario (`Usuario`) y Fondo de barra (`FondoBarra`): las piezas de la barra superior de osu!, 42 de alto en unidades del juego (`Tema.altoBarra`); con el menu de aplicaciones abierto la barra de tareas se queda arriba y muestra las categorias (`Paneles.bajoBarra`, `modos`, `modo`), Boton de pie (`BotonPie`; `orilla: "arriba"` lo voltea para un panel superior), Boton volver (`BotonVolver`), Grafica (historial de lineas chiquito, hasta dos series), Insignia, Globo, Pestanas, Buscador, Rango (dos agarraderas sobre un degradado), Ajuste (la barra morada), Ajuste recto (`AjusteRecto`, la misma sin inclinar), Grupo, Tramo (sección en paralelogramo con la orilla de arriba fija), Cascada (pila de Tramos por una sola diagonal, se destapan al abrir), Notificacion (como las de osu!: icono en su cuadro, texto y botones, y la franja que la borra con un anillo que es el tiempo; clic la despliega o la pliega, y la flecha de salir va a la app; Detalles abre un panel lateral; `flotante` = la de la esquina), AccionNota (botón de una notificación), BotonChico (botón redondo de 24 px, con anillo opcional), BotonAviso (acción de una notificación), Cajon (contenido de una ventanita de la barra, como los paneles de la barra de osu!: `forma` panel, lateral o suelta), Rubro (sección de un Cajon: título, cuenta y acciones de texto), Renglon (fila con icono, lucecita de elegida o interruptor), RenglonBarra (la barra de los ajustes de osu!, con silenciar), FondoRenglon (el fondo de esas dos), Enfoque (el marco del control que tiene el foco del teclado; con `Tema.tecla` Tab, flechas, Enter y Espacio), FilaAjuste, Restablecer (el ↺ redondo), Perilla, Campo, Opcion (la fila
+Sin tipos: Logo (la galleta de osu! con Arch), FondoTriangulos, Dialogo (pregunta al centro con dos `BotonDialogo`), CampoClave (contraseña con ojo), Tarjeta con imagen (`TarjetaImagen`), Tarjeta de grupo (`TarjetaGrupo`), Triangulos (rellenos; `relleno: false` = solo la orilla, para lo de la seleccion de canciones), Subtarjeta (el renglon que sale debajo, como una dificultad), Cuña (`Cuna`, fondo inclinado pegado a una orilla), Dato de cuña (`DatoCuna`, icono y valor), Estadística (`Estadistica`, rayita, nombre y valor), Fila de puesto (`FilaPuesto`, renglon de la clasificacion), Letra (`Letra`, texto con los tamaños de osu!), Boton de barra (`BotonBarra`), Boton de arriba (`BotonArriba`), Modos (`Modos`), Usuario (`Usuario`) y Fondo de barra (`FondoBarra`): las piezas de la barra superior de osu!, 42 de alto en unidades del juego (`Tema.altoBarra`); con el menu de aplicaciones abierto la barra de tareas se queda arriba y muestra las categorias (`Paneles.bajoBarra`, `modos`, `modo`), Boton de pie (`BotonPie`; `orilla: "arriba"` lo voltea para un panel superior), Boton volver (`BotonVolver`), Grafica (historial de lineas chiquito, hasta dos series), Insignia, Globo, Pestanas, Buscador, Rango (dos agarraderas sobre un degradado), Ajuste (la barra morada), Tramo (sección en paralelogramo con la orilla de arriba fija), Cascada (pila de Tramos por una sola diagonal, se destapan al abrir), Notificacion (como las de osu!: icono en su cuadro, texto y botones, y la franja que la borra con un anillo que es el tiempo; clic la despliega o la pliega, y la flecha de salir va a la app; Detalles abre un panel lateral; `flotante` = la de la esquina), AccionNota (botón de una notificación), BotonChico (botón redondo de 24 px, con anillo opcional), BotonAviso (acción de una notificación), Cajon (contenido de una ventanita de la barra, como los paneles de la barra de osu!: `forma` panel, lateral o suelta), Rubro (sección de un Cajon: título, cuenta y acciones de texto), Renglon (fila con icono, lucecita de elegida o interruptor), RenglonBarra (la barra de los ajustes de osu!, con silenciar), FondoRenglon (el fondo de esas dos), Enfoque (el marco del control que tiene el foco del teclado; con `Tema.tecla` Tab, flechas, Enter y Espacio), Asomo (el ↺ que restablece), Perilla, Campo, Opcion (la fila
 grande con icono), Hexagono, Info, Dato, Medidor, Contador, Texto, Seccion (columna), Panel (ventana).
 
 ## Tamano
@@ -116,30 +113,30 @@ reiniciar `qs` (hay un boton ahi mismo). En 1080p el maximo es 1.3: arriba de es
 
 ## Movimiento y piezas reutilizables
 
-Nada lleva duraciones ni curvas propias: todo sale de estas piezas de `nucleo/`. Para cambiar el
-caracter de **toda** la UI (mas rapida, con mas o menos rebote) se edita solo `Movimiento.qml`.
+Lo comun sale de estas piezas de `nucleo/`. Para cambiar el
+caracter de **toda** la UI (las duraciones de osu!) se edita solo `Movimiento.qml`.
 
 | Pieza | Para que |
 |---|---|
 | `Movimiento` | Los tipos de movimiento: vivo, agil, suave, seco, amplio, largo |
-| `Resorte` | Un numero que persigue a su `meta`; si se interrumpe conserva la velocidad |
+| `Resorte` | Un numero que va a su `meta` en OutQuint, como en osu!; con `fisico` es un resorte (rueda, arrastres, sacudidas) |
 | `ResorteLento` | Lo mismo a 60 pasos por segundo, para detalles chicos que se mueven solos (el tic del reloj) |
 | `Ritmo` | `t` en ms, 30 veces por segundo, solo mientras `activo`. Para lo que se mueve sin parar: una animacion con `loops: Infinite` redibuja la ventana entera en cada refresco |
 | `Tinte`, `Fundido` | Cambios de color y de transparencia (`Behavior on color { Tinte {} }`) |
 | `Apriete` | Encoger al presionar y rebotar; `brincar()` |
-| `Llegada` | Entrada deslizante en cascada |
+| `Llegada` | Entrada deslizante |
 | `Presencia` | Entrar **y salir** con animacion, cerrando su hueco (Aviso) |
-| `Orillas` | Indicador que se estira al moverse (Interruptor, Segmentos, Pestanas) |
+| `Orillas` | Indicador que cambia de lugar y de ancho (Segmentos, Pestanas) |
 | `Recorrido` | Scroll con rueda o touchpad (Seccion, aplicaciones) |
-| `Menu` | Menu contextual con el aspecto del Selector, para los menus del sistema (bandeja); submenus en el mismo lugar |
+| `Menu` | Menu contextual de osu! (`OsuContextMenu`), para los menus del sistema (bandeja); los submenus se abren a un lado |
 | `Ola` | Barras que suben una tras otra |
 | `Relieve` | Capa de afuera del relieve |
 | `BarraScroll` | Barra de scroll inclinada (Seccion, Selector) |
 | `Lateral` | Barra lateral de alto completo desde la izquierda, como la configuracion de osu! (va en un Lanzador, igual que Panel) |
 | `Subtitulo` | Titulo de un grupo de controles dentro de un Apartado |
 | `Secciones` · `Bloque` | Un modulo aporta sus Apartados a los ajustes sin que nadie lo importe |
-| `AjusteInterruptor` | Fila de si o no: tarjeta con etiqueta e interruptor pildora |
-| `BotonAncho` · `Casillas` · `Lamina` | Boton a todo lo ancho y bloques grandes de opciones, con triangulos (`Lamina` es su fondo) |
+| `AjusteInterruptor` | Fila de si o no: etiqueta e interruptor |
+| `BotonAncho` · `Lamina` | Boton a todo lo ancho con triangulos (`Lamina` es su fondo) |
 | `Nota` | Recuadro solido: morado informa, `alerta` amarillo |
 | `Plegable` | Titulo con pastilla que pliega sus controles ("Dispositivo: Tableta" en osu!) |
 | `Apartado` | Seccion de un Lateral: raya, titulo y controles; la activa se aclara y las demas se atenuan. `parte: true` = subseccion |
