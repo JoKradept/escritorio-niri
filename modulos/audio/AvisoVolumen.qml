@@ -81,7 +81,7 @@ Scope {
             if (mismo) cambio();
         }
     }
-    // Solo los predeterminados: vincular flujos cortos reinicia la conexion (ver Flujos.qml).
+    // Solo los predeterminados: vincular flujos cortos reinicia la conexion (ver nucleo/Flujos.qml).
     PwObjectTracker { objects: avisador.activo ? [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource].filter(n => n) : [] }
     Vigia { nodo: Pipewire.defaultAudioSink; onCambio: avisador.mostrar("salida") }
     Vigia { nodo: Pipewire.defaultAudioSource; soloSilencio: true; onCambio: avisador.mostrar("micro") }

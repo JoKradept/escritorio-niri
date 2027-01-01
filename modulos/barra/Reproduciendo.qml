@@ -1,14 +1,12 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Bluetooth
 import Quickshell.Services.Mpris
-import Quickshell.Services.Pipewire
 import qs.nucleo
 
 // Lo que suena: la tarjeta "Now playing" de osu! (400 x 130), suelta bajo el boton de audio de la barra. La portada de
 // fondo oscurecida, titulo y artista al centro, los botones sobre una franja negra y la barra amarilla
-// de la cancion, que engorda con el raton. El boton de la lista abre los reproductores y el volumen; el engrane, los ajustes de audio.
+// de la cancion, que engorda con el raton. El boton de la lista abre los reproductores y el volumen de cada aplicacion; el engrane, los ajustes de audio.
 Cajon {
     id: panel
     forma: "suelta"
@@ -23,13 +21,7 @@ Cajon {
     readonly property bool varios: reproductores.length > 1
     onVariosChanged: conLista = varios
 
-    // El telefono: mpris-proxy no deja cambiar su volumen y siempre dice 100 %. El de verdad es el de su sonido en PipeWire.
-    readonly property var telefono: {
-        const n = reproductor?.dbusName.split(".").pop() ?? "";
-        return Bluetooth.devices.values.find(d => d.connected && [d.name, d.deviceName].some(x => (x || "").replace(/[^A-Za-z0-9]/g, "_") === n)) ?? null;
-    }
-    readonly property var flujo: telefono ? Pipewire.nodes.values.find(n => n.isStream && n.isSink && n.name.startsWith("bluez_input." + telefono.address.replace(/:/g, "_"))) ?? null : null
-    PwObjectTracker { objects: panel.flujo ? [panel.flujo] : [] }
+    Flujos { id: flujos }
 
     // La posicion no avisa sola: se pregunta seguido mientras la ventanita esta abierta.
     Timer {
@@ -140,7 +132,7 @@ Cajon {
                     spacing: 2
                     BotonMusica { icono: "󰒓"; texto: "Más ajustes"; onPulsado: Secciones.abrir("audio") }
                     BotonMusica {
-                        icono: "󰍜"; texto: "Reproductores y volumen"
+                        icono: "󰍜"; texto: "Reproductores y aplicaciones"
                         activo: panel.conLista
                         onPulsado: panel.conLista = !panel.conLista
                     }
@@ -236,15 +228,29 @@ Cajon {
                     Enfoque {}
                 }
             }
-            RenglonBarra {
-                visible: panel.telefono ? panel.flujo?.ready ?? false : panel.reproductor?.volumeSupported ?? false
-                Layout.topMargin: 6
-                Layout.leftMargin: 10
-                Layout.rightMargin: 10
-                texto: "Volumen"
-                predeterminado: 1
-                valor: panel.telefono ? Volumen.leer(panel.flujo) : panel.reproductor?.volume ?? 0
-                onMovido: v => { if (!panel.telefono) panel.reproductor.volume = v; else Volumen.poner(panel.flujo, v); }
+            // El volumen de cada aplicacion, el mismo de Super+O > Audio. No es el del reproductor (MPRIS): cada uno lo cuenta
+            // a su modo, y el del telefono no se deja cambiar.
+            Repeater {
+                model: ScriptModel { values: flujos.apps; objectProp: "clave" }
+                RenglonBarra {
+                    id: app
+                    required property var modelData
+                    required property int index
+                    readonly property var audio: modelData.nodos[0]?.ready ? modelData.nodos[0].audio : null
+                    visible: audio !== null
+                    Layout.topMargin: index === 0 ? 6 : 0
+                    Layout.leftMargin: 10
+                    Layout.rightMargin: 10
+                    icono: apagado ? "󰝟" : "󰕾"
+                    apagado: audio?.muted ?? false
+                    ayuda: apagado ? "Quitar el silencio" : "Silenciar"
+                    texto: quien.texto
+                    predeterminado: 1
+                    valor: Volumen.leer(modelData.nodos[0])
+                    onMovido: v => { for (const n of modelData.nodos) { Volumen.poner(n, v); if (n.audio?.muted && v > 0) n.audio.muted = false; } }
+                    onAlternado: { const callar = !apagado; for (const n of modelData.nodos) if (n.audio) n.audio.muted = callar; }
+                    NombreApp { id: quien; nodo: app.modelData.nodos[0] ?? null }
+                }
             }
         }
     }

@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "util.js" as Util
+import "flujos.js" as Util
 
 // Nombre legible de la app duena de un flujo (las anonimas se buscan por su proceso).
 Scope {

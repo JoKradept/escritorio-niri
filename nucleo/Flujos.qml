@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
-import "util.js" as Util
+import "flujos.js" as Util
 
 // Las aplicaciones con sonido, juntas por app: [{ clave, nodos, suena }]. Primero las que
 // estan sonando al abrir; despues nadie cambia de lugar.
