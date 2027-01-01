@@ -5,8 +5,8 @@ import qs.nucleo
 
 // La ventanita que sale de un boton de la barra (internet, bluetooth, audio, musica, USB, avisos), como
 // los paneles que abre la barra de osu!. Que forma toma lo dice su contenido (ver Cajon):
-//   "panel": cuelga de la barra bajo su boton y se despliega hacia abajo; al irse se mete hacia arriba.
-//   "lateral": entra desde la orilla derecha.    "suelta": brota con un rebotito.
+//   "panel": cuelga de la barra bajo su boton y se despliega hacia abajo; al irse se pliega hacia arriba.
+//   "lateral": entra desde la orilla derecha.    "suelta": crece con un rebotito.
 // Con `saliendo` se va (quien la muestra la deja viva ese instante). Solo lo que se ve recibe el raton.
 // A tamano 1, sin agrandar como la barra: escalado, lo recortado se ve borroso (lo pidio jk).
 // `privada` se fija al crearse: niri la oculta de lo que se graba o comparte (namespace "-privado").
@@ -39,22 +39,31 @@ PanelWindow {
     WlrLayershell.keyboardFocus: saliendo ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
     mask: Region { item: tablero.saliendo ? null : marco }
 
-    Resorte {
+    // Entrar y salir como los de osu! (PopIn y PopOut de NotificationOverlay, LoginOverlay y NowPlayingOverlay).
+    property real abre: 0
+    property real vista: 0
+    readonly property int dura: Movimiento.ms(forma === "lateral" ? 600 : forma === "suelta" ? 500 : 400)
+    ParallelAnimation {
         id: entra
-        inicio: 0
-        meta: tablero.saliendo ? 0 : 1
-        respuesta: tablero.saliendo ? 0.22 : tablero.forma === "suelta" ? 0.32 : 0.3
-        freno: tablero.saliendo || tablero.forma !== "suelta" ? 1 : 0.55
+        NumberAnimation {
+            target: tablero; property: "abre"
+            to: tablero.saliendo ? 0 : 1
+            duration: tablero.dura
+            easing.type: tablero.forma === "suelta" && !tablero.saliendo ? Easing.OutElastic : Easing.OutQuint
+            easing.period: 0.6          // OutElasticHalf
+        }
+        NumberAnimation { target: tablero; property: "vista"; to: tablero.saliendo ? 0 : 1; duration: tablero.dura; easing.type: Easing.OutQuint }
     }
+    onSaliendoChanged: entra.restart()
+    Component.onCompleted: entra.restart()
     // Pasar de una ventanita a otra sin cerrar: la nueva entra desde el principio.
-    onContenidoChanged: if (!saliendo && entra.lista) { entra.saltar(0); entra.arrancar(); }
+    onContenidoChanged: if (!saliendo) { entra.stop(); abre = 0; vista = 0; entra.start(); }
 
     // Lo que ocupa (con el hueco hasta la barra: cruzarlo no la cierra).
     Item {
         id: marco
         readonly property real ancho: tablero.item?.implicitWidth ?? 360
         readonly property real alto: tablero.item?.implicitHeight ?? 0
-        readonly property real e: Math.max(0, Math.min(1, entra.valor))
         width: ancho
         height: Math.max(1, alto + tablero.margen)
         x: tablero.forma === "lateral" ? tablero.anchoPantalla - ancho
@@ -65,14 +74,13 @@ PanelWindow {
 
         Item {
             id: caja
-            y: tablero.margen + (tablero.saliendo && tablero.forma !== "lateral" ? -60 * (1 - marco.e) : 0)
-            x: tablero.forma === "lateral" ? marco.ancho * (1 - marco.e) : 0
+            y: tablero.margen
+            x: tablero.forma === "lateral" ? marco.ancho * (1 - tablero.abre) : 0
             width: parent.width
-            // El panel se despliega; al irse sube entero.
-            height: marco.alto * (tablero.forma === "panel" && !tablero.saliendo ? marco.e : 1)
-            scale: tablero.forma === "suelta" ? 0.9 + 0.1 * entra.valor : 1
-            opacity: tablero.forma === "lateral" ? 1 : Math.min(1, marco.e * 1.8)
-            clip: tablero.forma === "panel" && !tablero.saliendo && marco.e < 0.999
+            height: marco.alto * (tablero.forma === "panel" ? tablero.abre : 1)
+            scale: tablero.forma === "suelta" ? 0.9 + 0.1 * tablero.abre : 1
+            opacity: tablero.forma === "lateral" ? 1 : tablero.vista
+            clip: tablero.forma === "panel" && tablero.abre < 0.999
 
             Forma {
                 visible: tablero.forma !== "suelta"

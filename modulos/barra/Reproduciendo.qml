@@ -65,7 +65,7 @@ Cajon {
             Marquesina {
                 x: 15
                 width: parent.width - 30
-                y: 40 - height
+                y: 41 - height
                 texto: panel.reproductor ? panel.reproductor.trackTitle || "Sin título" : "No hay nada sonando"
                 osu: 25
             }
@@ -75,7 +75,7 @@ Cajon {
                 y: 45
                 texto: panel.reproductor ? panel.reproductor.trackArtist || panel.reproductor.identity || "" : ""
                 osu: 15
-                peso: Font.Bold
+                peso: Font.Black
             }
 
             Item {
@@ -115,8 +115,8 @@ Cajon {
                     }
                     BotonMusica {
                         anchors.verticalCenter: parent.verticalCenter
-                        lado: 42; tam: "enorme"
-                        icono: panel.reproductor?.isPlaying ? "󰏦" : "󰐌"; texto: panel.reproductor?.isPlaying ? "Pausa" : "Reproducir"
+                        lado: 42; tam: "gigante"
+                        icono: panel.reproductor?.isPlaying ? "󰏧" : "󰐍"; texto: panel.reproductor?.isPlaying ? "Pausa" : "Reproducir"
                         enabled: panel.reproductor?.canTogglePlaying ?? false
                         onPulsado: panel.reproductor.togglePlaying()
                     }
@@ -151,9 +151,10 @@ Cajon {
                     anchors.bottom: parent.bottom
                     width: parent.width
                     height: lleva.containsMouse || lleva.pressed ? 10 : 5
-                    Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutQuint } }
+                    Behavior on height { NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
                     color: Tema.alfa("#cc6600", 0.5)
-                    Rectangle { width: parent.width * avance.parte; height: parent.height; color: panel.amarillo }
+                    bottomLeftRadius: 5; bottomRightRadius: 5
+                    Rectangle { width: parent.width * avance.parte; height: parent.height; color: panel.amarillo; bottomLeftRadius: 5; bottomRightRadius: Math.max(0, 5 - parent.width + width) }
                 }
                 MouseArea {
                     id: lleva
@@ -214,7 +215,7 @@ Cajon {
                         anchors.right: parent.right
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        lado: 26
+                        lado: 26; tam: "normal"
                         icono: fila.modelData.isPlaying ? "󰏤" : "󰐊"; texto: fila.modelData.isPlaying ? "Pausa" : "Reproducir"
                         activo: fila.modelData.isPlaying
                         enabled: fila.modelData.canTogglePlaying

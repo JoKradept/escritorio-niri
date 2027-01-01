@@ -173,7 +173,7 @@ Scope {
             readonly property bool mostrar: fijaAqui || conMenu || llamada || abierto !== ""
             onMostrarChanged: barra.vistaEn = barra.marcar(barra.vistaEn, nombre, mostrar)
             onAbiertoChanged: {
-                barra.abiertaEn = barra.marcar(barra.abiertaEn, nombre, abierto !== "");
+                barra.abiertaEn = barra.marcar(barra.abiertaEn, nombre, abierto !== "" || saliendo !== "");
                 if (abierto === "") porTeclado = false;
             }
 
@@ -181,7 +181,9 @@ Scope {
             property string abierto: ""
             // La que se esta yendo: sigue viva un instante para salir hacia arriba.
             property string saliendo: ""
-            Timer { id: despedida; interval: 220; onTriggered: pantalla.saliendo = "" }
+            // Los avisos en pantalla esperan a que termine de irse.
+            onSaliendoChanged: barra.abiertaEn = barra.marcar(barra.abiertaEn, nombre, abierto !== "" || saliendo !== "")
+            Timer { id: despedida; interval: Movimiento.ms(600) + 20; onTriggered: pantalla.saliendo = "" }
             // Unico lugar que cambia `abierto`. Antes de cambiarlo marca la que se va (si no, se destruye sin
             // animarse) y prende el velo (niri apila por orden de llegada: asi queda debajo).
             function ir(que) {

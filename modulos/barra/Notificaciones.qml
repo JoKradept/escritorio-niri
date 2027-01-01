@@ -157,6 +157,7 @@ Cajon {
                     // En el panel salen plegadas, menos las que el usuario haya abierto.
                     plegada: panel.avisos.plegadas[modelData.id] ?? true
                     onAlternada: si => panel.avisos.plegadas[modelData.id] = si
+                    entra: panel.asentado
                     conApp: false                   // ya lo dice el rubro
                     required property var modelData
                     Layout.fillWidth: true

@@ -92,13 +92,13 @@ Item {
                 x: pastilla.visible ? 20 : 0
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, cabeza.width - x - Math.max(botones.width, rubro.interruptor ? 90 : 0) - numero.width - 20)
-                text: rubro.titulo
-                osu: rubro.anidado ? 15 : 17
-                peso: Font.Bold
+                text: rubro.titulo.toUpperCase()
+                osu: rubro.anidado ? 14 : 16
+                peso: Font.Black
                 tono: rubro.abierto ? "#ffffff" : area.containsMouse ? Tema.girar("#d6cff0") : Tema.girar("#c2b8e0")
                 Behavior on tono { Tinte {} }
             }
-            Letra { id: numero; x: letrero.x + letrero.width + 6; anchors.verticalCenter: parent.verticalCenter; visible: rubro.cuenta >= 0; text: rubro.cuenta; osu: rubro.anidado ? 14 : 16; peso: Font.Bold; tono: "#ffcc22" }
+            Letra { id: numero; x: letrero.x + letrero.width + 6; anchors.verticalCenter: parent.verticalCenter; visible: rubro.cuenta >= 0; text: rubro.cuenta; osu: rubro.anidado ? 14 : 16; peso: Font.Black; tono: "#ffcc22" }
             Suena { target: area; clic: false }
             MouseArea {
                 id: area

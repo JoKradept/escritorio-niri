@@ -10,6 +10,7 @@ Item {
     property string icono: ""
     property string ayuda: ""
     property real giro: 0
+    property bool encima: toque.containsMouse
     property real anillo: -1
     property color tonoAnillo: Tema.acento
     signal pulsado
@@ -49,7 +50,7 @@ Item {
         tam: "chico"
         rotation: boton.giro
         Behavior on rotation { NumberAnimation { duration: Movimiento.ms(220); easing.type: Easing.OutCubic } }
-        tono: toque.containsMouse ? Tema.texto : Tema.textoSuave
+        tono: boton.encima ? Tema.texto : Tema.textoSuave
     }
     Suena { target: toque; tipo: "button" }
     MouseArea {

@@ -87,7 +87,7 @@ Item {
     property bool respondiendo: false   // escribiendo en la tarjeta (Globos le da el teclado)
     property real recibida: 0           // ms (Date.now) en que llego; lo pone quien la muestra
     // Ocupada: no debe irse sola (Globos la retiene).
-    readonly property bool ocupada: encima.hovered || respondiendo || ventana.active
+    readonly property bool ocupada: encima.hovered || arrastre.active || respondiendo || ventana.active
 
     // Tiempo en pantalla (ms; 0 = sin limite, como en el panel).
     property int duracion: 0
@@ -102,7 +102,10 @@ Item {
         cuenta.duration = duracion;
         cuenta.restart();
     }
-    Component.onCompleted: contar()
+    Component.onCompleted: {
+        if (entra) { llega = 0; vista = 0; entrada.start(); }
+        contar()
+    }
     onOcupadaChanged: if (ocupada) { cuenta.stop(); llena.restart(); } else contar()
 
     // La hora, que se actualiza sola: "ahora", "5 min", "14:32".
@@ -116,48 +119,110 @@ Item {
 
     // ---- movimiento
     HoverHandler { id: encima }
-    Resorte { id: sobre; meta: encima.hovered ? 1 : 0; tipo: "suave" }
-    // Llegada: se desliza desde la derecha y aparece. Salida: se desvanece hacia su lado.
-    Resorte { id: llega; meta: 1; inicio: 0; respuesta: 0.3; freno: 0.85 }
-    Resorte { id: va; meta: 0; tipo: "suave" }
+    // Como en osu! (Notification.cs). Llega desde la derecha con un destello; borrada sale volando a la
+    // izquierda, gira y cae; ocultada sigue a la derecha; en el panel solo se desvanece.
+    property bool entra: flotante       // en el panel, solo las que llegan con el abierto
+    property real llega: 1              // 0..1
+    property real vista: 1              // opacidad
+    property real dx: 0
+    property real dy: 0
+    property point vel: Qt.point(0, 0)  // px por ms
+    // Se decide una vez: en el panel, `entra` cambia despues y las que ya estaban no deben repetirla.
+    // (Lo hace Component.onCompleted.)
+    ParallelAnimation {
+        id: entrada
+        NumberAnimation { target: tarjeta; property: "llega"; to: 1; duration: Movimiento.ms(500); easing.type: Easing.OutQuint }
+        NumberAnimation { target: tarjeta; property: "vista"; to: 1; duration: Movimiento.ms(200) }
+    }
+    // Arrastrarla: a la izquierda la borra, a la derecha la oculta; si no, regresa con rebote.
+    DragHandler {
+        id: arrastre
+        enabled: tarjeta.flotante && tarjeta.yendo === ""
+        target: null
+        onActiveTranslationChanged: {
+            if (!active) return;
+            const t = activeTranslation, l = Math.hypot(t.x, t.y), f = l > 0 ? Math.pow(l, 0.8) / l : 0;
+            const q = Math.min(1, -t.x * f / 200), e = q <= 0 ? 0 : q < 0.5 ? 8 * q * q * q * q : 1 - 8 * Math.pow(1 - q, 4);
+            tarjeta.dx = t.x * f;
+            tarjeta.dy = t.y * f * e;
+        }
+        onActiveChanged: {
+            if (active) { regresa.stop(); return; }
+            const v = centroid.velocity.x / 1000;
+            if (tarjeta.dx < -100 || v < -0.3) { tarjeta.vel = Qt.point(v, 0); tarjeta.irse("cerrar"); }
+            else if (tarjeta.dx > 30 || v > 0.3) tarjeta.irse("ocultar");
+            else regresa.restart();
+        }
+    }
+    ParallelAnimation {
+        id: regresa
+        NumberAnimation { target: tarjeta; properties: "dx,dy"; to: 0; duration: Movimiento.ms(800); easing.type: Easing.OutElastic }
+    }
+    FrameAnimation {
+        id: vuela
+        onTriggered: {
+            const ms = frameTime * 1000;
+            tarjeta.vel.y += ms * 0.005;
+            tarjeta.dx += ms * tarjeta.vel.x;
+            tarjeta.dy += ms * tarjeta.vel.y;
+        }
+    }
+
     property string yendo: ""
     function irse(como) {
         // En el panel ya esta guardada: ocultar no la quita de ahi.
         if (yendo !== "" || (como === "ocultar" && !flotante)) return;
         yendo = como;
-        va.meta = 1;
         // El espacio entre filas lo cierra la de abajo: un layout no deja que la que se va mida menos de 0.
         sigue = null;
         for (const c of parent?.children ?? [])
             if (c !== tarjeta && c.visible && c.subir !== undefined && c.y > y && (!sigue || c.y < sigue.y)) sigue = c;
         if (sigue) sigue.subir = Qt.binding(() => tarjeta.cierra);
+        const volando = flotante && como === "cerrar";
+        if (volando) { vel = Qt.point(vel.x < -0.3 ? vel.x : -0.3 - 0.5 * Math.random(), 0); vuela.start(); }
+        seVa.volando = volando;
         seVa.restart();
     }
-    // Primero se desvanece y luego cierra su hueco: las de abajo suben deslizandose. Avisa al final.
+    // Las de abajo suben a su lugar. Avisa al final.
     property real cierra: 0
     property real subir: 0              // 0..1: cuanto cerro su hueco la de arriba
     property Item sigue: null
     Layout.topMargin: -(parent?.spacing ?? 0) * subir
     SequentialAnimation {
         id: seVa
-        PauseAnimation { duration: Movimiento.ms(90) }
-        NumberAnimation { target: tarjeta; property: "cierra"; to: 1; duration: Movimiento.ms(260); easing.type: Easing.InOutCubic }
-        ScriptAction { script: { if (tarjeta.sigue) tarjeta.sigue.subir = 0; tarjeta.yendo === "ocultar" ? tarjeta.ocultar() : tarjeta.cerrar(); } }
+        property bool volando: false
+        readonly property bool oculta: tarjeta.yendo === "ocultar"
+        ParallelAnimation {
+            NumberAnimation { target: tarjeta; property: "vista"; to: 0; duration: Movimiento.ms(tarjeta.flotante ? 600 : 100); easing.type: seVa.oculta ? Easing.OutQuint : Easing.InQuad }
+            NumberAnimation { target: tarjeta; property: "llega"; to: seVa.oculta ? 1 - 400 / tarjeta.width : 1; duration: Movimiento.ms(seVa.oculta ? 600 : 1); easing.type: Easing.OutQuint }
+            SequentialAnimation {
+                PauseAnimation { duration: Movimiento.ms(seVa.volando ? 200 : tarjeta.flotante ? 0 : 100) }
+                NumberAnimation { target: tarjeta; property: "cierra"; to: 1; duration: Movimiento.ms(seVa.volando ? 300 : 150); easing.type: Easing.OutQuart }
+            }
+        }
+        ScriptAction { script: { vuela.stop(); if (tarjeta.sigue) tarjeta.sigue.subir = 0; tarjeta.yendo === "ocultar" ? tarjeta.ocultar() : tarjeta.cerrar(); } }
     }
     // Se va junto con otras (su app entera, o todas): solo se desvanece; quien la muestra la borra.
     function despedir(ms) {
         if (yendo !== "") return;
         yendo = "grupo";
-        tarda.interval = Math.max(1, ms);
-        tarda.start();
+        tarda.espera = ms;
+        tarda.restart();
     }
-    Timer { id: tarda; onTriggered: va.meta = 1 }
+    SequentialAnimation {
+        id: tarda
+        property int espera: 0
+        PauseAnimation { duration: Math.max(1, tarda.espera) }
+        NumberAnimation { target: tarjeta; property: "vista"; to: 0; duration: Movimiento.ms(100) }
+    }
 
     readonly property real k: Tema.inclinacion
-    readonly property real corrida: (flotante ? 320 : 60) * (1 - llega.valor) + 40 * va.valor
     property bool conApp: true          // decir de que app es (en el panel ya lo dice su rubro)
-    transform: Translate { x: tarjeta.corrida }
-    opacity: Math.min(1, llega.valor * 1.4) * (1 - va.valor)
+    transform: [
+        Rotation { angle: Math.min(0, tarjeta.dx * 0.1) },
+        Translate { x: tarjeta.width * (1 - tarjeta.llega) + tarjeta.dx; y: tarjeta.dy }
+    ]
+    opacity: vista
 
     implicitWidth: 280
     implicitHeight: hoja.height * (1 - cierra)
@@ -169,11 +234,11 @@ Item {
         clip: true
         width: parent.width
         // Plegar o crecer la alarga hacia abajo.
-        height: alto.valor
-        Resorte { id: alto; meta: Math.max(tarjeta.plegada ? 44 : 60, cuerpo.implicitHeight + 16); tipo: "suave"; freno: 1 }
+        height: Math.max(tarjeta.plegada ? 44 : 60, cuerpo.implicitHeight + 18)
+        Behavior on height { NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
         radius: 6
         color: encima.hovered ? Tema.superficie2 : Tema.superficie
-        Behavior on color { Tinte {} }
+        Behavior on color { ColorAnimation { duration: Movimiento.ms(200); easing.type: Easing.OutQuint } }
 
         // Clic en la tarjeta (donde no hay botones): desplegar; derecho: detalles; de en medio: borrar.
         MouseArea {
@@ -218,13 +283,14 @@ Item {
             topRightRadius: hoja.radius
             bottomRightRadius: hoja.radius
             color: Qt.rgba(0, 0, 0, quitar.containsMouse ? 0.15 : 0)
-            Behavior on color { Tinte {} }
+            Behavior on color { ColorAnimation { duration: Movimiento.ms(200); easing.type: Easing.OutQuint } }
             BotonChico {
                 anchors.centerIn: parent
                 scale: 0.85
                 enabled: false
                 activeFocusOnTab: false
-                icono: "󰅖"
+                icono: "󰄬"
+                encima: quitar.containsMouse
                 anillo: tarjeta.conTiempo ? tarjeta.queda : -1
                 tonoAnillo: tarjeta.tono
             }
@@ -239,7 +305,7 @@ Item {
         ColumnLayout {
             id: cuerpo
             x: 50
-            y: tarjeta.plegada ? (hoja.height - implicitHeight) / 2 : 8
+            y: tarjeta.plegada ? (hoja.height - implicitHeight) / 2 : 9
             width: parent.width - 50 - 32
             spacing: 4
 
@@ -249,7 +315,7 @@ Item {
                 Letra {
                     Layout.fillWidth: true
                     text: tarjeta.aviso?.summary || tarjeta.app
-                    osu: 15
+                    osu: 14
                     peso: Font.Bold
                     wrapMode: tarjeta.plegada ? Text.NoWrap : Text.Wrap
                     maximumLineCount: tarjeta.plegada ? 1 : 2
