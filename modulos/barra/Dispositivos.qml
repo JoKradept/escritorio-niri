@@ -8,6 +8,7 @@ import qs.nucleo
 // buscarlos. Como internet, no sale en lo que se graba o comparte.
 Cajon {
     id: panel
+    seccion: "red"
 
     readonly property var adaptador: Bluetooth.defaultAdapter
     readonly property var todos: adaptador ? [...adaptador.devices.values] : []

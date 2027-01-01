@@ -8,6 +8,7 @@ import qs.nucleo
 // `parte: "microfono"`, la del microfono; con "todo", juntas (si su boton esta oculto). Apagar una seccion la silencia. Clic en un aparato lo vuelve el predeterminado.
 Cajon {
     id: panel
+    seccion: "audio"
     property string parte: "todo"           // "sonido", "microfono" o "todo"
     Component.onCompleted: Paneles.conVolumen++
     Component.onDestruction: Paneles.conVolumen--

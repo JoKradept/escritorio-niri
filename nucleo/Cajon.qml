@@ -15,6 +15,7 @@ Item {
     readonly property Colores colores: Tema.barra      // ver Tema.coloresDe
     property real ancho: forma === "lateral" ? 380 : forma === "suelta" ? 400 : 360
     property real altoMaximo: 100000        // lo que cabe en la pantalla (lo pone Tablero)
+    property string seccion: ""            // la de Super+O con el detalle: agrega el renglon que la abre
     default property alias contenido: cuerpo.data
     property alias cabeza: fijoArriba.data
 
@@ -27,7 +28,7 @@ Item {
     Timer { interval: 60; running: true; onTriggered: cajon.naciendo = false }
 
     readonly property real relleno: forma === "suelta" ? 0 : forma === "lateral" ? 16 : 20
-    readonly property real altoNatural: cuerpo.implicitHeight + 2 * cuerpo.y
+    readonly property real altoNatural: cuerpo.implicitHeight + 2 * cuerpo.y + (masAjustes.active ? masAjustes.height + 8 : 0)
     implicitWidth: ancho
     implicitHeight: forma === "lateral" ? altoMaximo : Math.min(altoNatural, altoMaximo)
     width: ancho
@@ -70,6 +71,14 @@ Item {
             y: Math.min(14, cajon.relleno)
             width: cajon.width - 2 * x
             spacing: cajon.forma === "panel" ? 8 : 0
+        }
+        Loader {
+            id: masAjustes
+            active: cajon.seccion !== ""
+            x: cuerpo.x
+            y: cuerpo.y + cuerpo.implicitHeight + 8
+            width: cuerpo.width
+            sourceComponent: MasAjustes { seccion: cajon.seccion }
         }
     }
     Item { id: fijoArriba; width: parent.width; height: childrenRect.height }

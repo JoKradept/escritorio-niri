@@ -6,6 +6,7 @@ import qs.nucleo
 // Ventanita de energia: la bateria, el modo de energia, el brillo de cada monitor y el modo juego.
 Cajon {
     id: panel
+    seccion: "energia"
     readonly property var pila: UPower.devices.values.find(d => d.isLaptopBattery) ?? null
     readonly property var total: UPower.displayDevice
 

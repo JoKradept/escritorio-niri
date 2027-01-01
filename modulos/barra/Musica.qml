@@ -71,10 +71,10 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: musica.abrir()
     }
-    Globo {
-        visible: zona.containsMouse && !musica.abierta
-        texto: [musica.reproductor?.trackTitle, musica.reproductor?.trackArtist, musica.reproductor?.identity].filter(t => t).join(" · ")
-               + (musica.cuantos > 1 ? "\nClic: elegir reproductor (hay " + musica.cuantos + ")" : "")
+    RotuloArriba {
+        mostrar: zona.containsMouse && !musica.abierta
+        titulo: musica.reproductor?.trackTitle || musica.reproductor?.identity || ""
+        detalle: [musica.reproductor?.trackArtist, musica.reproductor?.identity, musica.cuantos > 1 ? "clic para elegir entre " + musica.cuantos : ""].filter(t => t && t !== titulo).join(" · ")
     }
 
     Row {

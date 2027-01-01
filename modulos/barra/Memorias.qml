@@ -6,6 +6,7 @@ import qs.nucleo
 // particion: la monta, o si ya esta montada la abre (en yazi).
 Cajon {
     id: panel
+    seccion: "almacenamiento"
 
     property var con
 

@@ -7,6 +7,7 @@ import qs.nucleo
 // avisan; luego los avisos (los de una misma app, apilados). Lo demas se cambia en los ajustes.
 Cajon {
     id: panel
+    seccion: "notificaciones"
     forma: "lateral"
 
     property var avisos

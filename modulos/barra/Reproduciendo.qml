@@ -242,6 +242,7 @@ Cajon {
                 valor: (panel.telefono ? panel.flujo?.audio?.volume : panel.reproductor?.volume) ?? 0
                 onMovido: v => { if (!panel.telefono) panel.reproductor.volume = v; else if (panel.flujo?.audio) panel.flujo.audio.volume = v; }
             }
+            MasAjustes { Layout.topMargin: 6; Layout.leftMargin: 10; Layout.rightMargin: 10; seccion: "audio" }
         }
     }
 }

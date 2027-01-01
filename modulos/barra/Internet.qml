@@ -8,6 +8,7 @@ import qs.nucleo
 // No sale en lo que se graba o comparte, salvo que se prenda en los ajustes; con el QR, nunca (lleva la contrasena).
 Cajon {
     id: panel
+    seccion: "red"
 
     signal cerrar
     property var con

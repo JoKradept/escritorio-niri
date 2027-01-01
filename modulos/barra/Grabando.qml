@@ -8,6 +8,7 @@ import qs.nucleo
 // antes de que salga el selector de niri (el modulo grabar espera), asi no se estorban ni salen en la foto.
 Cajon {
     id: panel
+    seccion: "grabar"
 
     property var niri
     signal cerrar

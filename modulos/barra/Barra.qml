@@ -225,6 +225,8 @@ Scope {
                     if (pantalla.llamada) asomada.restart();
                 }
             }
+            // «Mas ajustes»: la ventanita ya cumplio, aunque los ajustes salgan en la otra pantalla.
+            Connections { target: Secciones; function onDestinoChanged() { if (Secciones.destino !== "") pantalla.ir(""); } function onSaltar() { pantalla.ir(""); } }
             Timer { id: asomada; interval: 3000; onTriggered: if (!pantalla.encima && pantalla.abierto === "") pantalla.llamada = false }
             Timer { id: pedida; property string que: ""; property var boton: null; interval: 120; onTriggered: pantalla.alternar(que, boton) }
             function alternar(que, boton) {
