@@ -128,64 +128,74 @@ Cajon {
             onAlternado: panel.con.ponerAvion(!prendido, panel.wifi?.encendido ? panel.wifi.rutaTarjeta : "")
         }
     }
-    NotaCajon {
-        visible: panel.verPreparar && !(panel.wifi?.hotspotListo ?? false)
-        text: "Prepara el hotspot una vez, en una terminal:\nsudo " + Quickshell.shellPath("modulos/barra/sistema/instalar-hotspot.sh")
+    Aparece {
+        mostrar: panel.verPreparar && !(panel.wifi?.hotspotListo ?? false)
+        NotaCajon {
+            text: "Prepara el hotspot una vez, en una terminal:\nsudo " + Quickshell.shellPath("modulos/barra/sistema/instalar-hotspot.sh")
+        }
     }
 
     // ---- el QR para que otro telefono o equipo se conecte (WiFi o hotspot), o la contrasena que falta
     Rubro {
-        visible: (panel.wifi?.qr ?? "") !== "" || (panel.wifi?.faltaClave ?? false)
+        mostrar: (panel.wifi?.qr ?? "") !== "" || (panel.wifi?.faltaClave ?? false)
         titulo: "QR · " + (panel.wifi?.compartiendo ?? "")
         acciones: [{ texto: "Ocultar", hacer: () => panel.wifi.cerrarQr() }]
         // La contrasena no estaba en el llavero (la red se guardo fuera de la barra).
-        NotaCajon {
-            visible: panel.wifi?.faltaClave ?? false
-            text: "Escribe la contraseña de " + (panel.wifi?.compartiendo ?? "") + " una vez: se guarda en tu llavero para las próximas."
-        }
-        RowLayout {
-            visible: panel.wifi?.faltaClave ?? false
-            Layout.fillWidth: true
-            spacing: 4
-            CampoCajon {
-                id: claveCompartir
-                onAceptado: hacer.pulsado()
-                onVisibleChanged: if (visible) enfocar(); else limpiar()
-            }
-            BotonCajon {
-                id: hacer
-                texto: "Hacer QR"
-                enabled: claveCompartir.texto !== ""
-                onPulsado: if (claveCompartir.texto !== "") panel.wifi.compartirCon(claveCompartir.texto)
+        Aparece {
+            mostrar: panel.wifi?.faltaClave ?? false
+            NotaCajon {
+                text: "Escribe la contraseña de " + (panel.wifi?.compartiendo ?? "") + " una vez: se guarda en tu llavero para las próximas."
             }
         }
-        Image {
-            visible: (panel.wifi?.qr ?? "") !== ""
-            Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 200
-            Layout.preferredHeight: 200
-            source: panel.wifi?.qr ?? ""
-            fillMode: Image.PreserveAspectFit
-            smooth: false
-            cache: false
+        Aparece {
+            mostrar: panel.wifi?.faltaClave ?? false
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 4
+                CampoCajon {
+                    id: claveCompartir
+                    onAceptado: hacer.pulsado()
+                    onVisibleChanged: if (visible) enfocar(); else limpiar()
+                }
+                BotonCajon {
+                    id: hacer
+                    texto: "Hacer QR"
+                    enabled: claveCompartir.texto !== ""
+                    onPulsado: if (claveCompartir.texto !== "") panel.wifi.compartirCon(claveCompartir.texto)
+                }
+            }
         }
-        NotaCajon { visible: (panel.wifi?.qr ?? "") !== ""; horizontalAlignment: Text.AlignHCenter; text: "Escanéalo con la cámara del teléfono" }
+        Aparece {
+            mostrar: (panel.wifi?.qr ?? "") !== ""
+            Image {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: 200
+                Layout.preferredHeight: 200
+                source: panel.wifi?.qr ?? ""
+                fillMode: Image.PreserveAspectFit
+                smooth: false
+                cache: false
+            }
+        }
+        Aparece { mostrar: (panel.wifi?.qr ?? "") !== ""; NotaCajon { horizontalAlignment: Text.AlignHCenter; text: "Escanéalo con la cámara del teléfono" } }
     }
 
     // ---- redes WiFi
     Rubro {
-        visible: panel.enWifi && panel.hayWifi
+        mostrar: panel.enWifi && panel.hayWifi
         titulo: "Redes"
         acciones: [{ texto: panel.wifi?.leyendo ? "Cancelar" : "Leer un QR", hacer: () => panel.wifi.leyendo ? panel.wifi.pararQr() : panel.wifi.leerQr() },
                    { texto: panel.wifi?.buscando ? "Buscando…" : "Buscar", hacer: () => panel.wifi.escanear() }]
-        Renglon {
-            visible: panel.wifi?.leyendo ?? false
-            icono: "󰄀"
-            texto: "Leyendo QR…"
-            detalle: "Apunta la cámara al QR de la red"
-            elegida: true
-            tono: Tema.amarillo
-            onPulsada: panel.wifi.pararQr()
+        Aparece {
+            mostrar: panel.wifi?.leyendo ?? false
+            Renglon {
+                icono: "󰄀"
+                texto: "Leyendo QR…"
+                detalle: "Apunta la cámara al QR de la red"
+                elegida: true
+                tono: Tema.amarillo
+                onPulsada: panel.wifi.pararQr()
+            }
         }
     Component {
         id: cRed
@@ -220,40 +230,42 @@ Cajon {
                     }
                 ]
             }
-            RowLayout {
-                visible: red.pide
-                Layout.fillWidth: true
-                spacing: 4
-                CampoCajon {
-                    id: claveNueva
-                    onAceptado: entrar.pulsado()
-                    onVisibleChanged: if (visible) enfocar(); else limpiar()
-                }
-                BotonCajon {
-                    id: entrar
-                    texto: "Entrar"
-                    enabled: claveNueva.texto !== ""
-                    onPulsado: { if (claveNueva.texto === "") return; panel.wifi.conectar(red.modelData.nombre, claveNueva.texto); panel.pidiendo = ""; }
+            Aparece {
+                mostrar: red.pide
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    CampoCajon {
+                        id: claveNueva
+                        onAceptado: entrar.pulsado()
+                        onVisibleChanged: if (visible) enfocar(); else limpiar()
+                    }
+                    BotonCajon {
+                        id: entrar
+                        texto: "Entrar"
+                        enabled: claveNueva.texto !== ""
+                        onPulsado: { if (claveNueva.texto === "") return; panel.wifi.conectar(red.modelData.nombre, claveNueva.texto); panel.pidiendo = ""; }
+                    }
                 }
             }
         }
     }
-        // ScriptModel: al releer la lista no se rehace lo que sigue igual (se perdia la contrasena a medio escribir).
-        Repeater { model: ScriptModel { values: panel.redes.filter(r => r.conectada); objectProp: "ruta" } delegate: cRed }
+        // Vivos: al releer la lista no se rehace lo que sigue igual (se perdia la contrasena a medio escribir).
+        Vivos { valores: panel.redes.filter(r => r.conectada); clave: r => r.ruta; fila: cRed }
         // Sin conexion, las redes son lo que se viene a buscar.
-        Repeater { model: ScriptModel { values: panel.wifi?.conectada ? [] : panel.otras; objectProp: "ruta" } delegate: cRed }
+        Vivos { valores: panel.wifi?.conectada ? [] : panel.otras; clave: r => r.ruta; fila: cRed }
         Rubro {
-            visible: (panel.wifi?.conectada ?? null) !== null && cuenta > 0
+            mostrar: (panel.wifi?.conectada ?? null) !== null && cuenta > 0
             titulo: "Otras redes"
             recogido: true
-            cuenta: panel.otras.length
-            Repeater { model: ScriptModel { values: panel.wifi?.conectada ? panel.otras : []; objectProp: "ruta" } delegate: cRed }
+            cuenta: panel.otras.length || -1
+            Vivos { valores: panel.wifi?.conectada ? panel.otras : []; clave: r => r.ruta; fila: cRed }
         }
     }
 
     // ---- hotspot
     Rubro {
-        visible: panel.wifi?.hotspotActivo ?? false
+        mostrar: panel.wifi?.hotspotActivo ?? false
         titulo: "Hotspot"
         acciones: [{ texto: "Ver QR", hacer: () => panel.wifi.compartirHotspot() }]
         NotaCajon { text: "Nombre"; tono: Tema.panel.contenido }
@@ -261,23 +273,26 @@ Cajon {
         NotaCajon { text: "Contraseña"; tono: Tema.panel.contenido }
         CampoCajon { id: claveHotspot; texto: panel.wifi?.hotspotClave ?? ""; pista: "8 o más letras" }
         // Los cambios piden volver a levantarlo.
-        BotonCajon {
-            visible: nombreHotspot.texto !== panel.wifi?.hotspotNombre || claveHotspot.texto !== panel.wifi?.hotspotClave
-            enabled: nombreHotspot.texto !== "" && claveHotspot.texto.length >= 8
-            Layout.fillWidth: true
-            texto: claveHotspot.texto.length < 8 ? "La contraseña necesita 8 letras" : "Guardar y reiniciar el hotspot"
-            onPulsado: { if (!enabled) return; panel.wifi.guardarHotspot(nombreHotspot.texto, claveHotspot.texto); panel.wifi.prenderHotspot(); }
+        Aparece {
+            mostrar: nombreHotspot.texto !== panel.wifi?.hotspotNombre || claveHotspot.texto !== panel.wifi?.hotspotClave
+            BotonCajon {
+                enabled: nombreHotspot.texto !== "" && claveHotspot.texto.length >= 8
+                Layout.fillWidth: true
+                texto: claveHotspot.texto.length < 8 ? "La contraseña necesita 8 letras" : "Guardar y reiniciar el hotspot"
+                onPulsado: { if (!enabled) return; panel.wifi.guardarHotspot(nombreHotspot.texto, claveHotspot.texto); panel.wifi.prenderHotspot(); }
+            }
         }
     }
 
     // ---- VPN: los equipos de Tailscale (los desconectados, al pedirlos) y los tuneles de WireGuard
     Rubro {
         readonly property int lejos: panel.pares.filter(p => !p.en_linea).length
-        visible: panel.enTailscale
+        mostrar: panel.enTailscale
         titulo: "Equipos en Tailscale"
         acciones: lejos > 0 ? [{ texto: panel.todosLosPares ? "Ver menos" : "Ver todos", hacer: () => panel.todosLosPares = !panel.todosLosPares }] : []
-        Repeater {
-            model: [{ nombre: "Esta computadora", ip: panel.con.tailscale?.ip ?? "", en_linea: true, yo: true }]
+        Vivos {
+            clave: p => (p.yo ? "yo " : "") + p.nombre + p.ip
+            valores: [{ nombre: "Esta computadora", ip: panel.con.tailscale?.ip ?? "", en_linea: true, yo: true }]
                 .concat(panel.pares.filter(p => p.en_linea || panel.todosLosPares))
             Renglon {
                 required property var modelData
@@ -292,12 +307,13 @@ Cajon {
         }
     }
     Rubro {
-        visible: panel.con.hayWg
+        mostrar: panel.con.hayWg
         titulo: "Túneles WireGuard"
         ayuda: "Elige el archivo .conf que te dio tu servidor"
         acciones: panel.con.agregandoTunel ? [] : [{ texto: "Agregar VPN", hacer: () => { panel.con.agregarTunel(); panel.cerrar(); } }]
-        Repeater {
-            model: panel.con.tuneles
+        Vivos {
+            clave: t => t.nombre
+            valores: panel.con.tuneles
             Renglon {
                 required property var modelData
                 pulsable: false

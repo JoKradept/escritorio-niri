@@ -88,10 +88,11 @@ Cajon {
         }
     }
     Rubro {
-        visible: panel.salidas.length > 0
+        mostrar: panel.salidas.length > 0
         titulo: "Suena por"
-        Repeater {
-            model: panel.salidas
+        Vivos {
+            clave: n => n.id
+            valores: panel.salidas
             Renglon {
                 required property var modelData
                 icono: panel.iconoDe(modelData)
@@ -102,10 +103,11 @@ Cajon {
         }
     }
     Rubro {
-        visible: panel.apps.length > 0
+        mostrar: panel.apps.length > 0
         titulo: "Aplicaciones"
-        Repeater {
-            model: panel.apps
+        Vivos {
+            clave: a => a.clave
+            valores: panel.apps
             RenglonBarra {
                 required property var modelData
                 icono: apagado ? "󰖁" : "󰕾"
@@ -120,7 +122,7 @@ Cajon {
         }
     }
     Rubro {
-        visible: panel.entradas.length > 0
+        mostrar: panel.entradas.length > 0
         titulo: "Micrófono"
         recogido: true
         RenglonBarra {
@@ -132,8 +134,9 @@ Cajon {
             onMovido: v => { if (panel.entrada?.audio) panel.entrada.audio.volume = v; }
             onAlternado: if (panel.entrada?.audio) panel.entrada.audio.muted = !panel.entrada.audio.muted
         }
-        Repeater {
-            model: panel.entradas
+        Vivos {
+            clave: n => n.id
+            valores: panel.entradas
             Renglon {
                 required property var modelData
                 icono: panel.iconoDe(modelData)
@@ -147,10 +150,11 @@ Cajon {
         titulo: "Sonidos del escritorio"
         recogido: true
         acciones: [{ texto: Sonidos.perfil === "mudo" ? "Activar" : "Silenciar", hacer: () => Sonidos.prender(Sonidos.perfil === "mudo") }]
-        NotaCajon { visible: Sonidos.perfil === "mudo"; text: "Están silenciados." }
-        Repeater {
+        Aparece { mostrar: Sonidos.perfil === "mudo"; NotaCajon { text: "Están silenciados." } }
+        Vivos {
+            clave: t => t.clave
             // Las canciones del menu, solo si se usan.
-            model: Sonidos.perfil === "mudo" ? [] : Preferencias.leer("aplicaciones.disenos", false) === true
+            valores: Sonidos.perfil === "mudo" ? [] : Preferencias.leer("aplicaciones.disenos", false) === true
                 ? Sonidos.tipos.concat([{ clave: "aplicaciones.disenoVolumen", texto: "Canciones", icono: "󰎈" }]) : Sonidos.tipos
             RenglonBarra {
                 required property var modelData

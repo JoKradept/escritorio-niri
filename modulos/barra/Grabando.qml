@@ -23,29 +23,34 @@ Cajon {
     property real ahora: Date.now()
     Timer { running: panel.graba !== null; interval: 1000; repeat: true; onTriggered: panel.ahora = Date.now() }
 
-    TarjetaEstado {
-        visible: panel.graba !== null
-        readonly property int s: Math.max(0, Math.floor((panel.graba?.pausado || panel.ahora / 1000) - (panel.graba?.desde ?? 0) - (panel.graba?.perdido ?? 0)))
-        readonly property string cual: panel.graba?.que ?? ""
-        icono: "󰑊"
-        tono: "#d93a5c"
-        titulo: (panel.graba?.desde ?? 0) > 0 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "Preparando…"
-        detalle: panel.graba?.pausado ? "En pausa" : "Grabando " + (cual.startsWith("pantalla:") ? "la pantalla " + cual.slice(9) : cual === "ventana" ? "una ventana" : "una sección")
+    Aparece {
+        mostrar: panel.graba !== null
+        TarjetaEstado {
+            readonly property int s: Math.max(0, Math.floor((panel.graba?.pausado || panel.ahora / 1000) - (panel.graba?.desde ?? 0) - (panel.graba?.perdido ?? 0)))
+            readonly property string cual: panel.graba?.que ?? ""
+            icono: "󰑊"
+            tono: "#d93a5c"
+            titulo: (panel.graba?.desde ?? 0) > 0 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "Preparando…"
+            detalle: panel.graba?.pausado ? "En pausa" : "Grabando " + (cual.startsWith("pantalla:") ? "la pantalla " + cual.slice(9) : cual === "ventana" ? "una ventana" : "una sección")
+        }
     }
-    Baldosa {
-        visible: panel.graba !== null
-        icono: "󰓛"
-        titulo: "Detener y guardar"
-        detalle: ""
-        prendido: true
-        tono: "#b82e4b"
-        onAlternado: Paneles.llamar("grabar", "detener")
+    Aparece {
+        mostrar: panel.graba !== null
+        Baldosa {
+            icono: "󰓛"
+            titulo: "Detener y guardar"
+            detalle: ""
+            prendido: true
+            tono: "#b82e4b"
+            onAlternado: Paneles.llamar("grabar", "detener")
+        }
     }
     Rubro {
-        visible: panel.niri.compartiendo
+        mostrar: panel.niri.compartiendo
         titulo: "Compartiendo"
-        Repeater {
-            model: panel.niri.casts
+        Vivos {
+            clave: c => panel.niri.clave(c)
+            valores: panel.niri.casts
             Renglon {
                 required property var modelData
                 pulsable: false
@@ -80,11 +85,13 @@ Cajon {
         }
         Renglon { icono: "󰖯"; texto: "Ventana"; detalle: "Haz clic en la que quieras"; onPulsada: panel.capturar("ventana") }
         Renglon { icono: "󰆞"; texto: "Sección"; detalle: "Arrastra para marcarla y dibuja encima"; onPulsada: panel.capturar("seccion") }
-        BotonCajon {
-            visible: panel.graba === null
-            Layout.fillWidth: true
-            texto: "Grabar video…"
-            onPulsado: { panel.cerrar(); Paneles.llamar("grabar", "alternar"); }
+        Aparece {
+            mostrar: panel.graba === null
+            BotonCajon {
+                Layout.fillWidth: true
+                texto: "Grabar video…"
+                onPulsado: { panel.cerrar(); Paneles.llamar("grabar", "alternar"); }
+            }
         }
     }
 }

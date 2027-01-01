@@ -9,9 +9,10 @@ Cajon {
 
     property var con
 
-    NotaCajon { visible: panel.con.memorias.length === 0; text: "No hay memorias conectadas." }
-    Repeater {
-        model: panel.con.memorias
+    Aparece { mostrar: panel.con.memorias.length === 0; NotaCajon { text: "No hay memorias conectadas." } }
+    Vivos {
+        clave: m => m.ruta
+        valores: panel.con.memorias
         ColumnLayout {
             id: memoria
             required property var modelData
@@ -29,8 +30,9 @@ Cajon {
                 pregunta: "¿Expulsar?"
                 onAlternado: if (prendido) panel.con.expulsar(memoria.modelData); else panel.con.montar(memoria.modelData, memoria.modelData.particiones)
             }
-            Repeater {
-                model: memoria.modelData.particiones
+            Vivos {
+                clave: p => p.ruta
+                valores: memoria.modelData.particiones
                 Renglon {
                     required property var modelData
                     icono: modelData.montada ? "󰉋" : "󰋊"

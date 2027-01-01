@@ -37,6 +37,7 @@ Item {
     readonly property bool suena: true      // tocar() ya pone el sonido (ver Tema.tecla)
     readonly property color letra: seguro ? Tema.textoSobreColor : "#ffffff"
     Layout.fillWidth: true
+    width: parent?.celda ?? implicitWidth  // en una Cuadricula
     implicitHeight: 54
     opacity: (enabled ? 1 : 0.4) * llegada.opacidad
     transform: Translate { x: llegada.corrida }

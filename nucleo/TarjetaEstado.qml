@@ -17,7 +17,10 @@ Rectangle {
     default property alias contenido: abajo.data
 
     Layout.fillWidth: true
-    implicitHeight: columna.implicitHeight + 26
+    implicitHeight: alto.valor
+    Resorte { id: alto; meta: columna.implicitHeight + 26; dura: 300; animar: tarjeta.asentada }
+    property bool asentada: false           // al abrirse no crece
+    Timer { interval: 400; running: true; onTriggered: tarjeta.asentada = true }
     radius: 9
     gradient: Gradient {
         orientation: Gradient.Horizontal

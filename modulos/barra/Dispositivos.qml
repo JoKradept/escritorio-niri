@@ -48,28 +48,30 @@ Cajon {
                : !uno ? "Elige uno de tus aparatos o busca uno nuevo"
                : panel.unidos.length > 1 ? "y " + (panel.unidos.length - 1) + " más" : panel.pila(uno) || "Conectado"
     }
-    Cuadricula {
-        visible: panel.adaptador !== null
-        Baldosa {
-            icono: "󰂯"
-            titulo: "Bluetooth"
-            prendido: panel.prendido
-            confirmar: prendido && panel.unidos.length > 0
-            pregunta: panel.unidos.length === 1 ? "¿Desconectar 1 aparato?" : "¿Desconectar " + panel.unidos.length + "?"
-            onAlternado: panel.adaptador.enabled = !prendido
-        }
-        Baldosa {
-            enabled: panel.prendido
-            icono: "󰈈"
-            titulo: "Visible"
-            prendido: panel.adaptador?.discoverable ?? false
-            readonly property int minutos: Math.round((panel.adaptador?.discoverableTimeout ?? 0) / 60)
-            detalle: !prendido ? "No te encuentran" : minutos > 0 ? "Por " + minutos + " min" : "Te encuentran"
-            ayuda: "Que otros aparatos te encuentren como «" + (panel.adaptador?.name ?? "") + "»"
-            onAlternado: {
-                const si = !prendido;
-                if (si) panel.adaptador.pairable = true;    // visible sin esto: lo ven, pero rechaza a todos
-                panel.adaptador.discoverable = si;
+    Aparece {
+        mostrar: panel.adaptador !== null
+        Cuadricula {
+            Baldosa {
+                icono: "󰂯"
+                titulo: "Bluetooth"
+                prendido: panel.prendido
+                confirmar: prendido && panel.unidos.length > 0
+                pregunta: panel.unidos.length === 1 ? "¿Desconectar 1 aparato?" : "¿Desconectar " + panel.unidos.length + "?"
+                onAlternado: panel.adaptador.enabled = !prendido
+            }
+            Baldosa {
+                enabled: panel.prendido
+                icono: "󰈈"
+                titulo: "Visible"
+                prendido: panel.adaptador?.discoverable ?? false
+                readonly property int minutos: Math.round((panel.adaptador?.discoverableTimeout ?? 0) / 60)
+                detalle: !prendido ? "No te encuentran" : minutos > 0 ? "Por " + minutos + " min" : "Te encuentran"
+                ayuda: "Que otros aparatos te encuentren como «" + (panel.adaptador?.name ?? "") + "»"
+                onAlternado: {
+                    const si = !prendido;
+                    if (si) panel.adaptador.pairable = true;    // visible sin esto: lo ven, pero rechaza a todos
+                    panel.adaptador.discoverable = si;
+                }
             }
         }
     }
@@ -88,18 +90,18 @@ Cajon {
         }
     }
     Rubro {
-        visible: panel.prendido && panel.mios.length > 0
+        mostrar: panel.prendido && panel.mios.length > 0
         titulo: "Mis aparatos"
-        Repeater { model: panel.unidos; delegate: aparato }
-        Repeater { model: panel.otros; delegate: aparato }
+        Vivos { valores: panel.mios; clave: a => a.address; fila: aparato }
     }
     Rubro {
-        visible: panel.prendido
+        mostrar: panel.prendido
         titulo: "Nuevos"
         acciones: [{ texto: panel.buscando ? "Detener" : "Buscar", hacer: () => panel.adaptador.discovering = !panel.buscando }]
-        NotaCajon { visible: panel.nuevos.length === 0 || !panel.buscando; text: panel.buscando ? "Buscando aparatos…" : "Pon tu aparato en modo de emparejar y pulsa Buscar." }
-        Repeater {
-            model: panel.buscando ? panel.nuevos : []
+        Aparece { mostrar: panel.nuevos.length === 0 || !panel.buscando; NotaCajon { text: panel.buscando ? "Buscando aparatos…" : "Pon tu aparato en modo de emparejar y pulsa Buscar." } }
+        Vivos {
+            clave: a => a.address
+            valores: panel.buscando ? panel.nuevos : []
             Renglon {
                 required property var modelData
                 icono: panel.iconoDe(modelData)

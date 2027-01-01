@@ -4,7 +4,7 @@ import qs.nucleo
 
 // Contenido de una ventanita de la barra, como los paneles que abre la barra de osu!: gris liso.
 // Arriba una TarjetaEstado con lo importante, luego las Baldosas que se prenden y los Rubros; si no caben, se
-// desplaza (`cabeza` y `pie` se quedan fijos). Lo muestra Tablero. `forma`:
+// desplaza (`cabeza` se queda fija). Lo muestra Tablero. `forma`:
 //   "panel":   cuelga de la barra, bajo su boton (el de la cuenta, LoginOverlay: 360 de ancho)
 //   "lateral": pegado a la orilla derecha y de alto completo (NotificationOverlay; mas ancha: 380)
 //   "suelta":  una tarjeta con margen y sin fondo propio (NowPlayingOverlay: 400)
@@ -17,11 +17,14 @@ Item {
     property real altoMaximo: 100000        // lo que cabe en la pantalla (lo pone Tablero)
     default property alias contenido: cuerpo.data
     property alias cabeza: fijoArriba.data
-    property alias pie: fijoAbajo.data
 
     // Recien abierto: los Renglones entran en cascada. Despues ya no, aunque cambie la lista.
     property bool recien: true
     Timer { interval: 400; running: true; onTriggered: cajon.recien = false }
+
+    // Mientras se arma: lo que ya estaba no se despliega (ver Aparece).
+    property bool naciendo: true
+    Timer { interval: 60; running: true; onTriggered: cajon.naciendo = false }
 
     readonly property real relleno: forma === "suelta" ? 0 : 16
     readonly property real altoNatural: cuerpo.implicitHeight + 2 * relleno
@@ -34,7 +37,7 @@ Item {
         id: vista
         y: fijoArriba.height
         width: parent.width
-        height: parent.height - fijoArriba.height - fijoAbajo.height
+        height: parent.height - fijoArriba.height
         contentWidth: width
         contentHeight: cajon.altoNatural
         contentY: rec.valor
@@ -70,7 +73,6 @@ Item {
         }
     }
     Item { id: fijoArriba; width: parent.width; height: childrenRect.height }
-    Item { id: fijoAbajo; y: parent.height - height; width: parent.width; height: childrenRect.height }
     BarraScroll {
         visible: vista.desborda
         anchors.fill: vista

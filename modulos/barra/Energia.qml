@@ -23,23 +23,27 @@ Cajon {
         return [t, v].filter(x => x !== "").join(" · ");
     }
 
-    TarjetaEstado {
-        visible: panel.pila !== null
-        icono: Tema.pila(panel.total?.percentage ?? 0, !UPower.onBattery)
-        tono: UPower.onBattery && (panel.total?.percentage ?? 1) <= 0.2 ? "#d93a5c" : "#7a55ee"
-        titulo: Math.round((panel.total?.percentage ?? 0) * 100) + " %"
-        detalle: [panel.estado, panel.resto].filter(t => t !== "").join(" · ")
+    Aparece {
+        mostrar: panel.pila !== null
+        TarjetaEstado {
+            icono: Tema.pila(panel.total?.percentage ?? 0, !UPower.onBattery)
+            tono: UPower.onBattery && (panel.total?.percentage ?? 1) <= 0.2 ? "#d93a5c" : "#7a55ee"
+            titulo: Math.round((panel.total?.percentage ?? 0) * 100) + " %"
+            detalle: [panel.estado, panel.resto].filter(t => t !== "").join(" · ")
+        }
     }
-    Franja {
-        visible: panel.pila !== null
-        Layout.fillWidth: true
-        opciones: [
-            { valor: PowerProfile.PowerSaver, icono: "󰌪", texto: "Ahorro", ayuda: "Menos potencia, más batería" },
-            { valor: PowerProfile.Balanced, icono: "󰗑", texto: "Normal", ayuda: "Equilibrado: para el uso de diario" },
-            { valor: PowerProfile.Performance, icono: "󰓅", texto: "Máximo", ayuda: "Rendimiento: toda la potencia, más calor" }
-        ].filter(m => m.valor !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
-        valor: PowerProfiles.profile
-        onElegido: v => PowerProfiles.profile = v
+    Aparece {
+        mostrar: panel.pila !== null
+        Franja {
+            Layout.fillWidth: true
+            opciones: [
+                { valor: PowerProfile.PowerSaver, icono: "󰌪", texto: "Ahorro", ayuda: "Menos potencia, más batería" },
+                { valor: PowerProfile.Balanced, icono: "󰗑", texto: "Normal", ayuda: "Equilibrado: para el uso de diario" },
+                { valor: PowerProfile.Performance, icono: "󰓅", texto: "Máximo", ayuda: "Rendimiento: toda la potencia, más calor" }
+            ].filter(m => m.valor !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
+            valor: PowerProfiles.profile
+            onElegido: v => PowerProfiles.profile = v
+        }
     }
     Luz {}
     Cuadricula {

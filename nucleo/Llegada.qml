@@ -23,6 +23,7 @@ Resorte {
     }
     // Lugar entre los hermanos que cumplan `marca` (nombre de una propiedad en true).
     function lugarDe(elemento, marca) {
+        if (elemento.parent?.parent?.parent?.envuelve) elemento = elemento.parent.parent.parent;       // en una lista viva
         let n = 0;
         for (const h of elemento.parent ? elemento.parent.children : []) {
             if (h === elemento) break;
