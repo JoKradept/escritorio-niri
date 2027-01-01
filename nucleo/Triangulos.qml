@@ -12,22 +12,27 @@ ShaderEffect {
 
     property string semilla: ""
     property color tono: Tema.texto
+    property color tonoAbajo: tono          // en la orilla de abajo
     property bool mover: false
     property bool relleno: true
     property int cantidad: 7                // hasta 40
     property real vuelta: 14000             // ms en recorrer su propio alto
+    property var lados: [100, 70, 45]       // de cada capa, mas hasta `varia`
+    property real varia: 30
+    property var demoras: [0.8, 1.15, 1.7]  // vueltas que tarda cada capa en recorrer un paso
+    property real reloj: ritmo.t            // ms; con uno propio, `mover` sobra (ver Logo)
     property real radio: 0
     property real sesgo: 0                  // dentro de una Forma: su inclinacion, para que salgan derechos
 
-    fragmentShader: Qt.resolvedUrl("sombras/triangulos.frag.qsb")
+    fragmentShader: Qt.resolvedUrl("sombras/triangulos2.frag.qsb")
     // Rellenos, si en un paso ni avanzan medio punto, con la mitad se ven igual. Las lineas no: se notan a saltos.
     Ritmo { id: ritmo; cada: tri.relleno && tri.paso / (tri.vuelta * 0.8) * Pulso.cada < 0.5 ? 2 : 1; activo: tri.mover && tri.visible && (tri.Window.window?.visible ?? false) }
 
     // El dibujo se repite cada `paso` de alto para que al dar la vuelta no se note.
     readonly property real paso: Math.max(140, height * 2)
     readonly property vector2d tamano: Qt.vector2d(width, height)
-    readonly property vector3d va: Qt.vector3d(ritmo.t / (vuelta * 0.8) % 1, ritmo.t / (vuelta * 1.15) % 1, ritmo.t / (vuelta * 1.7) % 1)
-    readonly property real trazo: relleno ? 0 : 1.2
+    readonly property vector3d va: Qt.vector3d(reloj / (vuelta * demoras[0]) % 1, reloj / (vuelta * demoras[1]) % 1, reloj / (vuelta * demoras[2]) % 1)
+    property real trazo: relleno ? 0 : 1.2
     readonly property real cuantos: lista.length
 
     // x como parte del ancho, y como parte del paso, lado, y capa * 2 + que tan marcado va.
@@ -40,7 +45,7 @@ ShaderEffect {
             for (let i = 0; i < 3; i++) azar();     // semillas parecidas empiezan parecido
             const n = Math.ceil((cantidad - capa) / 3);
             for (let i = 0; i < n; i++) {
-                const lado = [100, 70, 45][capa] + azar() * 30, x = (i * 3 + capa + azar()) / cantidad, y = (i + azar()) / n;
+                const lado = lados[capa] + azar() * varia, x = (i * 3 + capa + azar()) / cantidad, y = (i + azar()) / n;
                 todos.push([x, y, lado, capa * 2 + (relleno ? 0.35 + 0.65 * ((i * 0.618 + capa * 0.37 + x) % 1) : 1)]);
             }
         }

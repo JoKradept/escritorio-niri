@@ -24,7 +24,7 @@ Item {
         color: area.containsMouse ? Tema.claro(boton.tono, 0.2) : boton.tono
         Behavior on color { ColorAnimation { duration: Movimiento.ms(300); easing.type: Easing.OutQuint } }
     }
-    Triangulos { anchors.fill: parent; radio: boton.radio; semilla: boton.texto; relleno: false; cantidad: 3; tono: Tema.claro(boton.tono, 0.25) }
+    Triangulos { anchors.fill: parent; radio: boton.radio; semilla: boton.texto; relleno: false; cantidad: 3; tono: Tema.claro(boton.tono, 0.25); mover: true }
     Row {
         id: letrero
         anchors.centerIn: parent
