@@ -162,6 +162,10 @@ Singleton {
     // Colores de los rangos de osu!.
     readonly property var rangos: ({ X: "#de31ae", S: "#02b5c3", A: "#88da20", B: "#e3b130", C: "#ff8e5d", D: "#ff5a5a" })
 
+    // Aclarar y oscurecer como osu! (Lighten y Darken), y una mezcla.
+    function claro(c, n) { const q = Qt.color(c); return Qt.rgba(Math.min(1, q.r * (1 + n)), Math.min(1, q.g * (1 + n)), Math.min(1, q.b * (1 + n)), q.a); }
+    function oscuro(c, n) { const q = Qt.color(c); return Qt.rgba(q.r / (1 + n), q.g / (1 + n), q.b / (1 + n), q.a); }
+    function mezcla(c, d, n) { const q = Qt.color(c), w = Qt.color(d); return Qt.rgba(q.r + (w.r - q.r) * n, q.g + (w.g - q.g) * n, q.b + (w.b - q.b) * n, 1); }
     function alfa(c, a) {
         // Acepta tambien texto ("#ffffff"): sin convertir, c.r/g/b no existen y sale negro.
         const k = typeof c === "string" ? Qt.lighter(c, 1.0) : c;

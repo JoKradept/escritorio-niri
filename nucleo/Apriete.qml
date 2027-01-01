@@ -1,21 +1,21 @@
 import QtQuick
 import qs.nucleo
 
-// Efecto de apretar: encoge `objetivo` al presionar y rebota al soltar.
+// Efecto de apretar de osu! (ShearedButton): mientras se presiona `objetivo` se encoge despacio,
+// y al soltar regresa con rebote.
 //   Apriete { objetivo: boton; presionado: area.pressed }
 // `brincar()`: un brinquito (p. ej. al quedar elegido).
-Resorte {
+QtObject {
     id: apriete
 
     property Item objetivo
     property bool presionado: false
-    // Por defecto se encoge los mismos pixeles, sea chico o ancho: un boton largo con un
-    // porcentaje fijo se veria caer mucho mas que uno chico.
-    property real minimo: objetivo && objetivo.width > 0 ? 1 - Math.min(0.1, 7 / objetivo.width) : 0.94
+    property real minimo: 0.9
+    property real valor: 1
 
-    meta: presionado ? minimo : 1
-    respuesta: presionado ? 0.15 : 0.3
-    freno: presionado ? 0.9 : 0.42
-    function brincar() { empujar(1.7); }
+    function ir(a, ms, curva) { anima.stop(); anima.to = a; anima.duration = Movimiento.ms(ms); anima.easing.type = curva; anima.start(); }
+    function brincar() { valor = 1 + (1 - minimo) * 0.6; ir(1, 1000, Easing.OutElastic); }
+    onPresionadoChanged: presionado ? ir(minimo, 2000, Easing.OutQuint) : ir(1, 1000, Easing.OutElastic)
     onValorChanged: if (objetivo) objetivo.scale = valor
+    readonly property NumberAnimation anima: NumberAnimation { target: apriete; property: "valor" }
 }

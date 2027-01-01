@@ -1,8 +1,7 @@
 import QtQuick
 import qs.nucleo
 
-// Boton "Atras" de osu!: ancho, rosa, con la orilla clara abajo (relieve). Con el raton
-// encima la flecha se corre hacia la izquierda.
+// Boton "Atras" de osu! (ScreenBackButton): ancho, rosa, con la orilla clara abajo.
 Item {
     id: boton
 
@@ -13,46 +12,39 @@ Item {
     signal pulsado
 
     implicitWidth: 240
-    implicitHeight: 49
+    implicitHeight: 50
 
     Apriete { objetivo: boton; presionado: area.pressed }
 
-    property color fondo: area.containsMouse ? Qt.lighter(tono, 1.1) : tono
-    Behavior on fondo { Tinte {} }
-    Relieve {
-        anchors.fill: parent
-        arriba: boton.fondo
-        abajo: boton.orilla
-    }
-    Forma {
-        anchors.fill: parent
-        anchors.margins: Tema.huecoRelieve
-        radius: Tema.radioDentro(Tema.radioForma, Tema.huecoRelieve)
-        color: boton.fondo
-    }
+    property color cuerpo: area.containsMouse ? Tema.claro(tono, 0.2) : tono
+    property color claro: area.containsMouse ? Tema.claro(orilla, 0.2) : orilla
+    Behavior on cuerpo { ColorAnimation { duration: Movimiento.ms(150); easing.type: Easing.OutQuint } }
+    Behavior on claro { ColorAnimation { duration: Movimiento.ms(150); easing.type: Easing.OutQuint } }
+    Relieve { anchors.fill: parent; radius: 7; arriba: boton.cuerpo; abajo: boton.claro }
+    Forma { anchors.fill: parent; anchors.margins: Tema.huecoRelieve; radius: 5.5; color: boton.cuerpo }
     Icono {
-        x: boton.width * 0.37 - width / 2 - jala.valor
-        Resorte { id: jala; meta: area.pressed ? 18 : area.containsMouse ? 12 : 0; tipo: "vivo" }
+        x: boton.width / 2 - 36 - width / 2
         anchors.verticalCenter: parent.verticalCenter
         text: boton.icono
-        tam: "enorme"
+        tam: "titulo"
         tono: "#ffffff"
     }
-    Texto {
-        x: boton.width * 0.54 - width / 2
+    LetraSombra {
+        x: boton.width / 2 + 8.5 - width / 2
         anchors.verticalCenter: parent.verticalCenter
         text: boton.texto
-        tipo: "opcion"
-        font.weight: Font.Medium
+        osu: 17
+        peso: Font.Medium
         tono: "#ffffff"
     }
+    Destello { id: destello; radius: 7 }
     Suena { target: area }
     MouseArea {
         id: area
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: boton.pulsado()
+        onClicked: { destello.dar(); boton.pulsado(); }
     }
 
     // Teclado: Tab llega aqui; Enter o Espacio lo pulsa (ver Enfoque).

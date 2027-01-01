@@ -24,7 +24,7 @@ Item {
     readonly property bool tarjeta: etiqueta !== ""
     property color tono: tarjeta ? Tema.morado : Tema.azul
     readonly property real empuje: tarjeta ? lista.crece * (lista.altoFinal + lista.separa) : 0
-    property real radio: tarjeta ? Tema.radioForma + 4 : Tema.radioForma
+    property real radio: tarjeta ? Tema.radioForma + 4 : 7
     property bool sombra: false
     // Relieve estilo osu!: degradado afuera y la pildora un hueco mas chica adentro.
     property bool relieve: false
@@ -74,7 +74,7 @@ Item {
     }
 
     implicitWidth: anchoTotal > 0 ? anchoTotal : tramoTitulo.width + anchoValor
-    implicitHeight: tarjeta ? 64 : 32
+    implicitHeight: tarjeta ? 64 : 30
     opacity: habilitado ? 1 : 0.4
 
     Asomo {
@@ -99,9 +99,9 @@ Item {
         anchors.margins: selector.huecoRelieve
         radius: selector.radioDentro
         sombra: selector.sombra && !selector.relieve
-        color: selector.titulo !== "" ? (area.containsMouse || selector.abierto ? Tema.fondoMedio : Tema.fondo)
+        color: selector.titulo !== "" ? (area.containsMouse && !selector.abierto ? "#4d8cb3" : Tema.fondo)
              : area.containsMouse || selector.abierto ? Tema.superficie2 : Tema.superficie
-        border.width: selector.tarjeta ? (selector.abierto || area.containsMouse ? Tema.fichaBorde : 0) : selector.abierto ? 1 : 0
+        border.width: selector.tarjeta ? (selector.abierto || area.containsMouse ? Tema.fichaBorde : 0) : 0
         border.color: selector.tarjeta ? Tema.alfa(Qt.lighter(selector.tono, 1.2), selector.abierto ? 1 : 0.6) : Tema.alfa(Tema.acento, 0.6)
         Behavior on color { Tinte {} }
     }
@@ -113,7 +113,7 @@ Item {
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        width: visible ? textoTitulo.implicitWidth + 32 : 0
+        width: visible ? textoTitulo.implicitWidth + 28 : 0
 
         Forma {
             anchors.fill: parent
@@ -121,28 +121,30 @@ Item {
             anchors.topMargin: selector.huecoRelieve
             anchors.bottomMargin: selector.huecoRelieve
             radius: selector.radioDentro   // al ras del fondo: mismo radio
-            color: area.containsMouse || selector.abierto ? Tema.superficie2 : Tema.superficie
-            Behavior on color { Tinte {} }
+            color: Tema.superficie
         }
         Texto {
             id: textoTitulo
             anchors.centerIn: parent
             text: selector.titulo
-            tipo: "boton"
+            font.pixelSize: Tema.letraOsu(16)
             font.weight: Font.Bold
+            font.letterSpacing: -0.25
         }
     }
 
     Texto {
         anchors.left: tramoTitulo.right
         anchors.right: flecha.left
-        anchors.leftMargin: 14
+        anchors.leftMargin: selector.titulo !== "" ? 8 : 14
         anchors.rightMargin: 4
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: selector.tarjeta ? 10 : 0
         visible: !cursorTexto.visible
         text: selector.textoActual
         tipo: selector.tarjeta ? "opcion" : "control"
+        style: selector.tarjeta ? Text.Normal : Text.Raised
+        styleColor: "#33000000"
         font.weight: selector.tarjeta ? Font.Medium : Tema.tipos.control.peso
     }
     Texto {
@@ -179,16 +181,15 @@ Item {
     Icono {
         id: flecha
         anchors.right: parent.right
-        anchors.rightMargin: 11
+        anchors.rightMargin: 9
         anchors.verticalCenter: parent.verticalCenter
         text: "󰅀"
         tono: Tema.texto
         font.weight: Font.Bold
-        rotation: gira.valor
-        Resorte { id: gira; meta: selector.abierto ? 180 : 0; tipo: "vivo" }
-        // Baja un poquito con el raton: avisa hacia donde se abre.
-        anchors.verticalCenterOffset: baja.valor
-        Resorte { id: baja; meta: area.pressed ? 4 : area.containsMouse && !selector.abierto ? 2 : 0; tipo: "vivo" }
+        scale: 0.85
+        property real cara: selector.abierto ? -1 : 1       // se voltea de cabeza
+        Behavior on cara { NumberAnimation { duration: Movimiento.ms(300); easing.type: Easing.OutQuint } }
+        transform: Scale { origin.y: flecha.height / 2; yScale: flecha.cara }
     }
 
     Suena { target: area; clic: false }

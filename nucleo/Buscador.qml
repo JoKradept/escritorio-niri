@@ -10,7 +10,7 @@ Item {
     readonly property alias enfocado: entrada.activeFocus
     property string pista: "Escribe para buscar…"
     property string detalle: ""          // texto pequeno debajo ("14.050 resultados")
-    property color tonoDetalle: Tema.amarillo
+    property color tonoDetalle: "#ffcc22"
     property bool sombra: false
     property bool plano: false           // sin cajas: para una franja que ya trae su fondo (Lateral)
     property bool conBorde: true         // orilla de color mientras se escribe
@@ -20,12 +20,15 @@ Item {
     function enfocar() { entrada.forceActiveFocus(); }
 
     implicitWidth: 360
-    implicitHeight: detalle === "" ? 44 : 56
+    implicitHeight: detalle === "" ? 42 : 54
 
+    // La caja clara asoma a la derecha, donde va la lupa.
+    Forma { visible: !buscador.plano; anchors.fill: parent; radius: 7; sombra: buscador.sombra; color: Tema.superficie }
     Forma {
         visible: !buscador.plano
-        anchors.fill: parent
-        sombra: buscador.sombra
+        width: parent.width - 50
+        height: parent.height
+        radius: 7
         color: Tema.fondoMedio
         border.width: entrada.activeFocus && buscador.conBorde ? Tema.fichaBorde : 0
         border.color: Tema.acento
@@ -35,12 +38,7 @@ Item {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        width: 58
-        Forma {
-            visible: !buscador.plano
-            anchors.fill: parent
-            color: Tema.superficie
-        }
+        width: 50
         // Vacio: lupa (un clic enfoca). Con texto: ✕ que lo borra.
         readonly property bool conTexto: entrada.text !== ""
         Resorte { id: cambia; meta: tramoLupa.conTexto ? 1 : 0; respuesta: 0.28; freno: 0.6 }
@@ -80,14 +78,15 @@ Item {
         Keys.forwardTo: buscador.antes
         anchors.left: parent.left
         anchors.right: tramoLupa.left
-        anchors.leftMargin: 20
+        anchors.leftMargin: 11 - Tema.inclinacion * (buscador.detalle === "" ? 0 : 4)
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: buscador.detalle === "" ? 0 : -8
+        anchors.verticalCenterOffset: buscador.detalle === "" ? 0 : -5
         color: Tema.texto
         selectionColor: Tema.alfa(Tema.acento, 0.4)
         font.family: Tema.fuente
-        font.pixelSize: Tema.tipos.opcion.tam + 2
+        font.pixelSize: Tema.letraOsu(20)
+        font.weight: Font.Bold
         clip: true
         onAccepted: buscador.aceptado(text)
 
@@ -95,8 +94,8 @@ Item {
             visible: entrada.text === ""
             anchors.verticalCenter: parent.verticalCenter
             text: buscador.pista
-            tipo: "opcion"
-            font.weight: Font.Normal
+            font.pixelSize: Tema.letraOsu(20)
+            font.weight: Font.Bold
             tono: Tema.textoTenue
         }
     }
@@ -104,9 +103,9 @@ Item {
         visible: buscador.detalle !== ""
         anchors.left: entrada.left
         anchors.top: entrada.bottom
-        anchors.topMargin: 2
+        anchors.topMargin: 0.5
         text: buscador.detalle
-        tipo: "mini"
+        font.pixelSize: Tema.letraOsu(12)
         font.weight: Font.Bold
         tono: buscador.tonoDetalle
     }

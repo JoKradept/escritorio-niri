@@ -23,11 +23,11 @@ FocusScope {
 
     readonly property real tramo: maximo - minimo
     readonly property real k: Tema.inclinacion
-    readonly property real anchoAgarre: 42
-    readonly property real util: Math.max(1, pista.width - 2 * anchoAgarre)
+    readonly property real anchoAgarre: 34.8
+    readonly property real util: Math.max(1, pista.width - anchoAgarre)
 
     implicitWidth: 300
-    implicitHeight: 34
+    implicitHeight: 30
     activeFocusOnTab: true
 
     function colorEn(v) {
@@ -64,34 +64,35 @@ FocusScope {
     Resorte { id: sigueDesde; meta: (rango.desde - rango.minimo) / rango.tramo; tipo: "seco"; respuesta: area.pressed ? 0.1 : 0.24 }
     Resorte { id: sigueHasta; meta: (rango.hasta - rango.minimo) / rango.tramo; tipo: "seco"; respuesta: area.pressed ? 0.1 : 0.24 }
     readonly property real xDesde: util * vistaDesde
-    readonly property real xHasta: anchoAgarre + util * vistaHasta
+    readonly property real xHasta: util * vistaHasta
 
     // Fondo, con la etiqueta a la izquierda
     Forma {
         anchors.fill: parent
-        radius: Tema.radioForma
-        color: Tema.superficie2
+        radius: 5
+        color: Tema.superficie
     }
     Texto {
         id: titulo
         visible: rango.etiqueta !== ""
-        x: 16
+        x: 15
         anchors.verticalCenter: parent.verticalCenter
         text: rango.etiqueta
-        tipo: "control"
+        font.pixelSize: Tema.letraOsu(16)
         font.weight: Font.Bold
+        font.letterSpacing: -0.4
         tono: Tema.texto
     }
 
     Item {
         id: pista
-        x: titulo.visible ? titulo.x + titulo.implicitWidth + 16 : 0
+        x: titulo.visible ? titulo.x + titulo.implicitWidth + 9 : 0
         width: rango.width - x
         height: rango.height
 
         Forma {
             anchors.fill: parent
-            radius: Tema.radioForma
+            radius: 5
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0000; color: rango.colorEn(rango.minimo + rango.tramo * 0.0000) }
@@ -113,19 +114,26 @@ FocusScope {
                 GradientStop { position: 1.0000; color: rango.colorEn(rango.minimo + rango.tramo * 1.0000) }
             }
         }
-        // Lo de afuera del rango, oscurecido; terminan debajo de las agarraderas.
+        Forma {
+            x: rango.xDesde
+            width: rango.xHasta + rango.anchoAgarre - x
+            height: parent.height
+            radius: 5
+            color: "#5c666666"
+        }
+        // Arriba, lo del rango un poco apagado con gris; aqui, lo de afuera del rango casi negro; terminan debajo de las agarraderas.
         Forma {
             width: rango.xDesde + rango.anchoAgarre / 2
             height: parent.height
-            radius: Tema.radioForma
-            color: Tema.alfa(Tema.fondoAlto, 0.72)
+            radius: 5
+            color: "#b30d0d0d"
         }
         Forma {
             x: rango.xHasta + rango.anchoAgarre / 2
             width: parent.width - x
             height: parent.height
-            radius: Tema.radioForma
-            color: Tema.alfa(Tema.fondoAlto, 0.72)
+            radius: 5
+            color: "#c2242424"
         }
 
         Repeater {
@@ -134,17 +142,18 @@ FocusScope {
                 id: agarre
                 required property int index
                 readonly property real valor: index ? rango.hasta : rango.desde
-                readonly property color tono: rango.colorEn(valor)
+                // Los casi negros se ponen grises para que se distinga la agarradera.
+                readonly property color tono: { const c = rango.colorEn(valor); return c.hslLightness < 0.3 ? "#444444" : c; }
                 readonly property bool encima: area.cual === index
                 x: index ? rango.xHasta : rango.xDesde
                 width: rango.anchoAgarre
                 height: pista.height
-                Apriete { objetivo: cifra; presionado: area.pressed && agarre.encima; minimo: 0.85 }
+                Sombra { anchors.fill: parent; radio: 5; difuso: 20; tono: "#33000000" }
                 Forma {
                     anchors.fill: parent
-                    radius: Tema.radioForma
+                    radius: 5
                     // Los tonos casi negros se aclaran un poco para que se distinga la agarradera.
-                    color: Qt.tint(agarre.tono, Qt.rgba(1, 1, 1, agarre.tono.hslLightness < 0.3 ? 0.18 : agarre.encima ? 0.15 : 0))
+                    color: agarre.encima ? Tema.claro(agarre.tono, 0.1) : agarre.tono
                     Behavior on color { Tinte {} }
                 }
                 Contador {
@@ -152,7 +161,8 @@ FocusScope {
                     anchors.centerIn: parent
                     texto: rango.decir(agarre.valor)
                     peso: Font.Bold
-                    tono: agarre.tono.hslLightness < 0.6 && agarre.valor > 6.5 || agarre.tono.hslLightness < 0.3 ? Tema.amarillo : Tema.fondoAlto
+                    tam: Tema.letraOsu(16)
+                    tono: agarre.tono.hslLightness < 0.3 ? "#ffffff" : agarre.tono.r < 0.5 && agarre.tono.g < 0.5 ? "#ffd966" : "#bf000000"
                 }
                 Globo {
                     visible: agarre.encima && area.modo !== 2
@@ -168,9 +178,9 @@ FocusScope {
             x: rango.xDesde
             width: rango.xHasta + rango.anchoAgarre - x
             height: parent.height
-            radius: Tema.radioForma
+            radius: 5
             color: "transparent"
-            border.width: rango.activeFocus || area.containsMouse ? 2 : 1.5
+            border.width: 2
             border.color: Tema.azul
         }
 
@@ -186,11 +196,11 @@ FocusScope {
             readonly property int cual: pressed ? (modo === 2 ? -1 : modo) : containsMouse ? sobre(local(mouseX, mouseY)) : -1
 
             function local(x, y) { return x + rango.k * (y - height / 2); }    // la pista esta inclinada
-            // Con las dos pegadas al inicio o al final, ambas siguen a la vista: nunca se tapan.
+            // Encimadas, a cada una le toca su lado de la mitad: siempre se pueden separar.
             function sobre(x) {
-                if (x >= rango.xDesde && x < rango.xDesde + rango.anchoAgarre) return 0;
-                if (x >= rango.xHasta && x < rango.xHasta + rango.anchoAgarre) return 1;
-                return -1;
+                const mitad = (rango.xDesde + rango.xHasta + rango.anchoAgarre) / 2;
+                if (x < mitad) return x >= rango.xDesde && x < rango.xDesde + rango.anchoAgarre ? 0 : -1;
+                return x >= rango.xHasta && x < rango.xHasta + rango.anchoAgarre ? 1 : -1;
             }
             function valorEn(x) { return rango.minimo + rango.tramo * x / rango.util; }
 
@@ -204,8 +214,8 @@ FocusScope {
                 else modo = x < rango.xDesde ? 0 : 1;
                 if (modo < 2) rango.ultima = modo;
                 ancho = rango.hasta - rango.desde;
-                agarrado = s >= 0 || modo === 2 ? x - (modo === 1 ? rango.xHasta - rango.anchoAgarre : rango.xDesde)
-                                                : (modo === 1 ? 1.5 : 0.5) * rango.anchoAgarre;
+                agarrado = s >= 0 || modo === 2 ? x - (modo === 1 ? rango.xHasta : rango.xDesde)
+                                                : 0.5 * rango.anchoAgarre;
                 if (s < 0 && modo < 2) rango.poner(modo, valorEn(x - agarrado));
             }
             onPositionChanged: m => {
