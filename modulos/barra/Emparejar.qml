@@ -28,7 +28,7 @@ Scope {
         agente.write(JSON.stringify({ id: pregunta.id, ok: ok, texto: texto }) + "\n");
         irse();
     }
-    Timer { id: despedida; interval: 220; onTriggered: { emparejar.pregunta = null; emparejar.saliendo = false; } }
+    Timer { id: despedida; interval: Movimiento.ms(500); onTriggered: { emparejar.pregunta = null; emparejar.saliendo = false; } }
 
     // Con el Bluetooth apagado nadie se empareja: el agente (16 MB) no corre.
     readonly property bool hace: Bluetooth.defaultAdapter?.enabled ?? false
@@ -53,7 +53,6 @@ Scope {
             pantalla: emparejar.pantalla
             saliendo: emparejar.saliendo
             icono: "󰂯"
-            tono: Tema.azul
             titulo: d.tipo === "conectar" ? "Conexión Bluetooth" : "Emparejar por Bluetooth"
             texto: {
                 const n = "«" + (d.nombre ?? "").replace(/</g, "‹") + "»";     // lo elige el otro: que no pase por HTML

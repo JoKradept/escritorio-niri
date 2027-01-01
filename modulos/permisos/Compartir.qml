@@ -17,7 +17,6 @@ Dialogo {
     saliendo: dueno.saliendo
     ancho: 720
     icono: "󰍹"
-    tono: "#5933cc"
     titulo: "Compartir pantalla"
     texto: (d.app ? d.app + " quiere" : "Una aplicación quiere") + " ver tu pantalla. Elige qué le muestras."
     si: "Compartir"

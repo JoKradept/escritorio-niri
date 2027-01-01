@@ -8,30 +8,34 @@ Item {
     id: logo
 
     property real lado: 420
-    property color tono: "#e8468f"
+    property color tono: "#ff66ab"
     property bool latir: true
     signal pulsado
 
     width: lado
     height: lado
 
-    Resorte { id: crece; meta: area.pressed ? 0.95 : area.containsMouse ? 1.06 : 1; tipo: "vivo" }
-    // Un latido: golpe rapido y regreso lento, 60 por minuto.
+    // OsuLogo: crece con el raton (1.1) y se hunde al apretar (0.9).
+    property real asoma: area.containsMouse ? 1.1 : 1
+    property real hunde: area.pressed ? 0.9 : 1
+    Behavior on asoma { NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutElastic } }
+    Behavior on hunde { NumberAnimation { duration: Movimiento.ms(area.pressed ? 1000 : 500); easing.type: area.pressed ? Easing.OutQuad : Easing.OutElastic } }
+    // Un latido, 60 por minuto: se encoge en 60 ms y regresa despacio; con cada uno sale una onda.
     // Con Ritmo y no con una animacion infinita: esa redibuja la ventana entera en cada refresco.
     Ritmo { id: ritmo; activo: logo.latir && logo.visible && (logo.Window.window?.visible ?? false) }
     readonly property real latido: {
-        const t = ritmo.t % 1000, x = t < 90 ? t / 90 : (t - 90) / 910;
-        return t < 90 ? x * (2 - x) : Math.round(Math.pow(1 - x, 5) * 500) / 500;     // redondeado: al final ya no cambia nada
+        const t = ritmo.t % 1000, x = t < 60 ? t / 60 : (t - 60) / 940;
+        return t < 60 ? x * (2 - x) : Math.round(Math.pow(1 - x, 5) * 500) / 500;     // redondeado: al final ya no cambia nada
     }
-    scale: crece.valor * (1 + 0.018 * latido)
+    scale: asoma * hunde * (1 - 0.014 * latido)
 
     // Onda que sale con cada latido.
     Rectangle {
         anchors.centerIn: parent
-        width: logo.lado * (1.12 - 0.1 * logo.latido)
+        width: logo.lado * (1 + 0.03 * (1 - logo.latido))
         height: width
         radius: width / 2
-        color: Tema.alfa("#ffffff", 0.10 * logo.latido)
+        color: Tema.alfa("#ffffff", 0.12 * logo.latido)
     }
     Rectangle {
         anchors.fill: parent
@@ -47,8 +51,8 @@ Item {
             anchors.fill: parent
             radius: parent.radius
             gradient: Gradient {
-                GradientStop { position: 0; color: Qt.lighter(logo.tono, 1.16) }
-                GradientStop { position: 1; color: Qt.darker(logo.tono, 1.18) }
+                GradientStop { position: 0; color: logo.tono }
+                GradientStop { position: 1; color: Qt.darker(logo.tono, 1.25) }
             }
         }
         Triangulos {
@@ -57,9 +61,10 @@ Item {
             radio: parent.radius
             semilla: "arch"
             cantidad: 16
-            tono: Tema.alfa("#ffffff", 0.15)
+            tono: Tema.alfa(Qt.darker(logo.tono, 1.45), 0.5)
             mover: logo.latir
         }
+        Rectangle { anchors.fill: parent; radius: parent.radius; color: "#ffffff"; opacity: 0; NumberAnimation on opacity { id: destello; running: false; from: 0.4; to: 0; duration: Movimiento.ms(1500); easing.type: Easing.OutExpo } }
         // El logo de Arch, en una caja de 100 x 100.
         Shape {
             anchors.centerIn: parent
@@ -81,6 +86,6 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: logo.pulsado()
+        onClicked: { destello.restart(); logo.pulsado(); }
     }
 }

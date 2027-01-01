@@ -1,14 +1,13 @@
 import QtQuick
 import qs.nucleo
 
-// Boton redondo con anillo, como el de silenciar en el volumen de osu!.
+// Boton redondo con orilla (MuteButton de osu!).
 Item {
     id: boton
 
     property string icono: ""
     property real tamano: 32
     property color tono: "#ffffff"
-    property color fondo: "transparent"     // si flota sobre la pantalla, un fondo oscuro
     readonly property bool encima: area.containsMouse
     signal pulsado
 
@@ -19,25 +18,19 @@ Item {
     onIconoChanged: efecto.brincar()
     Apriete { id: efecto; objetivo: boton; presionado: area.pressed; minimo: 0.82 }
 
+    // El boton va sumado al circulo (#111) de la perilla: por eso se ve #222 y su orilla #333.
     Rectangle {
         anchors.fill: parent
         radius: width / 2
-        color: boton.fondo
-    }
-    // Medido en osu!: anillo de 8 % del boton, el doble de claro que el centro.
-    Rectangle {
-        anchors.fill: parent
-        radius: width / 2
-        color: Tema.alfa(boton.tono, area.containsMouse ? 0.16 : 0.08)
-        border.width: Math.max(2, boton.tamano * 0.085)
-        border.color: Tema.alfa(boton.tono, area.containsMouse ? 0.32 : 0.18)
-        Behavior on color { Tinte {} }
-        Behavior on border.color { Tinte {} }
+        color: "#222222"
+        border.width: boton.tamano * 0.1
+        border.color: area.containsMouse ? "#ff99cc" : "#333333"
+        Behavior on border.color { ColorAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
     }
     Icono {
         anchors.centerIn: parent
         text: boton.icono
-        font.pixelSize: Math.round(boton.tamano * 0.84)
+        font.pixelSize: Math.round(boton.tamano * 0.72)
         tono: boton.tono
     }
     Suena { target: area }

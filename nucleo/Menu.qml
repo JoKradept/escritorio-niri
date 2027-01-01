@@ -4,11 +4,11 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.nucleo
 
-// Menu contextual con el aspecto de la lista del Selector: caja inclinada que crece hacia abajo desde
-// `ancla`, renglones que entran desde la derecha y flechita en el marcado. Muestra un menu del sistema
-// (QsMenuHandle), como los de la bandeja:
+// Menu contextual (OsuContextMenu): caja recta y oscura que aparece en `ancla`; el renglon bajo el raton va en
+// negritas. Muestra un menu del sistema (QsMenuHandle), como los de la bandeja:
 //   Menu { screen: ...; menu: icono.menu; ancla: x; arriba: y; saliendo: ...; onCerrar: ... }
-// Un submenu se abre en el mismo lugar, con un renglon arriba para volver. Teclado: flechas, Enter y Esc.
+// Los submenus se abren a un lado (al otro si no caben), al dejar el raton 100 ms en su renglon.
+// Teclado: flechas, Enter y Esc. Se va en 330 ms: quien lo cierra espera eso.
 // Ocupa toda la pantalla (transparente) para que un clic en cualquier otro lado lo cierre.
 PanelWindow {
     id: ventana
@@ -16,7 +16,6 @@ PanelWindow {
     property var menu: null
     property real ancla: 0              // centro del menu, en x
     property real arriba: 0
-    property color tono: Tema.azul
     property bool saliendo: false
     signal cerrar
 
@@ -29,37 +28,28 @@ PanelWindow {
     mask: saliendo ? sinRaton : null
     Region { id: sinRaton }
 
-    readonly property real k: Tema.inclinacion
-    readonly property int orilla: 4
-    readonly property int altoFila: 30
-
     // El menu y los submenus abiertos. Todos siguen vivos: al soltar uno, sus submenus se borran.
     property var pila: menu ? [menu] : []
     readonly property var nivel: niveles.count > 0 ? niveles.itemAt(pila.length - 1) : null
-    function entrar(e) { pila = [...pila, e]; Sonidos.toca("menu-sub-open"); }
+    function abrir(n, e) { if (pila[n + 1] === e) return; pila = [...pila.slice(0, n + 1), e]; Sonidos.toca("menu-sub-open"); }
     function volver() { if (pila.length > 1) pila = pila.slice(0, -1); else cerrar(); }
 
-    // Misma curva y tiempos que el Selector.
-    property real crece: 0
-    NumberAnimation { id: abrirse; target: ventana; property: "crece"; to: 1; duration: Movimiento.ms(500); easing.type: Easing.BezierSpline; easing.bezierCurve: [0, 0.75, 0.2, 1, 1, 1] }
-    NumberAnimation { id: recogerse; target: ventana; property: "crece"; to: 0; duration: Movimiento.ms(180); easing.type: Easing.OutCubic }
-    onSaliendoChanged: if (saliendo) { abrirse.stop(); recogerse.start(); Sonidos.toca("menu-close"); } else { recogerse.stop(); abrirse.start(); }
-    Component.onCompleted: { abrirse.start(); Sonidos.toca("menu-open"); }
+    onSaliendoChanged: if (saliendo) Sonidos.toca("menu-close")
+    Component.onCompleted: Sonidos.toca("menu-open")
 
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: ventana.cerrar() }
 
     Item {
-        id: caja
-        readonly property real altoMaximo: ventana.height - ventana.arriba - 24
-        Resorte { id: ancho; meta: ventana.nivel?.ancho ?? 200; tipo: "agil" }
-        Resorte { id: alto; meta: Math.min(caja.altoMaximo, (ventana.nivel?.alto ?? ventana.altoFila) + 2 * ventana.orilla); tipo: "agil" }
-        // Sin salirse: la orilla de arriba por la derecha y la de abajo por la izquierda.
-        x: Math.max(12 + ventana.k * alto.meta, Math.min(ventana.width - 12 - ancho.valor, ventana.ancla - ancho.valor / 2))
-        y: ventana.arriba
-        width: ancho.valor
-        height: alto.valor * ventana.crece
-        opacity: ventana.saliendo ? Math.min(1, ventana.crece * 1.5) : Math.min(1, ventana.crece * 12)
+        id: capas
+        anchors.fill: parent
         focus: true
+        opacity: 0
+        NumberAnimation on opacity { to: 1; duration: Movimiento.ms(280); easing.type: Easing.OutQuint }
+        SequentialAnimation {
+            running: ventana.saliendo
+            PauseAnimation { duration: 50 }
+            NumberAnimation { target: capas; property: "opacity"; to: 0; duration: Movimiento.ms(280); easing.type: Easing.OutQuint }
+        }
         Keys.onPressed: e => {
             const n = ventana.nivel;
             e.accepted = true;
@@ -71,198 +61,179 @@ PanelWindow {
             else e.accepted = false;
         }
 
-        // La Forma se inclina sobre su centro: se corre medio alto para que la orilla de arriba no se mueva.
-        Forma {
-            x: -ventana.k * height / 2
-            width: parent.width
-            height: parent.height
-            radius: Tema.radioForma + 2
-            color: Tema.fondoAlto
-            border.width: 1
-            border.color: Tema.superficie2
-            sombra: true
-            MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }     // un clic en la caja no cierra
-        }
+        Repeater {
+            id: niveles
+            model: ScriptModel { values: ventana.pila }
+            Rectangle {
+                id: nivel
+                required property var modelData
+                required property int index
+                // De donde sale: el renglon del nivel anterior.
+                readonly property var padre: index > 0 ? niveles.itemAt(index - 1) : null
+                readonly property real pide: {
+                    let m = 0;
+                    for (let i = 0; i < filas.count; i++) m = Math.max(m, filas.itemAt(i)?.pide ?? 0);
+                    return Math.min(360, m || 120);
+                }
+                readonly property real lleno: Math.min(columna.implicitHeight, ventana.height - ventana.arriba - 20) + 8
+                property real ySale: 0
+                Component.onCompleted: { if (padre) ySale = padre.y + padre.renglon(modelData) - 4; aparece.start(); }
 
-        // Mas ancho que la caja: solo recorta arriba y abajo, no los lados inclinados.
-        Item {
-            id: recorte
-            readonly property real holgura: ventana.k * alto.valor + 16
-            x: -holgura
-            y: ventana.orilla
-            width: parent.width + 2 * holgura
-            height: Math.max(0, parent.height - 2 * ventana.orilla)
-            clip: true
+                x: !padre ? Math.max(8, Math.min(ventana.width - 8 - width, ventana.ancla - width / 2))
+                    : padre.x + padre.width + width + 8 <= ventana.width ? padre.x + padre.width : padre.x - width
+                y: !padre ? ventana.arriba : Math.max(8, Math.min(ventana.height - lleno - 8, ySale))
+                width: pide
+                height: lleno
+                Behavior on height { NumberAnimation { duration: Movimiento.ms(300); easing.type: Easing.OutQuint } }
+                opacity: 0
+                NumberAnimation { id: aparece; target: nivel; property: "opacity"; to: 1; duration: Movimiento.ms(nivel.index > 0 ? 280 : 0); easing.type: Easing.OutQuint }
+                radius: 5
+                color: "#223034"
+                Sombra { z: -1; anchors.fill: parent; radio: 5; difuso: 4; tono: Qt.rgba(0, 0, 0, 0.1) }
 
-            Repeater {
-                id: niveles
-                model: ScriptModel { values: ventana.pila }
+                QsMenuOpener { id: abridor; menu: nivel.modelData }
+                // Si alguno se marca, todos dejan lugar para la marca.
+                readonly property bool conMarca: abridor.children.values.some(e => e.buttonType !== QsMenuButtonType.None)
+
+                function renglon(e) { for (let i = 0; i < filas.count; i++) if (filas.itemAt(i)?.modelData === e) return 4 + filas.itemAt(i).y - rec.valor; return 0; }
+                property int marcada: -1
+                function mover(d) {
+                    const n = filas.count;
+                    let i = marcada < 0 && d < 0 ? 0 : marcada;
+                    for (let v = 0; v < n; v++) {
+                        i = (i + d + n) % n;
+                        if (filas.itemAt(i)?.sirve) { marcada = i; break; }
+                    }
+                    const f = filas.itemAt(marcada);
+                    if (!f) return;
+                    if (f.y < rec.meta) rec.meta = rec.sujetar(f.y);
+                    else if (f.y + f.height > rec.meta + recorte.height) rec.meta = rec.sujetar(f.y + f.height - recorte.height);
+                }
+                function pulsar(soloEntrar) {
+                    const f = filas.itemAt(marcada);
+                    if (!f || (soloEntrar && !f.modelData.hasChildren)) return;
+                    f.elegir();
+                    if (f.modelData.hasChildren) Qt.callLater(() => ventana.nivel?.mover(1));
+                }
+
+                Recorrido { id: rec; maximo: Math.max(0, columna.implicitHeight + 8 - nivel.lleno) }
+                // Un clic en la caja no cierra.
+                MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: r => rec.rueda(r) }
+
                 Item {
-                    id: nivel
-                    required property var modelData
-                    required property int index
-                    readonly property bool esSub: index > 0
-                    readonly property bool actual: index === ventana.pila.length - 1
-                    anchors.fill: parent
-                    visible: actual
-                    property bool regreso: false        // se vuelve a el: entra desde la izquierda
-                    onActualChanged: if (actual) { regreso = true; marcada = -1; for (let i = 0; i < filas.count; i++) filas.itemAt(i)?.llegar(); }
-
-                    QsMenuOpener { id: abridor; menu: nivel.modelData }
-                    // El renglon de volver va primero.
-                    readonly property var entradas: [...(esSub ? [null] : []), ...abridor.children.values]
-                    readonly property real alto: columna.implicitHeight
-                    readonly property real ancho: {
-                        let m = 190;
-                        for (let i = 0; i < filas.count; i++) m = Math.max(m, filas.itemAt(i)?.pide ?? 0);
-                        return Math.min(360, m) + 2 * ventana.orilla;
-                    }
-
-                    property int marcada: -1
-                    function sirve(i) { const f = filas.itemAt(i); return f && !f.raya && f.sirve; }
-                    function mover(d) {
-                        const n = filas.count;
-                        let i = marcada < 0 && d < 0 ? 0 : marcada;
-                        for (let v = 0; v < n; v++) {
-                            i = (i + d + n) % n;
-                            if (sirve(i)) { marcada = i; break; }
-                        }
-                        const f = filas.itemAt(marcada);
-                        if (!f) return;
-                        if (f.y < rec.meta) rec.meta = rec.sujetar(f.y);
-                        else if (f.y + f.height > rec.meta + recorte.height) rec.meta = rec.sujetar(f.y + f.height - recorte.height);
-                    }
-                    function pulsar(soloEntrar) {
-                        const f = filas.itemAt(marcada);
-                        if (f && (!soloEntrar || f.modelData?.hasChildren)) f.elegir();
-                    }
-
-                    Recorrido { id: rec; maximo: Math.max(0, nivel.alto + 2 * ventana.orilla - alto.meta) }
-                    MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; enabled: rec.maximo > 0; onWheel: r => rec.rueda(r) }
-
-                    Texto {
+                    id: recorte
+                    y: 4
+                    width: parent.width
+                    height: Math.max(0, parent.height - 8)
+                    clip: true
+                    Letra {
                         // Algunas apps tardan en mandar su menu.
                         visible: filas.count === 0
-                        x: recorte.holgura + 14
-                        height: ventana.altoFila
-                        verticalAlignment: Text.AlignVCenter
+                        x: 10
+                        y: 4
                         text: "Sin opciones"
-                        tipo: "control"
-                        tono: Tema.textoTenue
+                        osu: 17
+                        peso: Font.Medium
+                        opacity: 0.2
                     }
                     Column {
                         id: columna
-                        x: recorte.holgura + ventana.orilla
                         y: -rec.valor
-                        width: caja.width - 2 * ventana.orilla
+                        width: parent.width
                         Repeater {
                             id: filas
-                            model: ScriptModel { values: nivel.entradas }
-                            Item {
+                            model: abridor.children
+                            Rectangle {
                                 id: fila
-                                required property var modelData     // QsMenuEntry, o null: volver
+                                required property var modelData     // QsMenuEntry
                                 required property int index
-                                readonly property bool vuelve: modelData === null
-                                readonly property bool raya: modelData?.isSeparator ?? false
-                                readonly property bool sirve: vuelve || (modelData?.enabled ?? false)
-                                readonly property bool elegible: (modelData?.buttonType ?? QsMenuButtonType.None) !== QsMenuButtonType.None
+                                readonly property bool raya: modelData.isSeparator
+                                readonly property bool sirve: !raya && modelData.enabled
+                                readonly property bool elegible: modelData.buttonType !== QsMenuButtonType.None
                                 readonly property bool puesta: elegible && modelData.checkState !== Qt.Unchecked
-                                readonly property string dibujo: modelData?.icon ?? ""
-                                readonly property bool senalada: index === nivel.marcada
-                                readonly property real pide: raya ? 0 : letras.implicitWidth + (dibujo !== "" ? 26 : 0) + 58
+                                readonly property bool senalada: sirve && (index === nivel.marcada || ventana.pila[nivel.index + 1] === modelData)
+                                readonly property real pide: raya ? 0 : texto.x + negritas.implicitWidth + 10 + (modelData.hasChildren ? 23 : 0)
                                 function elegir() {
                                     if (!sirve || ventana.saliendo) return;
-                                    if (vuelve) ventana.volver();
-                                    else if (modelData.hasChildren) ventana.entrar(modelData);
+                                    if (modelData.hasChildren) ventana.abrir(nivel.index, modelData);
                                     else { Sonidos.toca("menu-open-select"); modelData.triggered(); ventana.cerrar(); }
                                 }
-                                function llegar() { llegada.entrar(index); }
 
                                 width: columna.width
-                                height: raya ? 9 : ventana.altoFila
-                                opacity: llegada.opacidad
-                                transform: Translate { x: -ventana.k * (ventana.orilla + fila.y - rec.valor + fila.height / 2) }
-                                Llegada { id: llegada; distancia: nivel.regreso ? -48 : 48; escalon: 16; respuesta: 0.28 }
-                                Component.onCompleted: llegar()
-
-                                // Se prende de golpe y se apaga despacio: al recorrer el menu deja estela.
-                                property real luz: 0
-                                Resorte { id: empuja; meta: fila.senalada ? 1 : 0; respuesta: 0.24; freno: fila.senalada ? 0.55 : 1 }
-                                onSenaladaChanged: { if (senalada) Sonidos.pasar(); prender.stop(); apagar.stop(); senalada ? prender.start() : apagar.start(); }
-                                NumberAnimation { id: prender; target: fila; property: "luz"; to: 1; duration: Movimiento.ms(60) }
-                                NumberAnimation { id: apagar; target: fila; property: "luz"; to: 0; duration: Movimiento.ms(500); easing.type: Easing.OutCubic }
+                                implicitHeight: raya ? 5 : 25
+                                color: senalada ? "#172023" : "transparent"
+                                onSenaladaChanged: if (senalada) Sonidos.pasar()
 
                                 Rectangle {
                                     visible: fila.raya
                                     anchors.centerIn: parent
-                                    width: parent.width - 24
-                                    height: 1
-                                    color: Tema.superficie2
-                                }
-                                Forma {
-                                    visible: !fila.raya
-                                    anchors.fill: parent
-                                    radius: Tema.radioDentro(Tema.radioForma + 2, ventana.orilla)
-                                    color: Tema.alfa(ventana.tono, 0.42)
-                                    opacity: fila.luz
+                                    width: parent.width * 0.9
+                                    height: 1.2
+                                    color: "#3d484b"
                                 }
                                 Item {
                                     visible: !fila.raya
                                     anchors.fill: parent
-                                    opacity: fila.sirve ? 1 : 0.4
-                                    transform: Translate { x: llegada.corrida }
+                                    opacity: fila.sirve ? 1 : 0.2
                                     Icono {
-                                        x: 2 + 6 * empuja.valor
+                                        visible: fila.elegible
+                                        x: 15 - width / 2
                                         anchors.verticalCenter: parent.verticalCenter
-                                        visible: !fila.vuelve
-                                        opacity: Math.max(0, Math.min(1, empuja.valor))
-                                        text: "󰅂"
-                                        tam: "chico"
-                                        tono: Tema.texto
-                                    }
-                                    Icono {
-                                        visible: fila.vuelve
-                                        x: 8 - 4 * empuja.valor
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: "󰅁"
-                                        tam: "chico"
-                                        tono: ventana.tono
+                                        text: fila.modelData.buttonType === QsMenuButtonType.RadioButton ? (fila.puesta ? "󰐾" : "󰄰") : fila.puesta ? "󰸞" : ""
+                                        font.pixelSize: 14
                                     }
                                     IconImage {
                                         id: imagen
-                                        visible: fila.dibujo !== ""
-                                        x: 14 + 12 * empuja.valor
+                                        visible: source != ""
+                                        x: nivel.conMarca ? 30 : 10
                                         anchors.verticalCenter: parent.verticalCenter
-                                        implicitSize: 18
-                                        source: fila.dibujo
+                                        implicitSize: 15
+                                        source: fila.modelData.icon
                                     }
-                                    Texto {
-                                        id: letras
-                                        x: (fila.vuelve ? 28 : 14 + 12 * empuja.valor) + (imagen.visible ? 26 : 0)
-                                        width: Math.min(implicitWidth, parent.width - x - 32)
+                                    // Las dos letras ocupan lugar: el ancho no cambia al ponerse en negritas.
+                                    Letra {
+                                        id: texto
+                                        x: (nivel.conMarca ? 30 : 10) + (imagen.visible ? 23 : 0)
+                                        width: Math.min(implicitWidth, parent.width - x - 10)
                                         anchors.verticalCenter: parent.verticalCenter
                                         textFormat: Text.PlainText
-                                        text: fila.vuelve ? (nivel.modelData?.text || "Volver") : (fila.modelData?.text ?? "")
-                                        tipo: "control"
-                                        font.weight: fila.vuelve ? Font.Black : Tema.tipos.control.peso
-                                        tono: fila.vuelve ? ventana.tono : Tema.texto
+                                        text: fila.modelData.text
+                                        osu: 17
+                                        peso: Font.Medium
+                                        opacity: 1 - negritas.opacity
+                                    }
+                                    Letra {
+                                        id: negritas
+                                        x: texto.x
+                                        width: Math.min(implicitWidth, parent.width - x - 10)
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        textFormat: Text.PlainText
+                                        text: fila.modelData.text
+                                        osu: 17
+                                        peso: Font.Black
+                                        opacity: fila.senalada ? 1 : 0
+                                        Behavior on opacity { NumberAnimation { duration: Movimiento.ms(80); easing.type: Easing.OutQuint } }
                                     }
                                     Icono {
-                                        anchors.right: parent.right
-                                        anchors.rightMargin: 10
+                                        visible: fila.modelData.hasChildren
+                                        x: parent.width - 14 - width / 2
                                         anchors.verticalCenter: parent.verticalCenter
-                                        visible: text !== ""
-                                        text: fila.modelData?.hasChildren ? "󰅂"
-                                            : !fila.elegible ? ""
-                                            : fila.modelData.buttonType === QsMenuButtonType.RadioButton ? (fila.puesta ? "󰐾" : "󰄰")
-                                            : fila.puesta ? "󰄵" : "󰄱"
-                                        tam: "chico"
-                                        tono: fila.puesta ? ventana.tono : Tema.textoTenue
+                                        text: "󰅂"
+                                        font.pixelSize: 18
+                                    }
+                                }
+                                // Al quedarse en un renglon se abre su submenu, o se cierra el de otro.
+                                Timer {
+                                    running: toca.containsMouse && !ventana.saliendo
+                                    interval: 100
+                                    onTriggered: {
+                                        if (fila.sirve && fila.modelData.hasChildren) ventana.abrir(nivel.index, fila.modelData);
+                                        else if (ventana.pila.length > nivel.index + 1) ventana.pila = ventana.pila.slice(0, nivel.index + 1);
                                     }
                                 }
                                 MouseArea {
+                                    id: toca
                                     anchors.fill: parent
-                                    enabled: !fila.raya
                                     hoverEnabled: true
                                     cursorShape: fila.sirve ? Qt.PointingHandCursor : Qt.ArrowCursor
                                     onEntered: nivel.marcada = fila.sirve ? fila.index : -1

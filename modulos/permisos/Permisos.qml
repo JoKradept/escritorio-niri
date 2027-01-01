@@ -61,7 +61,7 @@ Scope {
             despedida.restart();
         }
     }
-    Timer { id: despedida; interval: 220; onTriggered: { modulo.vista = null; modulo.pantalla = null; modulo.saliendo = false; } }
+    Timer { id: despedida; interval: Movimiento.ms(500); onTriggered: { modulo.vista = null; modulo.pantalla = null; modulo.saliendo = false; } }
     Process {
         id: enfocada
         command: ["niri", "msg", "--json", "focused-output"]

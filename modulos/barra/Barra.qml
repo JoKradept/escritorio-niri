@@ -225,7 +225,7 @@ Scope {
             property bool menuSaliendo: false
             function abrirMenu(icono, x) { quitarMenu.stop(); menuSaliendo = false; anclaMenu = x; iconoMenu = icono; ir(""); }
             function cerrarMenu() { if (iconoMenu) { menuSaliendo = true; quitarMenu.restart(); } }
-            Timer { id: quitarMenu; interval: 200; onTriggered: pantalla.iconoMenu = null }
+            Timer { id: quitarMenu; interval: 50 + Movimiento.ms(280); onTriggered: pantalla.iconoMenu = null }
             LazyLoader {
                 active: pantalla.iconoMenu !== null
                 Menu {

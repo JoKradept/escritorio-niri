@@ -131,10 +131,9 @@ Lanzador {
 
             // Sombra solo del lado de las perillas: lo demas de la pantalla se sigue viendo.
             Rectangle {
-                width: 360
+                width: 300
                 height: parent.height
-                opacity: velo.valor
-                Resorte { id: velo; inicio: 0; meta: ventana.saliendo ? 0 : 1; respuesta: ventana.saliendo ? 0.14 : 0.2; freno: 1 }
+                opacity: zona.opacity
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0; color: Tema.velar(0.75, "volumenes.sombra") }
@@ -147,31 +146,31 @@ Lanzador {
                 id: zona
                 anchors.fill: parent
                 focus: true
+                opacity: 0
+                NumberAnimation on opacity { to: ventana.saliendo ? 0 : 1; duration: Movimiento.ms(100) }
                 Component.onCompleted: forceActiveFocus()
                 Keys.onEscapePressed: lanzador.cerrar()
 
-                // Medido en osu!: el general arriba y en grande, los demas en fila debajo.
-                readonly property int orilla: 12
-                readonly property int espacio: 12
+                // VolumeOverlay: el general arriba y en grande, los demas en fila debajo, al centro del alto.
+                readonly property int orilla: 10
+                readonly property int espacio: 10
+                readonly property int fila: 100 + espacio
 
                 PerillaNodo {
                     id: general
                     x: zona.orilla
-                    y: Math.round(zona.height * 0.217)
-                    tamano: 171
-                    turno: 0
-                    saliendo: ventana.saliendo
-                    tono: Tema.rosa
+                    y: Math.round((zona.height - tamano - zona.fila * (pila.visible ? 3 : 2)) / 2)
+                    tamano: 140
+                    tono: "#bb1177"
                     etiqueta: "General"
                     paso: lanzador.paso / 100
                     tope: lanzador.tope / 100
                     nodos: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : []
 
                     BotonRedondo {
-                        x: general.tamano + 12 + general.anchoPildora + 10
+                        x: general.tamano + 10 + general.anchoPildora + 10
                         anchors.verticalCenter: parent.verticalCenter
                         tamano: 34
-                        fondo: "#111111"
                         icono: "󰒓"
                         onPulsado: Secciones.abrir("audio", "audio")
                     }
@@ -180,9 +179,7 @@ Lanzador {
                     id: micro
                     x: zona.orilla
                     y: general.y + general.height + zona.espacio
-                    turno: 1
-                    saliendo: ventana.saliendo
-                    tono: Tema.lima
+                    tono: "#2299bb"
                     etiqueta: "Micrófono"
                     paso: lanzador.paso / 100
                     nodos: Pipewire.defaultAudioSource ? [Pipewire.defaultAudioSource] : []
@@ -192,9 +189,7 @@ Lanzador {
                     id: brillo
                     x: zona.orilla
                     y: micro.y + micro.height + zona.espacio
-                    turno: 2
-                    saliendo: ventana.saliendo
-                    tono: Tema.amarillo
+                    tono: "#2299bb"
                     etiqueta: "Brillo"
                     paso: lanzador.paso / 100
                     icono: "󰖨"
@@ -206,19 +201,18 @@ Lanzador {
                 }
                 // Solo se ve; el modo de energia esta en la barra.
                 PerillaPanel {
-                    readonly property var pila: UPower.displayDevice
+                    id: pila
+                    readonly property var bateria: UPower.displayDevice
                     readonly property bool baja: UPower.onBattery && valor <= 0.2
-                    visible: pila?.isLaptopBattery ?? false
+                    visible: bateria?.isLaptopBattery ?? false
                     x: zona.orilla
                     y: brillo.y + brillo.height + zona.espacio
-                    turno: 3
-                    saliendo: ventana.saliendo
-                    tono: baja ? Tema.rojo : Tema.azul
+                    tono: baja ? Tema.rojo : "#2299bb"
                     activa: baja
                     etiqueta: "Batería"
                     icono: Tema.pila(valor, !UPower.onBattery)
                     soloVer: true
-                    valor: pila?.percentage ?? 0
+                    valor: bateria?.percentage ?? 0
                 }
             }
         }

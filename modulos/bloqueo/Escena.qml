@@ -103,7 +103,7 @@ FocusScope {
             lado: 420 - 100 * abre.valor
             x: 960 - 307 * abre.valor - lado / 2
             y: 540 - lado / 2
-            tono: escena.cerrado ? "#7350d8" : "#e8468f"
+            tono: escena.cerrado ? "#7350d8" : "#ff66ab"
             Behavior on tono { ColorAnimation { duration: Movimiento.ms(260) } }
             onPulsado: if (escena.raiz.abierto && clave.texto !== "") escena.raiz.entrar(clave.texto); else escena.abrir("")
         }

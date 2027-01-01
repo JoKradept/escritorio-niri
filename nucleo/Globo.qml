@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import qs.nucleo
 
-// Globo de ayuda estilo osu! ("1,1 estrellas"): paralelogramo oscuro con texto.
+// Globo de ayuda (OsuTooltip): cajita oscura con texto. Sale a los 220 ms y se va a los 150.
 // Se pone dentro de lo que explica:  Globo { texto: "..."; visible: area.containsMouse }
 // Se centra bajo su padre (o arriba con `arriba: true`); `x` se puede fijar a mano.
 // Es una ventanita aparte (PopupWindow): nunca la corta la orilla de la ventana donde esta (una barra
@@ -15,8 +15,8 @@ Item {
     property bool arriba: false
     property bool rodar: false      // los digitos ruedan al cambiar (Contador)
 
-    width: (rodar ? contador.implicitWidth : etiqueta.implicitWidth) + 22
-    height: etiqueta.implicitHeight + 10
+    width: (rodar ? contador.implicitWidth : Math.min(490, etiqueta.implicitWidth)) + 10
+    height: etiqueta.implicitHeight + 8
     x: parent ? (parent.width - width) / 2 : 0
     y: arriba ? -height - 6 : (parent ? parent.height + 6 : 0)
 
@@ -43,20 +43,19 @@ Item {
         implicitHeight: Math.max(1, globo.height)
         color: "transparent"
         mask: Region {}
-        visible: globo.mostrar || salida.running
+        visible: contenido.opacity > 0
 
-        // Brota de lo que explica y se va mas rapido de lo que llego.
         Item {
             id: contenido
             anchors.fill: parent
-            transformOrigin: globo.arriba ? Item.Bottom : Item.Top
             opacity: 0
-            Forma {
+            Rectangle {
+                id: fondo
                 anchors.fill: parent
-                radius: Tema.radioForma
-                color: Tema.alfa(Tema.fondoAlto, 0.96)
-                border.width: 1
-                border.color: Tema.superficie
+                radius: 5
+                color: "#222222"
+                opacity: 0.9
+                ColorAnimation on color { id: cambio; running: false; from: "#333333"; to: "#222222"; duration: 1000; easing.type: Easing.OutQuint }
             }
             Contador {
                 id: contador
@@ -64,25 +63,30 @@ Item {
                 anchors.centerIn: parent
                 texto: globo.rodar ? globo.texto : ""
             }
-            Texto {
+            Letra {
                 id: etiqueta
                 visible: !globo.rodar
                 anchors.centerIn: parent
+                width: globo.width - 10
                 text: globo.texto
-                tipo: "control"
-                tono: Tema.texto
+                osu: 14
+                peso: Font.Medium
+                wrapMode: Text.Wrap
             }
         }
     }
-    onMostrarChanged: {
-        // Lo que explica pudo moverse desde la ultima vez (la fila se reacomodo): se vuelve a medir.
-        if (mostrar) { capa.anchor.updateAnchor(); salida.stop(); entrada.restart(); }
-        else { entrada.stop(); salida.restart(); }
-    }
-    ParallelAnimation {
+    onMostrarChanged: if (mostrar) { salida.stop(); entrada.restart(); } else { entrada.stop(); salida.restart(); }
+    onTextoChanged: if (capa.visible && !rodar) cambio.restart()
+    SequentialAnimation {
         id: entrada
-        NumberAnimation { target: contenido; property: "opacity"; from: 0; to: 1; duration: Movimiento.ms(110); easing.type: Easing.OutCubic }
-        NumberAnimation { target: contenido; property: "scale"; from: 0.8; to: 1; duration: Movimiento.ms(220); easing.type: Easing.OutBack; easing.overshoot: 2 }
+        PauseAnimation { duration: contenido.opacity > 0 ? 0 : 220 }
+        // Lo que explica pudo moverse desde la ultima vez (la fila se reacomodo): se vuelve a medir.
+        ScriptAction { script: capa.anchor.updateAnchor() }
+        NumberAnimation { target: contenido; property: "opacity"; to: 1; duration: Movimiento.ms(300); easing.type: Easing.OutQuint }
     }
-    NumberAnimation { id: salida; target: contenido; property: "opacity"; to: 0; duration: Movimiento.ms(90) }
+    SequentialAnimation {
+        id: salida
+        PauseAnimation { duration: contenido.opacity > 0 ? 150 : 0 }
+        NumberAnimation { target: contenido; property: "opacity"; to: 0; duration: Movimiento.ms(300); easing.type: Easing.OutQuint }
+    }
 }

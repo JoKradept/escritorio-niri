@@ -2,10 +2,9 @@ import QtQuick
 import QtQuick.Effects
 import qs.nucleo
 
-// Perilla de volumen como el aviso de volumen de osu!: circulo oscuro translucido, arco con
-// el valor (de abajo, por la izquierda, hasta la derecha: 270 grados), numero delgado al centro y la etiqueta
-// en una pildora oscura al lado. Con el raton encima (o `activa`) el circulo se tine del tono,
-// brilla alrededor y el arco toma el tono.
+// Perilla de volumen (VolumeMeter de osu!): circulo oscuro, arco con el valor (de abajo, por la izquierda, hasta
+// la derecha: 270 grados) que brilla de su tono, numero delgado al centro y la etiqueta en una pildora al lado.
+// Con el raton encima (o `activa`) crece un poco y brilla alrededor. Se arrastra en vertical: 200 px es todo.
 // `anillo`: el aviso al cambiar volumen o brillo; anillo grueso y completo con riel, icono sobre el numero.
 // Rueda: +-5 %. Doble clic en el circulo: regresa al `predeterminado` (si tiene). Clic en el icono: `pulsada` (p. ej. silenciar).
 Item {
@@ -19,7 +18,7 @@ Item {
     property bool soloVer: false        // muestra el valor, pero no se puede cambiar
     property bool iconoFijo: true       // false: el icono solo sale al pasar el raton
     property string iconoApagada: "󰝟"
-    property real tamano: 110
+    property real tamano: 100
     property color tono: Tema.rosa
     property bool anillo: false
     property bool activa: false         // forzar el estado resaltado
@@ -27,28 +26,30 @@ Item {
     property real paso: 0.05            // lo que sube o baja cada muesca de la rueda
     property real tope: 1               // hasta donde sube la rueda
     property real anchoEtiqueta: 220       // lo mas que puede medir la pildora; se ajusta al texto
-    readonly property real anchoPildora: Math.min(anchoEtiqueta, letra.implicitWidth + 70)
+    readonly property real anchoPildora: Math.min(anchoEtiqueta, letra.implicitWidth + 64)
     signal movido(real valor)
     signal pulsada
 
     readonly property bool resaltada: activa || area.containsMouse || bocina.encima
     property color colorArco: anillo ? (apagada ? "#8a979d" : tono)
-        : resaltada ? Qt.tint("#ffffff", Tema.alfa(tono, 0.2)) : Qt.rgba(0.85, 0.85, 0.87, 0.9)
+        : "#ffffff"
     Behavior on colorArco { Tinte {} }
 
-    implicitWidth: tamano + (etiqueta !== "" ? 12 + anchoPildora : 0)
+    implicitWidth: tamano + (etiqueta !== "" ? 10 + anchoPildora : 0)
     implicitHeight: tamano
+    transformOrigin: Item.TopLeft
+    scale: resaltada && !anillo ? 1.04 : 1
+    Behavior on scale { NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutExpo } }
 
     // Brillo alrededor cuando esta resaltada
     Sombra {
         anchors.fill: circulo
         radio: width / 2
-        grosor: Math.max(6, perilla.tamano * 0.06)
-        difuso: 32
-        tono: perilla.tono
-        opacity: perilla.resaltada ? 0.6 : 0
+        difuso: 10
+        tono: Tema.alfa(perilla.tono, 0.1)
+        opacity: perilla.resaltada ? 1 : 0
         visible: opacity > 0
-        Behavior on opacity { Fundido {} }
+        Behavior on opacity { NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutExpo } }
     }
 
     Rectangle {
@@ -56,12 +57,22 @@ Item {
         width: perilla.tamano
         height: width
         radius: width / 2
-        color: perilla.anillo ? "#1b1e20" : perilla.resaltada ? Qt.tint("#111111", Tema.alfa(perilla.tono, 0.14)) : "#111111"
-        Behavior on color { Tinte {} }
+        color: perilla.anillo ? "#1b1e20" : "#111111"
+        // El brillo de osu! tambien tine el circulo por dentro.
+        Rectangle { anchors.fill: parent; radius: width / 2; color: Tema.alfa(perilla.tono, 0.1); opacity: perilla.resaltada && !perilla.anillo ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutExpo } } }
 
         // Debajo del icono: el doble clic ahi es silenciar dos veces, no restablecer.
         MouseArea {
+            property real antes: 0
             anchors.fill: parent
+            preventStealing: true
+            onPressed: e => antes = e.y
+            onPositionChanged: e => {
+                const d = (antes - e.y) / 200;
+                if (!pressed || perilla.soloVer || Math.abs(d) < 0.01) return;
+                antes = e.y;
+                perilla.movido(Math.max(0, Math.min(Math.max(perilla.tope, perilla.valor), perilla.valor + d)));
+            }
             onDoubleClicked: {
                 if (isNaN(perilla.predeterminado)) return;
                 perilla.movido(perilla.predeterminado);
@@ -80,27 +91,27 @@ Item {
             readonly property real lado: perilla.tamano
             readonly property real margen: 12
             readonly property real radio: lado * (perilla.anillo ? 0.42 : 0.3825)
-            readonly property real grosor: perilla.anillo ? lado * 0.08 : Math.max(2, lado * 0.016)
+            readonly property real grosor: perilla.anillo ? lado * 0.08 : Math.max(1.5, lado * 0.015)
             readonly property real inicio: (perilla.anillo ? -90 : 90) * Math.PI / 180
             readonly property real giro: (perilla.anillo ? 2 : 1.5) * Math.PI * Math.max(0.001, Math.min(1, sigue.valor))
             readonly property real redondo: perilla.anillo ? 1 : 0
             readonly property real difuso: 19.2
             readonly property color tono: perilla.anillo && sigue.valor < 0.005 ? "transparent" : perilla.colorArco
             readonly property color riel: perilla.anillo ? "#394246" : "transparent"
-            readonly property color brillo: perilla.anillo ? "transparent" : Tema.alfa(perilla.resaltada ? perilla.tono : "#cfe6ee", perilla.resaltada ? 1 : 0.45)
+            readonly property color brillo: perilla.anillo ? "transparent" : perilla.tono
         }
 
-        Resorte { id: sigue; meta: perilla.valor; tipo: "seco"; respuesta: 0.28 }
+        Resorte { id: sigue; meta: perilla.valor; freno: 1; respuesta: 0.24 }
         // En osu! el numero cuenta junto con el arco, y al tope dice MAX y brilla.
         Text {
             anchors.centerIn: parent
             readonly property int ciento: Math.round(sigue.valor * 100)
             readonly property bool tope: ciento === Math.round(perilla.tope * 100) && !perilla.soloVer
-            anchors.verticalCenterOffset: perilla.anillo ? perilla.tamano * 0.09 : 0
+            anchors.verticalCenterOffset: perilla.tamano * (perilla.anillo ? 0.09 : -0.02)
             text: tope ? "MAX" : perilla.anillo ? ciento + " %" : ciento
             font.family: perilla.anillo ? Tema.fuente : Tema.fuenteRango
             font.weight: perilla.anillo ? Font.Bold : Font.Normal
-            font.pixelSize: perilla.tamano * (perilla.anillo ? 0.2 : 0.15)
+            font.pixelSize: perilla.tamano * (perilla.anillo ? 0.2 : 0.17)
             color: "#ffffff"
             layer.enabled: tope
             layer.effect: MultiEffect { shadowEnabled: true; shadowColor: perilla.tono; shadowBlur: 0.7; shadowHorizontalOffset: 0; shadowVerticalOffset: 0; blurMax: 24 }
@@ -132,22 +143,22 @@ Item {
     // Etiqueta en pildora oscura
     Item {
         visible: perilla.etiqueta !== ""
-        x: perilla.tamano + 12
+        x: perilla.tamano + 10
         anchors.verticalCenter: circulo.verticalCenter
         width: perilla.anchoPildora
-        height: 23
+        height: 20
         Rectangle {
             anchors.fill: parent
             radius: height / 2
             color: "#111111"
         }
-        Texto {
+        Letra {
             id: letra
             anchors.centerIn: parent
             width: Math.min(implicitWidth, perilla.anchoEtiqueta - 22)
             text: perilla.etiqueta.toUpperCase()
-            tipo: "control"
-            font.weight: Font.Black
+            osu: 16
+            peso: Font.Black
             tono: "#ffffff"
         }
     }
