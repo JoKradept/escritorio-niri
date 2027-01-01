@@ -360,32 +360,46 @@ Scope {
                     }
                 }
 
-                Resorte { id: entra; meta: pantalla.mostrar ? 1 : 0; respuesta: 0.2; freno: 0.9 }   // mas rapido que "suave"
+                Item {      // entrar y salir como Toolbar.cs (PopIn, PopOut)
+                    id: entra
+                    property real valor: 0
+                    property real alfa: 0
+                    states: State { when: pantalla.mostrar; PropertyChanges { entra.valor: 1; entra.alfa: 1 } }
+                    transitions: [
+                        Transition {
+                            to: ""
+                            NumberAnimation { property: "valor"; duration: Movimiento.ms(500); easing.type: Easing.OutQuint }
+                            NumberAnimation { property: "alfa"; duration: Movimiento.ms(500); easing.type: Easing.InQuint }
+                        },
+                        Transition {
+                            NumberAnimation { property: "valor"; duration: Movimiento.ms(500); easing.type: Easing.OutQuint }
+                            NumberAnimation { property: "alfa"; duration: Movimiento.ms(125); easing.type: Easing.OutQuint }
+                        }
+                    ]
+                }
 
                 Item {
                     id: cuerpo
                     width: parent.width
                     height: pantalla.alto
-                    y: -(pantalla.alto + 16) * (1 - entra.valor)
-                    opacity: Math.min(1, entra.valor * 1.5)
+                    y: -pantalla.alto * (1 - entra.valor)
+                    opacity: entra.alfa
                     HoverHandler { id: cuerpoHover }
 
-                    FondoBarra { anchors.fill: parent; conSombra: !pantalla.conMenu }
+                    FondoBarra { anchors.fill: parent }
 
-                    // Por dentro va en unidades de osu! (42 de alto) y se agranda junto, como el menu.
+                    // Por dentro va en unidades de osu! (40 de alto) y se agranda junto, como el menu.
                     Item {
                         id: dentro
                         width: cuerpo.width / pantalla.u
-                        height: 42
+                        height: 40
                         scale: pantalla.u
                         transformOrigin: Item.TopLeft
 
                         // ---- izquierda: ajustes e inicio
                         Row {
                             id: izquierda
-                            x: 8
-                            BotonArriba { icono: "󰢻"; texto: "ajustes"; detalle: "cambia el escritorio a tu gusto"; atajo: Atajos.de("ajustes"); onPulsado: barra.abrirModulo("ajustes") }
-                            Item { width: 17; height: 1 }
+                            BotonArriba { activo: Paneles.activo === "ajustes"; icono: "󰢻"; texto: "ajustes"; detalle: "cambia el escritorio a tu gusto"; atajo: Atajos.de("ajustes"); onPulsado: barra.abrirModulo("ajustes") }
                             BotonArriba {
                                 icono: pantalla.conMenu ? "󰚡" : "󰀻"
                                 texto: pantalla.conMenu ? "volver al escritorio" : "aplicaciones"
@@ -402,20 +416,19 @@ Scope {
                             id: centro
                             anchors.left: izquierda.right
                             anchors.right: derecha.left
-                            height: 42
+                            height: 40
                             clip: cambio.valor > 0.01 && cambio.valor < 0.99
 
                             RowLayout {
                                 width: parent.width
-                                height: 42
-                                y: 42 * cambio.valor
+                                height: 40
+                                y: 40 * cambio.valor
                                 opacity: Math.max(0, 1 - cambio.valor)
                                 visible: opacity > 0.01
-                                spacing: 4
+                                spacing: 0
                                 Espacios { visible: barra.ver("espacios"); Layout.fillHeight: true; niri: wm; salida: pantalla.nombre }
                                 Tareas {
                                     visible: barra.ver("ventanas")
-                                    Layout.leftMargin: 6
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     niri: wm
@@ -425,8 +438,8 @@ Scope {
 
                             Item {
                                 width: parent.width
-                                height: 42
-                                y: -42 * (1 - cambio.valor)
+                                height: 40
+                                y: -40 * (1 - cambio.valor)
                                 opacity: Math.max(0, Math.min(1, cambio.valor))
                                 visible: opacity > 0.01
                                 Modos { lista: Paneles.modos; activo: Paneles.modo; onElegido: x => Paneles.modoElegido(x) }
@@ -441,8 +454,7 @@ Scope {
                         Row {
                             id: derecha
                             anchors.right: parent.right
-                            anchors.rightMargin: 4
-                            height: 42
+                            height: 40
                             // Lo que suena; el clic en el titulo abre su tarjeta, donde se elige el reproductor.
                             Musica {
                                 id: bMusica
@@ -559,9 +571,7 @@ Scope {
                                     }
                                 }
                             }
-                            Item { width: 10; height: 1 }
                             Reloj {
-                                anchors.verticalCenter: parent.verticalCenter
                                 visible: barra.ver("reloj")
                                 extra: barra.ver("bateria") ? barra.bateria : ""
                                 conFecha: barra.ver("fecha")

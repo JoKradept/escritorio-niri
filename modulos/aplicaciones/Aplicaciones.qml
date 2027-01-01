@@ -284,7 +284,7 @@ Lanzador {
                     id: zona
                     width: ventana.anchoU
                     height: 810
-                    y: ventana.franja > 0 ? -42 * ventana.u : 0
+                    y: ventana.franja > 0 ? -40 * ventana.u : 0
                     scale: ventana.u
                     transformOrigin: Item.TopLeft
                     focus: true
@@ -344,16 +344,6 @@ Lanzador {
                         active: !Paneles.hayBarra
                         width: parent.width
                         sourceComponent: Cabecera { v: ventana; cerrar: () => lanzador.cerrar() }
-                    }
-                    Rectangle {     // la sombra de la barra de tareas sobre el menu
-                        visible: Paneles.hayBarra
-                        y: 42
-                        width: parent.width
-                        height: 24
-                        gradient: Gradient {
-                            GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.35) }
-                            GradientStop { position: 1; color: "transparent" }
-                        }
                     }
                 }
             }

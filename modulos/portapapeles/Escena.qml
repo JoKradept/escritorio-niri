@@ -108,7 +108,7 @@ PanelWindow {
     FocusScope {
         width: ventana.anchoU
         height: 810
-        y: ventana.franja > 0 ? -42 * ventana.u : 0
+        y: ventana.franja > 0 ? -40 * ventana.u : 0
         scale: ventana.u
         transformOrigin: Item.TopLeft
         focus: true
@@ -297,16 +297,6 @@ PanelWindow {
                 x: parent.width - 76.5 - lado / 2
                 y: 14 - lado / 2
                 onPulsado: ventana.copiar()
-            }
-        }
-        Rectangle {     // la sombra de la barra de tareas
-            visible: Paneles.hayBarra
-            y: 42
-            width: parent.width
-            height: 24
-            gradient: Gradient {
-                GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.35) }
-                GradientStop { position: 1; color: "transparent" }
             }
         }
     }

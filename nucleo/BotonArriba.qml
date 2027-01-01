@@ -1,7 +1,7 @@
 import QtQuick
 import qs.nucleo
 
-// Boton de la barra de arriba de osu!, con sus medidas (ToolbarButton.cs): 42 x 42, un recuadro que se
+// Boton de la barra de arriba de osu!, con sus medidas (ToolbarButton.cs): 40 x 40, un recuadro que se
 // aclara con el raton encima, carmin si lo suyo esta abierto, y el rotulo que sale debajo de la barra.
 //   BotonArriba { icono: "󰢻"; texto: "ajustes"; detalle: "cambia el escritorio"; atajo: "Super+O"; onPulsado: ... }
 // La usan la barra de tareas y la cabecera del menu de aplicaciones.
@@ -13,7 +13,7 @@ Item {
     property string detalle: ""
     property string atajo: ""
     property bool activo: false
-    property bool conRaya: false            // el activo lleva raya en vez de carmin (los modos)
+    property bool modo: false               // de Modos: el activo no va en carmin (lleva la raya)
     property real nivel: -1                 // 0..1: barrita junto al icono, como la del volumen
     property int cuenta: 0
     property color tono: "#ffffff"          // del icono, activo
@@ -21,28 +21,32 @@ Item {
     readonly property alias encima: area.containsMouse
     signal pulsado
 
-    implicitWidth: nivel >= 0 ? 54 : 42
-    implicitHeight: 42
+    implicitWidth: nivel >= 0 ? 53 : 40
+    implicitHeight: 40
+    readonly property int pie: modo ? 5 : 3
 
     Rectangle {
         anchors.fill: parent
         anchors.margins: 3
+        anchors.bottomMargin: boton.pie
         radius: 6
         color: "#cd1d47"                    // Carmine al 70 %, sumado al gris de la barra
-        opacity: boton.activo && !boton.conRaya ? 1 : 0
+        opacity: boton.activo && !boton.modo ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Movimiento.ms(200); easing.type: Easing.OutQuint } }
     }
     Rectangle {
         anchors.fill: parent
         anchors.margins: 3
+        anchors.bottomMargin: boton.pie
         radius: 6
         color: Qt.rgba(1, 1, 1, 0.24)
         opacity: area.containsMouse ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Movimiento.ms(area.containsMouse ? 300 : 200); easing.type: Easing.OutQuint } }
+        Behavior on opacity { NumberAnimation { duration: Movimiento.ms(area.containsMouse ? 300 : 200); easing.type: area.containsMouse ? Easing.OutQuint : Easing.OutQuad } }
     }
     Rectangle {
         anchors.fill: parent
         anchors.margins: 3
+        anchors.bottomMargin: boton.pie
         radius: 6
         id: destello
         color: Qt.rgba(1, 1, 1, 0.39)
@@ -52,13 +56,14 @@ Item {
 
     Row {
         anchors.centerIn: parent
-        spacing: 6
+        anchors.horizontalCenterOffset: boton.nivel >= 0 ? -1.3 : 0
+        anchors.verticalCenterOffset: (3 - boton.pie) / 2 + 1
+        spacing: 7.5
         Icono {
             anchors.verticalCenter: parent.verticalCenter
             text: boton.icono
             tam: "grande"
             tono: boton.activo ? boton.tono : boton.tonoReposo
-            Behavior on tono { Tinte {} }
         }
         Rectangle {
             visible: boton.nivel >= 0
@@ -78,21 +83,9 @@ Item {
         }
     }
 
-    // La raya de los modos: crece desde el centro.
-    Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 2
-        width: Math.max(0, raya.valor)
-        height: 3
-        radius: 1.5
-        color: "#ffffff"
-        visible: width > 0.5
-        Resorte { id: raya; meta: boton.conRaya && boton.activo ? 24 : 0; tipo: "vivo" }
-    }
     Numerito { cuenta: boton.cuenta }
 
-    Suena { target: area; tipo: boton.conRaya ? "tabselect" : "default" }
+    Suena { target: area; tipo: boton.modo ? "tabselect" : "default" }
     MouseArea {
         id: area
         property bool callada: false        // tras el clic el rotulo se va, hasta volver a entrar

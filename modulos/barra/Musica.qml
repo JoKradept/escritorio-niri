@@ -15,21 +15,22 @@ Item {
 
     visible: reproductor !== null
     implicitWidth: visible ? 232 : 0
-    implicitHeight: 42
+    implicitHeight: 40
 
     Rectangle {
         anchors.fill: parent
-        radius: Tema.radioForma
-        color: musica.abierta ? "#cd1d47" : Tema.alfa(Tema.texto, zona.containsMouse ? 0.1 : 0)
-        Behavior on color { Tinte {} }
+        anchors.margins: 3
+        radius: 6
+        color: musica.abierta ? "#cd1d47" : Tema.alfa("#ffffff", zona.containsMouse ? 0.24 : 0)
+        Behavior on color { ColorAnimation { duration: Movimiento.ms(200); easing.type: Easing.OutQuint } }
     }
 
     Foto {
         id: portada
         x: 6
         anchors.verticalCenter: parent.verticalCenter
-        width: 30
-        height: 30
+        width: 28
+        height: 28
         radio: 5
         color: Tema.superficie
         source: musica.reproductor?.trackArtUrl ?? ""

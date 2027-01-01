@@ -1,7 +1,7 @@
 import QtQuick
 import qs.nucleo
 
-// Reloj de la barra de arriba, como el digital de osu!: la hora y, debajo y en chico, la fecha.
+// Reloj de la barra de arriba, como el completo de osu! (ToolbarClock.cs): manecillas, la hora y, debajo y en chico, la fecha.
 // `extra` va junto a la fecha (la barra pone ahi la bateria cuando no esta enchufada).
 Item {
     id: reloj
@@ -10,7 +10,7 @@ Item {
     property string extra: ""
     property bool segundos: true
     property bool doceHoras: true
-    property color tono: Tema.rosa                          // la linea chica
+    property color tono: "#ff99cc"                          // la linea chica
     property bool conRotulo: false                          // la fecha larga sale como los rotulos de la barra
     signal pulsado
 
@@ -24,8 +24,8 @@ Item {
     // "mar 29 dic"; solo cambia al pasar la medianoche.
     readonly property string fecha: ahora.toLocaleDateString(Qt.locale("es_MX"), "ddd d MMM").replace(/\./g, "")
 
-    implicitWidth: letras.width + 16
-    implicitHeight: 44
+    implicitWidth: letras.x + letras.width + 13
+    implicitHeight: 40
 
     // Cada disparo se alinea con el cambio de segundo, para que no se atrase ni se salte uno.
     Timer {
@@ -38,19 +38,45 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: Tema.radioForma
-        color: Tema.alfa(Tema.texto, area.containsMouse ? 0.1 : 0)
-        Behavior on color { Tinte {} }
+        anchors.margins: 3
+        radius: 6
+        color: Qt.rgba(1, 1, 1, 0.24)
+        opacity: area.containsMouse ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Movimiento.ms(200) } }
     }
-    Column {
+    Manecillas { id: cara; x: 13; anchors.verticalCenter: parent.verticalCenter; ahora: reloj.ahora; segundos: reloj.segundos }
+    Item {
         id: letras
-        x: 8
-        anchors.verticalCenter: parent.verticalCenter
-        Contador { texto: reloj.hora; tipo: "subtitulo" }
-        Texto {
-            visible: text !== ""
+        readonly property bool dos: chica.text !== ""
+        x: 40
+        width: Math.max(grande.implicitWidth, chica.implicitWidth)
+        height: parent.height
+        // Cada cifra mide lo mismo: que al cambiar el segundo no se mueva lo de al lado.
+        TextMetrics { id: cero; text: "0"; font.family: chica.font.family; font.pixelSize: Tema.letraOsu(16); font.weight: Font.Medium }
+        Row {
+            id: grande
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: letras.dos ? -3.5 : 0
+            Repeater {
+                model: reloj.hora.length
+                Letra {
+                    required property int index
+                    text: reloj.hora[index] ?? ""
+                    width: /\d/.test(text) ? cero.advanceWidth - 0.4 : implicitWidth
+                    horizontalAlignment: Text.AlignHCenter
+                    osu: 16
+                    peso: Font.Medium
+                    tono: "#ffffff"
+                }
+            }
+        }
+        Letra {
+            id: chica
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: 7.5
             text: [reloj.conFecha ? reloj.fecha : "", reloj.extra].filter(x => x !== "").join("  ·  ")
-            tipo: "mini"
+            osu: 10
+            peso: Font.Bold
             tono: reloj.tono
         }
     }

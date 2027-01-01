@@ -25,17 +25,18 @@ Row {
             // Una que pide atencion sale aunque este plegada.
             visible: bandeja.abierta || modelData.status === Status.NeedsAttention
             width: 30
-            height: 42
-            Resorte { id: baja; meta: zona.containsMouse && !zona.pressed ? 2 : 0; tipo: "vivo" }
-            Forma {
-                anchors.centerIn: parent
-                width: 30; height: 30
-                color: Tema.alfa(Tema.texto, zona.pressed ? 0.16 : zona.containsMouse ? 0.1 : 0)
-                Behavior on color { Tinte {} }
+            height: 40
+            Rectangle {
+                anchors.fill: parent
+                anchors.topMargin: 3
+                anchors.bottomMargin: 3
+                radius: 6
+                color: Qt.rgba(1, 1, 1, 0.24)
+                opacity: zona.containsMouse ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Movimiento.ms(200); easing.type: Easing.OutQuint } }
             }
             IconImage {
                 anchors.centerIn: parent
-                anchors.verticalCenterOffset: baja.valor
                 implicitSize: 20
                 source: uno.modelData.icon
             }

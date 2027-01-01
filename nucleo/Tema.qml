@@ -74,10 +74,10 @@ Singleton {
     // La variante Mono encoge los iconos al ancho de una letra; esto les devuelve su tamano.
     readonly property real escalaIconos: 1.45
 
-    // La barra de arriba mide 42 de los 810 de alto de osu!, igual en la barra de tareas y en el menu.
+    // La barra de arriba mide 40 de los 810 de alto de osu!, igual en la barra de tareas y en el menu.
     // En una pantalla angosta manda el ancho, para que quepa todo.
     function escalaBarra(pantalla) { return pantalla ? Math.min(pantalla.height / 810, pantalla.width / 1440) : 1; }
-    function altoBarra(pantalla) { return Math.round(42 * escalaBarra(pantalla)); }
+    function altoBarra(pantalla) { return Math.round(40 * escalaBarra(pantalla)); }
 
     readonly property int radio: 14
     readonly property int radioChico: 8

@@ -11,14 +11,12 @@ Item {
     property string salida: ""
     readonly property var lista: niri ? niri.espaciosDe(salida) : []
     readonly property int activo: lista.findIndex(e => e.is_active)
-    readonly property int ancho: 42
+    readonly property int ancho: 40
 
-    implicitWidth: Math.max(1, lista.length) * ancho + 16
-    implicitHeight: 42
+    implicitWidth: Math.max(1, lista.length) * ancho
+    implicitHeight: 40
 
-    Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.28) }
-
-    Resorte { id: raya; meta: Math.max(0, espacios.activo) * espacios.ancho; tipo: "vivo" }
+    FondoModos { anchors.fill: parent }
 
     Repeater {
         model: ScriptModel { values: espacios.lista; objectProp: "id" }
@@ -30,19 +28,22 @@ Item {
             readonly property var dato: espacios.lista.find(e => e.id === modelData.id) ?? modelData
             readonly property bool esActivo: dato.is_active
             readonly property int cuantas: espacios.niri.ventanasDe(dato.id).length
-            x: 8 + index * espacios.ancho
+            x: index * espacios.ancho
             width: espacios.ancho
             height: espacios.height
 
             Rectangle {
                 anchors.fill: parent
-                radius: Tema.radioForma
-                color: Tema.alfa(Tema.texto, zona.pressed ? 0.16 : zona.containsMouse ? 0.1 : uno.esActivo ? 0.05 : 0)
-                Behavior on color { Tinte {} }
+                anchors.margins: 3
+                anchors.bottomMargin: 5
+                radius: 6
+                color: Qt.rgba(1, 1, 1, 0.24)
+                opacity: zona.containsMouse ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Movimiento.ms(200); easing.type: Easing.OutQuint } }
             }
             Letra {
                 anchors.centerIn: parent
-                anchors.verticalCenterOffset: -3 + (zona.containsMouse && !uno.esActivo ? 2 : 0)
+                anchors.verticalCenterOffset: -3
                 text: uno.dato.name || String(uno.dato.idx)
                 osu: 20
                 peso: uno.esActivo ? Font.Bold : Font.Medium
@@ -71,15 +72,5 @@ Item {
         }
     }
 
-    // La raya del activo, la misma de BotonBarra.
-    Rectangle {
-        visible: espacios.activo >= 0
-        x: 8 + raya.valor + (espacios.ancho - width) / 2
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 2
-        width: 24
-        height: 3
-        radius: 1.5
-        color: Tema.texto
-    }
+    RayaModo { visible: espacios.activo >= 0; centro: (Math.max(0, espacios.activo) + 0.5) * espacios.ancho }
 }
