@@ -98,7 +98,7 @@ Scope {
     AjustesBarra { barra: barra; avisos: avs; con: cnx }
     AjustesRed { barra: barra; con: cnx; wifi: wf }
     Emparejar { pantalla: Quickshell.screens.find(s => s.name === barra.dondeFija) ?? null }
-    Wifi { id: wf; abierta: barra.hayInternetAbierto }
+    Wifi { id: wf; nm: cnx.nm; abierta: barra.hayInternetAbierto }
     property bool hayInternetAbierto: false
 
     // ---- musica: todos los reproductores (playerctld solo copia al ultimo: no se cuenta)

@@ -14,7 +14,7 @@ Scope {
     readonly property var salida: interfaces.find(i => i.nombre === principal) ?? null
     readonly property string iconoRed: !salida ? (avion ? "󰀝" : "󰖪") : salida.tipo === "wifi" ? "󰖩" : "󰈀"
     readonly property bool hayWifi: interfaces.some(i => i.tipo === "wifi")
-    property bool iwd: false        // hay iwctl: se puede usar el WiFi
+    property bool nm: false         // la red la lleva NetworkManager; si no, iwd y systemd-networkd
     // Tuneles de WireGuard levantados (Tailscale no cuenta: va aparte). Se reconocen por el tipo que
     // da el kernel, no por el nombre (wg0, casa, trabajo...).
     readonly property var vpns: interfaces.filter(i => i.tipo === "wireguard" && i.arriba)
@@ -29,18 +29,19 @@ Scope {
     function leerRed(texto) {
         let d;
         try { d = JSON.parse(texto); } catch (e) { return; }
+        nm = d.nm === true;
         principal = (d.ruta[0] ?? {}).dev ?? "";
         interfaces = d.addr.filter(i => i.ifname !== "lo" && !/^(docker|veth|br-|virbr)/.test(i.ifname)).map(i => ({
             nombre: i.ifname,
             tipo: tipo(i),
-            encendida: (i.flags ?? []).includes("UP"),     // aunque no tenga cable puesto
+            encendida: (i.flags ?? []).includes("UP")     // aunque no tenga cable puesto
+                       && !(nm && i.operstate === "UP" && !(i.addr_info ?? []).some(a => a.family === "inet")),     // NetworkManager la deja prendida y sin direccion
             // WireGuard no tiene "UP" (operstate UNKNOWN): cuenta si tiene direccion.
             arriba: i.operstate === "UP" || (i.operstate === "UNKNOWN" && (i.addr_info ?? []).some(a => a.family === "inet" || a.family === "inet6")),
             ip: ((i.addr_info ?? []).find(a => a.family === "inet") ?? {}).local ?? "",
             red: (i.addr_info ?? []).filter(a => a.family === "inet").map(a => a.local + "/" + a.prefixlen)[0] ?? "",
             recibido: i.stats64?.rx?.bytes ?? 0      // WireGuard no dice si el servidor contesta: 0 es que no
         }));
-        iwd = d.iwd === true;
         hayWg = d.wg === true;
         const t = d.ts;
         tailscale = !t ? null : {
@@ -56,13 +57,14 @@ Scope {
     Process {
         id: red
         command: ["sh", "-c", 'ts=$(tailscale status --json 2>/dev/null); [ -n "$ts" ] || ts=null; '
-            + 'command -v iwctl >/dev/null && iwd=true || iwd=false; command -v wg-quick >/dev/null && wg=true || wg=false; '
-            + 'printf \'{"addr":%s,"ruta":%s,"ts":%s,"iwd":%s,"wg":%s}\' "$(ip -j -d -s addr show)" "$(ip -j route show default)" "$ts" "$iwd" "$wg"']
+            + 'busctl --system status org.freedesktop.NetworkManager >/dev/null 2>&1 && nm=true || nm=false; command -v wg-quick >/dev/null && wg=true || wg=false; '
+            + 'printf \'{"addr":%s,"ruta":%s,"ts":%s,"nm":%s,"wg":%s}\' "$(ip -j -d -s addr show)" "$(ip -j route show default)" "$ts" "$nm" "$wg"']
         stdout: StdioCollector { onStreamFinished: con.leerRed(text) }
     }
     function releerRed() { if (!red.running) red.running = true; else otraVez.restart(); }
     Timer { id: otraVez; interval: 600; onTriggered: con.releerRed() }
     // Prender o apagar los puertos de cable. El sistema pide la contrasena (polkit); al reiniciar vuelven prendidos.
+    function ordenRed(si) { return nm ? "nmcli device " + (si ? "connect" : "disconnect") : "networkctl " + (si ? "up" : "down"); }
     property bool cambiandoCable: false
     property string errorCable: ""         // se borra solo a los 10 s
     onErrorCableChanged: if (errorCable !== "") olvidaCable.restart()
@@ -72,7 +74,7 @@ Scope {
         if (cambiandoCable || cuales.length === 0) return;
         errorCable = ""; cambiandoCable = true;
         // Uno por uno: si se cancela el primero, no pregunta por los demas.
-        cable.command = ["sh", "-c", 'que=$1; shift; for i; do networkctl "$que" "$i" || exit 1; done', "sh", si ? "up" : "down", ...cuales];
+        cable.command = ["sh", "-c", 'que=$1; shift; for i; do $que "$i" || exit 1; done', "sh", ordenRed(si), ...cuales];
         cable.running = true;
     }
     Process {
@@ -124,7 +126,7 @@ Scope {
         cambiandoVpn = cual;
         const que = si ? "up" : "down";
         vpnOrden.command = cual === "tailscale" ? ["sh", "-c", 'tailscale "$1" 2>/dev/null </dev/null || exec pkexec tailscale "$1"', "sh", que]
-            : tuneles.some(t => t.nombre === cual) ? ["pkexec", "wg-quick", que, cual] : ["networkctl", que, cual];
+            : tuneles.some(t => t.nombre === cual) ? ["pkexec", "wg-quick", que, cual] : [...ordenRed(si).split(" "), cual];
         vpnOrden.running = true;
     }
     function quitarTunel(nombre) {
@@ -176,6 +178,7 @@ Scope {
         errorAvion = ""; cambiandoAvion = true;
         if (si) wifiAntes = tarjeta;
         ordenAvion.command = si ? ["rfkill", "block", "all"]
+            : nm ? ["rfkill", "unblock", "all"]
             : ["sh", "-c", 'rfkill unblock all || exit; [ -z "$1" ] || { sleep 1; busctl --system set-property net.connman.iwd "$1" net.connman.iwd.Device Powered b true; }', "sh", wifiAntes];
         ordenAvion.running = true;
     }

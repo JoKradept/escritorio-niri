@@ -1,0 +1,594 @@
+#!/usr/bin/env python3
+"""pantallas: recuerda la configuracion de cada combinacion de pantallas en niri.
+
+El perfil depende solo de CUALES pantallas estan conectadas (marca, modelo y
+serie). Ni el orden, ni la posicion, ni el puerto crean un perfil nuevo.
+
+  pantallas estado                         ver pantallas y perfil actual (JSON)
+  pantallas poner PANTALLA clave=valor...  probar un cambio (15 s para confirmar)
+      modo=1920x1080@164.999  x=0 y=0  escala=1.25  rotacion=90
+      vrr=si|no  encendida=si|no  espejo=OTRA|no   ("auto" regresa al valor por defecto)
+  pantallas confirmar | deshacer           guardar o descartar el cambio
+  pantallas principal PANTALLA|auto        elegir la pantalla principal
+  pantallas modo extender|duplicar|laptop|externas   modo rapido (15 s para confirmar)
+  pantallas olvidar                        borrar el perfil actual
+  pantallas servicio                       lo ejecuta systemd
+
+Socket para la UI: $XDG_RUNTIME_DIR/pantallas.sock, una linea JSON por mensaje:
+  {"cmd":"estado"}  {"cmd":"suscribir"}  {"cmd":"confirmar"}  {"cmd":"deshacer"}
+  {"cmd":"poner","pantalla":"DP-1","cambios":{"modo":"...","x":0,"y":0}}
+  {"cmd":"principal","pantalla":"DP-1"}  {"cmd":"olvidar"}
+  {"cmd":"modo","modo":"extender|duplicar|laptop|externas"}
+"""
+import copy, json, os, selectors, socket, subprocess, sys, time
+from pathlib import Path
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+PERFILES = CONFIG / "pantallas/perfiles.json"
+REGLAS = CONFIG / "niri/pantallas.kdl"
+# la pantalla de inicio de sesion (escritorio-entrada) arranca con esto; la carpeta la crea su instalar.sh
+ENTRADA = Path("/var/lib/escritorio-entrada/pantallas.kdl")
+SOCKET = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "pantallas.sock"
+SEGUNDOS = 15
+CALMA = 3  # segundos entre cambios: la NVIDIA falla (flip timeout) si se encadenan
+CLAVES = {"modo", "x", "y", "escala", "rotacion", "vrr", "encendida", "espejo"}
+ROTACIONES = {"normal", "90", "180", "270", "flipped", "flipped-90", "flipped-180", "flipped-270"}
+
+
+class Error(Exception):
+    pass
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def niri(*args):
+    r = subprocess.run(["niri", "msg", *args], capture_output=True, text=True, timeout=10)
+    if r.returncode:
+        raise Error(f"niri msg {' '.join(args)}: {r.stderr.strip()}")
+    return r.stdout
+
+
+def leer_salidas():
+    return json.loads(niri("--json", "outputs"))
+
+
+def identificar(salidas):
+    """{id: salida}. Dos monitores identicos se distinguen con #2, #3..."""
+    res = {}
+    for puerto in sorted(salidas):
+        s = salidas[puerto]
+        base = " ".join(s.get(k) or "Unknown" for k in ("make", "model", "serial"))
+        ident, n = base, 2
+        while ident in res:
+            ident, n = f"{base} #{n}", n + 1
+        res[ident] = s
+    return res
+
+
+def es_laptop(s):
+    return s["name"].startswith(("eDP", "LVDS", "DSI"))
+
+
+def texto_modo(m):
+    return f"{m['width']}x{m['height']}@{m['refresh_rate'] / 1000:.3f}"
+
+
+def norm_rot(t):
+    return t.lower().replace("_", "").replace("-", "")
+
+
+def validar(s, cambios):
+    ok = {}
+    for k, v in cambios.items():
+        if k not in CLAVES:
+            raise Error(f"clave desconocida: {k}")
+        if v is None or v == "auto":
+            ok[k] = None
+            continue
+        try:
+            if k in ("x", "y"):
+                v = int(v)
+            elif k == "escala":
+                v = float(v)
+                if not 0.25 <= v <= 10:
+                    raise ValueError
+            elif k in ("vrr", "encendida"):
+                if not isinstance(v, bool):
+                    v = {"si": True, "no": False}[v]
+            elif k == "rotacion":
+                v = str(v)
+                if v not in ROTACIONES:
+                    raise ValueError
+            elif k == "modo" and v not in [texto_modo(m) for m in s["modes"]]:
+                raise ValueError
+            elif k == "espejo":
+                v = str(v)  # el id de la otra pantalla se resuelve en Servicio.comando
+        except (ValueError, KeyError, TypeError):
+            raise Error(f"valor no valido para {k}: {v}") from None
+        ok[k] = v
+    return ok
+
+
+class Servicio:
+    def __init__(self):
+        self.perfiles = self.cargar()
+        self.clave = None
+        self.pantallas = {}
+        self.prueba = None  # {"antes": perfil o None, "limite": t}
+        self.revisar_en = []
+        self.suscritos = set()
+        self.calma = 0.0  # antes de esto no se aceptan cambios nuevos
+        self.espejos = {}  # puerto destino -> (puerto fuente, proceso de wl-mirror)
+
+    # ---- archivo
+    def cargar(self):
+        try:
+            datos = json.loads(PERFILES.read_text())
+            return {tuple(sorted(p["conectadas"])): p for p in datos["perfiles"]}
+        except FileNotFoundError:
+            return {}
+        except (ValueError, KeyError, TypeError) as e:
+            roto = PERFILES.with_suffix(".json.roto")
+            PERFILES.replace(roto)
+            log(f"perfiles.json no se pudo leer ({e}); lo guarde como {roto}")
+            return {}
+
+    def guardar(self):
+        PERFILES.parent.mkdir(parents=True, exist_ok=True)
+        tmp = PERFILES.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"perfiles": list(self.perfiles.values())}, indent=2, ensure_ascii=False) + "\n")
+        tmp.replace(PERFILES)
+
+    # ---- perfil actual
+    def perfil(self):
+        return self.perfiles.get(self.clave) or {"conectadas": list(self.clave or ()), "principal": None, "pantallas": {}}
+
+    def poner_perfil(self, p):
+        if p and (p["principal"] or p["pantallas"]):
+            self.perfiles[self.clave] = p
+        else:
+            self.perfiles.pop(self.clave, None)
+
+    def encendida(self, ident, perfil=None):
+        conf = (perfil or self.perfil())["pantallas"].get(ident, {})
+        if "encendida" in conf:
+            return conf["encendida"]
+        externas = sum(not es_laptop(s) for s in self.pantallas.values())
+        return not (es_laptop(self.pantallas[ident]) and externas >= 2)
+
+    def buscar(self, nombre):
+        for ident, s in self.pantallas.items():
+            if nombre in (ident, s["name"]):
+                return ident
+        raise Error(f"no hay ninguna pantalla conectada llamada {nombre!r}")
+
+    # ---- aplicar
+    def aplicar(self, completo):
+        """completo=True tambien regresa a 'auto' lo que el perfil no define."""
+        perfil = self.perfil()
+        prender = [i for i in self.pantallas if self.encendida(i)] or list(self.pantallas)
+        for i in prender:
+            if self.pantallas[i]["logical"] is None:
+                self.intentar(self.pantallas[i]["name"], "on")
+        self.pantallas = identificar(leer_salidas())
+        for i in prender:
+            if i not in self.pantallas:
+                continue
+            s, c = self.pantallas[i], perfil["pantallas"].get(i, {})
+            n, log_ = s["name"], s["logical"] or {}
+            actual = texto_modo(s["modes"][s["current_mode"]]) if s["current_mode"] is not None else None
+            if "modo" in c:
+                if c["modo"] != actual:
+                    self.intentar(n, "mode", c["modo"])
+            elif completo:
+                self.intentar(n, "mode", "auto")
+            if "escala" in c:
+                if c["escala"] != log_.get("scale"):
+                    self.intentar(n, "scale", str(c["escala"]))
+            elif completo:
+                self.intentar(n, "scale", "auto")
+            if "rotacion" in c or completo:
+                r = c.get("rotacion", "normal")
+                if norm_rot(r) != norm_rot(log_.get("transform", "")):
+                    self.intentar(n, "transform", r)
+            if s["vrr_supported"] and ("vrr" in c or completo) and c.get("vrr", False) != s["vrr_enabled"]:
+                self.intentar(n, "vrr", "on" if c.get("vrr") else "off")
+            if "x" in c or "y" in c:
+                xy = (c.get("x", 0), c.get("y", 0))
+                if completo or xy != (log_.get("x"), log_.get("y")):
+                    self.intentar(n, "position", "set", "--", str(xy[0]), str(xy[1]))
+            elif completo:
+                self.intentar(n, "position", "auto")
+        for i, s in self.pantallas.items():
+            if i not in prender and s["logical"] is not None:
+                self.intentar(s["name"], "off")
+        self.pantallas = identificar(leer_salidas())
+        if self.pantallas and all(s["logical"] is None for s in self.pantallas.values()):
+            log("ninguna pantalla encendida: enciendo todas")
+            for s in self.pantallas.values():
+                self.intentar(s["name"], "on")
+            self.pantallas = identificar(leer_salidas())
+        self.escribir_reglas()
+        self.escribir_entrada()
+        self.actualizar_espejos()
+
+    def actualizar_espejos(self):
+        """Abre o cierra wl-mirror para que cada pantalla refleje la que dice su perfil."""
+        perfil = self.perfil()
+        quiero = {}
+        for i, s in self.pantallas.items():
+            f = perfil["pantallas"].get(i, {}).get("espejo")
+            if f in self.pantallas and f != i and s["logical"] and self.pantallas[f]["logical"]:
+                quiero[s["name"]] = self.pantallas[f]["name"]
+        for destino, (fuente, proc) in list(self.espejos.items()):
+            if quiero.get(destino) != fuente or proc.poll() is not None:
+                if proc.poll() is None:
+                    proc.terminate()
+                    try:
+                        proc.wait(2)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                del self.espejos[destino]
+                log(f"  espejo {fuente} -> {destino}: cerrado")
+        for destino, fuente in quiero.items():
+            if destino in self.espejos:
+                continue
+            try:
+                proc = subprocess.Popen(
+                    ["wl-mirror", "--fullscreen-output", destino, "--title", f"Espejo de {fuente}", fuente],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except FileNotFoundError:
+                log("  wl-mirror no esta instalado: sudo pacman -S wl-mirror")
+                return
+            self.espejos[destino] = (fuente, proc)
+            log(f"  espejo {fuente} -> {destino}: abierto")
+
+    def intentar(self, salida, *accion):
+        try:
+            niri("output", salida, *accion)
+            log(f"  {salida}: {' '.join(accion)}")
+        except (Error, subprocess.TimeoutExpired) as e:
+            log(f"  error: {e}")
+
+    def escribir_reglas(self):
+        texto = "// Generado por ~/.local/bin/pantallas. No lo edites: se reescribe solo.\n"
+        p = self.perfil()["principal"]
+        if p in self.pantallas:
+            # con monitores identicos el id es ambiguo: se usa el puerto
+            base = p.split(" #")[0]
+            repetido = sum(i.split(" #")[0] == base for i in self.pantallas) > 1
+            destino = json.dumps(self.pantallas[p]["name"] if repetido else p, ensure_ascii=False)
+            texto += ("\n// Juegos de Steam (Proton) en la pantalla principal.\n"
+                      'window-rule {\n    match app-id=r#"^steam_app_"#\n'
+                      f"    open-on-output {destino}\n}}\n")
+        if not REGLAS.exists() or REGLAS.read_text() != texto:
+            REGLAS.write_text(texto)
+
+    def escribir_entrada(self):
+        """Como quedaron las pantallas, en bloques output de niri, para que el login arranque igual.
+        Solo lo confirmado: un cambio a prueba no se copia."""
+        if self.prueba or not self.pantallas or not ENTRADA.parent.is_dir():
+            return
+        texto = "// Generado por ~/.local/bin/pantallas para la pantalla de inicio. Se reescribe solo.\n"
+        # el login solo usa esto si al arrancar ve las mismas pantallas (si no, podria apagarlas todas).
+        # Se cuentan, no se nombran: los puertos cambian de numero entre arranques (DP-1 -> DP-7).
+        lap = sum(es_laptop(s) for s in self.pantallas.values())
+        texto += f"// conectadas: laptop={lap} externas={len(self.pantallas) - lap}\n"
+        for ident, s in sorted(self.pantallas.items()):
+            base = ident.split(" #")[0]
+            repetido = sum(i.split(" #")[0] == base for i in self.pantallas) > 1
+            nombre = s["name"] if repetido or any(c in base for c in '"\\') else base
+            texto += f'output "{nombre}" {{\n'
+            lg = s["logical"]
+            if lg is None or s["current_mode"] is None:
+                texto += "    off\n"
+            else:
+                rot = {"flipped90": "flipped-90", "flipped180": "flipped-180", "flipped270": "flipped-270"}
+                r = norm_rot(lg.get("transform", "normal"))
+                texto += f'    mode "{texto_modo(s["modes"][s["current_mode"]])}"\n'
+                texto += f'    scale {lg["scale"]:g}\n'
+                texto += f'    transform "{rot.get(r, r)}"\n'
+                texto += f'    position x={lg["x"]} y={lg["y"]}\n'
+                if s["vrr_enabled"]:
+                    texto += "    variable-refresh-rate\n"
+            texto += "}\n"
+        try:
+            if not ENTRADA.exists() or ENTRADA.read_text() != texto:
+                tmp = ENTRADA.with_suffix(".tmp")
+                tmp.write_text(texto)
+                tmp.chmod(0o644)
+                tmp.replace(ENTRADA)
+        except OSError as e:
+            log(f"  no pude escribir {ENTRADA}: {e}")
+
+    def revisar(self):
+        nuevas = identificar(leer_salidas())
+        clave = tuple(sorted(nuevas))
+        if not nuevas:
+            self.pantallas, self.clave = nuevas, None
+            return
+        cambio = clave != self.clave
+        if cambio and self.prueba:
+            self.restaurar()
+        self.pantallas, self.clave = nuevas, clave
+        if cambio:
+            conocido = "conocido" if clave in self.perfiles else "nuevo, valores por defecto"
+            log(f"combinacion de {len(clave)} pantallas ({conocido})")
+        self.aplicar(completo=cambio)
+        if cambio:
+            p = self.perfil()["principal"]
+            if p in self.pantallas and self.pantallas[p]["logical"]:
+                try:
+                    niri("action", "focus-monitor", self.pantallas[p]["name"])
+                except Error as e:
+                    log(f"  error: {e}")
+            self.avisar()
+
+    def restaurar(self):
+        antes, self.prueba = self.prueba["antes"], None
+        self.poner_perfil(antes)
+
+    # ---- comandos
+    def estado(self):
+        p = self.perfil()
+        return {
+            "guardado": self.clave in self.perfiles and not self.prueba,
+            "por_confirmar": max(0, round(self.prueba["limite"] - time.monotonic())) if self.prueba else None,
+            "principal": p["principal"],
+            "pantallas": [{
+                "id": i, "puerto": s["name"], "laptop": es_laptop(s),
+                "encendida": s["logical"] is not None, "principal": i == p["principal"],
+                "modo": texto_modo(s["modes"][s["current_mode"]]) if s["current_mode"] is not None else None,
+                "modos": [texto_modo(m) for m in s["modes"]],
+                "geometria": s["logical"], "vrr_disponible": s["vrr_supported"], "vrr": s["vrr_enabled"],
+                "cambios": p["pantallas"].get(i, {}),
+                "espejo": p["pantallas"].get(i, {}).get("espejo"),
+                "reflejando": s["name"] in self.espejos,
+            } for i, s in sorted(self.pantallas.items())],
+        }
+
+    def comando(self, m):
+        cmd = m.get("cmd")
+        if cmd in ("estado", "suscribir"):
+            self.pantallas = identificar(leer_salidas())
+        elif cmd == "poner":
+            ident = self.buscar(m.get("pantalla"))
+            cambios = validar(self.pantallas[ident], m.get("cambios") or {})
+            if cambios.get("espejo") in ("no", "ninguna", ""):
+                cambios["espejo"] = None
+            if cambios.get("espejo") is not None:
+                fuente = self.buscar(cambios["espejo"])
+                if fuente == ident:
+                    raise Error("una pantalla no puede reflejarse a si misma")
+                cambios["espejo"] = fuente
+            nuevo = copy.deepcopy(self.perfil())
+            conf = nuevo["pantallas"].setdefault(ident, {})
+            for k, v in cambios.items():
+                conf.pop(k, None) if v is None else conf.__setitem__(k, v)
+            if not conf:
+                del nuevo["pantallas"][ident]
+            if not any(self.encendida(i, nuevo) for i in self.pantallas):
+                raise Error("no se puede apagar la unica pantalla encendida")
+            for i, c in nuevo["pantallas"].items():
+                f = c.get("espejo")
+                if f and nuevo["pantallas"].get(f, {}).get("espejo"):
+                    raise Error("no se puede reflejar una pantalla que ya es espejo de otra")
+            self.probar(nuevo)
+        elif cmd == "modo":
+            self.probar(self.perfil_modo(m.get("modo")))
+        elif cmd == "confirmar":
+            if not self.prueba:
+                raise Error("no hay cambios por confirmar")
+            self.prueba = None
+            self.guardar()
+            self.escribir_entrada()
+        elif cmd == "deshacer":
+            if not self.prueba:
+                raise Error("no hay cambios por deshacer")
+            self.restaurar()
+            self.aplicar(completo=True)
+        elif cmd == "principal":
+            if self.prueba:
+                raise Error("primero confirma o deshaz el cambio pendiente")
+            nombre = m.get("pantalla")
+            nuevo = copy.deepcopy(self.perfil())
+            nuevo["principal"] = None if nombre in (None, "auto") else self.buscar(nombre)
+            self.poner_perfil(nuevo)
+            self.guardar()
+            self.escribir_reglas()
+        elif cmd == "olvidar":
+            self.prueba = None
+            self.perfiles.pop(self.clave, None)
+            self.guardar()
+            self.aplicar(completo=True)
+        else:
+            raise Error(f"comando desconocido: {cmd}")
+        if cmd not in ("estado", "suscribir"):
+            log(f"comando: {cmd}")
+            self.avisar()
+        return {"ok": True, **self.estado()}
+
+    def probar(self, nuevo):
+        """Aplica un perfil a prueba: si no se confirma en SEGUNDOS, regresa al anterior."""
+        if time.monotonic() < self.calma:
+            raise Error("espera un momento: todavia se esta aplicando el cambio anterior")
+        antes = self.prueba["antes"] if self.prueba else copy.deepcopy(self.perfiles.get(self.clave))
+        # si se apaga la principal, otra toma su lugar (externas antes); al deshacer regresa
+        p = nuevo["principal"]
+        if p in self.pantallas and not self.encendida(p, nuevo):
+            quedan = [i for i in sorted(self.pantallas) if self.encendida(i, nuevo)]
+            nuevo["principal"] = min(quedan, key=lambda i: es_laptop(self.pantallas[i]), default=None)
+            log(f"  principal: {p} -> {nuevo['principal']}")
+        self.poner_perfil(nuevo)
+        self.prueba = {"antes": antes, "limite": time.monotonic() + SEGUNDOS}
+        self.aplicar(completo=True)
+        self.calma = time.monotonic() + CALMA
+
+    def perfil_modo(self, modo):
+        """Modos rapidos: extender, duplicar, laptop (solo laptop), externas (solo externas)."""
+        nuevo = copy.deepcopy(self.perfil())
+        conf = nuevo["pantallas"]
+        ids = list(self.pantallas)
+        laptop = [i for i in ids if es_laptop(self.pantallas[i])]
+        externas = [i for i in ids if i not in laptop]
+        if modo == "extender":
+            prender = ids
+        elif modo == "duplicar":
+            prender = ids
+        elif modo == "laptop":
+            if not laptop:
+                raise Error("no hay pantalla de laptop conectada")
+            prender = laptop
+        elif modo == "externas":
+            if not externas:
+                raise Error("no hay pantallas externas conectadas")
+            prender = externas
+        else:
+            raise Error(f"modo desconocido: {modo} (extender, duplicar, laptop, externas)")
+        if len(ids) < 2 and modo in ("extender", "duplicar"):
+            raise Error("solo hay una pantalla conectada")
+        for i in ids:
+            c = conf.setdefault(i, {})
+            c.pop("espejo", None)
+            c["encendida"] = i in prender
+        if modo == "duplicar":
+            fuente = nuevo["principal"] if nuevo["principal"] in ids else (externas or laptop)[0]
+            for i in ids:
+                if i != fuente:
+                    conf[i]["espejo"] = fuente
+        return nuevo
+
+    def avisar(self):
+        if not self.suscritos:
+            return
+        linea = (json.dumps({"ok": True, **self.estado()}, ensure_ascii=False) + "\n").encode()
+        for c in list(self.suscritos):
+            try:
+                c.sendall(linea)
+            except OSError:
+                self.suscritos.discard(c)
+
+    # ---- bucle
+    def programar(self, *esperas):
+        t = time.monotonic()
+        self.revisar_en = sorted(set(self.revisar_en) | {t + e for e in esperas})[:6]
+
+    def correr(self):
+        sel = selectors.DefaultSelector()
+        # conexion y desconexion de pantallas (eventos de udev)
+        nl = socket.socket(socket.AF_NETLINK, socket.SOCK_DGRAM, 15)
+        nl.bind((0, 2))
+        # niri avisa cuando recarga su config, que borra los cambios temporales
+        ev = socket.socket(socket.AF_UNIX)
+        ev.connect(os.environ["NIRI_SOCKET"])
+        ev.sendall(b'"EventStream"\n')
+        SOCKET.unlink(missing_ok=True)
+        srv = socket.socket(socket.AF_UNIX)
+        srv.bind(str(SOCKET))
+        SOCKET.chmod(0o600)
+        srv.listen()
+        for s, n in ((nl, "udev"), (ev, "niri"), (srv, "nuevo")):
+            sel.register(s, selectors.EVENT_READ, n)
+        bufs = {ev: b""}
+        self.programar(0)
+        while True:
+            limites = self.revisar_en[:1] + ([self.prueba["limite"]] if self.prueba else [])
+            espera = max(0, min(limites) - time.monotonic()) if limites else None
+            for llave, _ in sel.select(espera):
+                s, tipo = llave.fileobj, llave.data
+                if tipo == "udev":
+                    if b"SUBSYSTEM=drm" in s.recv(65536):
+                        self.programar(0.7, 2.5)
+                elif tipo == "nuevo":
+                    c, _ = s.accept()
+                    c.settimeout(2)
+                    bufs[c] = b""
+                    sel.register(c, selectors.EVENT_READ, "cliente")
+                else:
+                    try:
+                        datos = s.recv(65536)
+                    except OSError:
+                        datos = b""
+                    if not datos:
+                        if s is ev:
+                            sys.exit("niri cerro la conexion")
+                        sel.unregister(s)
+                        self.suscritos.discard(s)
+                        del bufs[s]
+                        s.close()
+                        continue
+                    *lineas, bufs[s] = (bufs[s] + datos).split(b"\n")
+                    for linea in lineas:
+                        if s is ev:
+                            if linea.startswith(b'{"ConfigLoaded"'):
+                                self.programar(0.4)
+                        else:
+                            self.atender(s, linea)
+            t = time.monotonic()
+            if self.prueba and t >= self.prueba["limite"]:
+                log("sin confirmar: regreso a lo anterior")
+                self.restaurar()
+                self.aplicar(completo=True)
+                self.avisar()
+            if self.revisar_en and self.revisar_en[0] <= t:
+                self.revisar_en = [x for x in self.revisar_en if x > t]
+                try:
+                    self.revisar()
+                except (Error, subprocess.TimeoutExpired) as e:
+                    log(f"error al revisar: {e}")
+
+    def atender(self, c, linea):
+        try:
+            m = json.loads(linea)
+            r = self.comando(m)
+            if m["cmd"] == "suscribir":
+                self.suscritos.add(c)
+        except (Error, ValueError, AttributeError, subprocess.TimeoutExpired) as e:
+            r = {"ok": False, "error": str(e)}
+        try:
+            c.sendall((json.dumps(r, ensure_ascii=False) + "\n").encode())
+        except OSError:
+            pass
+
+
+def cliente(m):
+    with socket.socket(socket.AF_UNIX) as s:
+        try:
+            s.connect(str(SOCKET))
+        except OSError:
+            sys.exit("El servicio no esta activo: systemctl --user status pantallas")
+        s.sendall((json.dumps(m) + "\n").encode())
+        r = json.loads(s.makefile().readline())
+    if not r.pop("ok"):
+        sys.exit(f"Error: {r['error']}")
+    return r
+
+
+def main():
+    a = sys.argv[1:]
+    if not a or a[0] in ("-h", "--help", "ayuda"):
+        print(__doc__)
+    elif a[0] == "servicio":
+        Servicio().correr()
+    elif a[0] == "estado":
+        print(json.dumps(cliente({"cmd": "estado"}), indent=2, ensure_ascii=False))
+    elif a[0] == "poner" and len(a) > 2 and all("=" in x for x in a[2:]):
+        cliente({"cmd": "poner", "pantalla": a[1], "cambios": dict(x.split("=", 1) for x in a[2:])})
+        print(f"Aplicado. Tienes {SEGUNDOS} s para guardarlo con: pantallas confirmar")
+    elif a[0] == "modo" and len(a) == 2:
+        cliente({"cmd": "modo", "modo": a[1]})
+        print(f"Aplicado. Tienes {SEGUNDOS} s para guardarlo con: pantallas confirmar")
+    elif a[0] == "principal" and len(a) == 2:
+        cliente({"cmd": "principal", "pantalla": a[1]})
+        print("Guardado.")
+    elif a[0] in ("confirmar", "deshacer", "olvidar") and len(a) == 1:
+        cliente({"cmd": a[0]})
+        print("Listo.")
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

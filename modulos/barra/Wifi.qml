@@ -5,8 +5,11 @@ import Quickshell.Io
 // WiFi con iwd (por D-Bus con busctl; conectar con contrasena va por iwctl, que trae su agente).
 // Las contrasenas se guardan en el llavero (secret-tool) al conectarse desde aqui: iwd guarda las
 // suyas en /var/lib/iwd, que solo root puede leer, y hacen falta para compartir la red por QR.
+// Con NetworkManager (`nm`) se lee con nm.py y se manda con nmcli; lo demas es igual.
 Scope {
     id: wifi
+    property bool nm: false
+    onNmChanged: releer()
 
     property string estacion: ""        // ruta D-Bus de la estacion (wlan0)
     property string dispositivo: ""     // nombre: wlan0
@@ -86,6 +89,24 @@ Scope {
                      .map(r => Object.assign({}, r, { senal: fuerza.has(r.ruta) ? barras(fuerza.get(r.ruta)) : 0 }))
                      .sort((a, b) => (b.conectada - a.conectada) || (fuerza.get(b.ruta) ?? -999) - (fuerza.get(a.ruta) ?? -999));
     }
+    function leerNm(texto) {
+        let d;
+        try { d = JSON.parse(texto); } catch (e) { return; }
+        dispositivo = d.dispositivo;
+        rutaTarjeta = d.dispositivo;
+        encendido = d.encendido;
+        estado = d.estado;
+        hotspotActivo = d.hotspot;
+        modoTarjeta = d.hotspot ? "ap" : "station";
+        estacion = d.hotspot ? "" : d.dispositivo;
+        redes = d.redes.map(r => Object.assign(r, { ruta: r.nombre, rutaConocida: r.conocida, conocida: r.conocida !== "" }));
+        if (d.hotspot) { hotspotNombre = d.hotspotNombre || hotspotNombre; clientes.running = true; }
+    }
+    Process {
+        id: lectorNm
+        command: ["python3", Qt.resolvedUrl("nm.py").toString().replace("file://", "")]
+        stdout: StdioCollector { onStreamFinished: wifi.leerNm(text) }
+    }
     Process {
         id: objetos
         command: ["busctl", "--system", "--json=short", "call", "net.connman.iwd", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects"]
@@ -96,7 +117,10 @@ Scope {
         command: ["busctl", "--system", "--json=short", "call", "net.connman.iwd", wifi.estacion, "net.connman.iwd.Station", "GetOrderedNetworks"]
         stdout: StdioCollector { onStreamFinished: wifi.ordenar(text) }
     }
-    function releer() { if (!objetos.running) objetos.running = true; if (!listo.running) listo.running = true; }
+    function releer() {
+        if (nm) { hotspotListo = true; if (!lectorNm.running) lectorNm.running = true; return; }      // comparte la salida el solo
+        if (!objetos.running) objetos.running = true; if (!listo.running) listo.running = true;
+    }
     Process {
         id: listo
         command: ["test", "-f", "/etc/systemd/network/10-hotspot.network"]
@@ -143,7 +167,8 @@ Scope {
         if (!hotspotNombre || hotspotClave.length < 8) { errorHotspot = true; error = "La contraseña del hotspot necesita al menos 8 letras."; return; }
         error = ""; cambiando = true;
         errorHotspot = true;
-        modoAp.command = ["sh", "-c", 'iwctl device "$1" set-property Powered on; iwctl device "$1" set-property Mode ap && sleep 1 && { iwctl ap "$1" stop >/dev/null 2>&1; true; } && iwctl ap "$1" start "$2" "$3"',
+        modoAp.command = nm ? ["sh", "-c", 'nmcli radio wifi on; exec nmcli device wifi hotspot ifname "$1" con-name escritorio-hotspot ssid "$2" password "$3"', "sh", dispositivo, hotspotNombre, hotspotClave]
+                       : ["sh", "-c", 'iwctl device "$1" set-property Powered on; iwctl device "$1" set-property Mode ap && sleep 1 && { iwctl ap "$1" stop >/dev/null 2>&1; true; } && iwctl ap "$1" start "$2" "$3"',
                           "sh", dispositivo || "wlan0", hotspotNombre, hotspotClave];
         modoAp.running = true;
     }
@@ -152,13 +177,15 @@ Scope {
         if (si && hotspotActivo) { apagarHotspot(); return; }
         error = ""; cambiando = true;
         errorHotspot = false;
-        modoAp.command = ["busctl", "--system", "set-property", "net.connman.iwd", rutaTarjeta, "net.connman.iwd.Device", "Powered", "b", String(si)];
+        modoAp.command = nm ? ["nmcli", "radio", "wifi", si ? "on" : "off"] : ["busctl", "--system", "set-property", "net.connman.iwd", rutaTarjeta, "net.connman.iwd.Device", "Powered", "b", String(si)];
         modoAp.running = true;
     }
     function apagarHotspot() {
         error = ""; cambiando = true;
         errorHotspot = true;
-        modoAp.command = ["sh", "-c", 'iwctl ap "$1" stop; iwctl device "$1" set-property Mode station', "sh", dispositivo || "wlan0"];
+        // NetworkManager no regresa solo a la red de antes si se le pidio el hotspot a mano: se le pide.
+        modoAp.command = nm ? ["sh", "-c", 'nmcli device disconnect "$1" && { nmcli device connect "$1" >/dev/null 2>&1; true; }', "sh", dispositivo]
+                       : ["sh", "-c", 'iwctl ap "$1" stop; iwctl device "$1" set-property Mode station', "sh", dispositivo || "wlan0"];
         modoAp.running = true;
     }
     Process {
@@ -181,15 +208,17 @@ Scope {
     Component.onCompleted: { prepararHotspot(); releer(); }
 
     // ---- acciones
+    function mandarNm(...que) { Quickshell.execDetached(["nmcli", ...que]); despues.restart(); }
     function llamar(ruta, interfaz, metodo) {
         Quickshell.execDetached(["busctl", "--system", "call", "net.connman.iwd", ruta, interfaz, metodo]);
         despues.restart();
     }
     Timer { id: despues; interval: 1500; onTriggered: wifi.releer() }
-    function escanear() { if (estacion) llamar(estacion, "net.connman.iwd.Station", "Scan"); }
-    function desconectar() { if (estacion) llamar(estacion, "net.connman.iwd.Station", "Disconnect"); }
+    function escanear() { if (nm) mandarNm("device", "wifi", "rescan"); else if (estacion) llamar(estacion, "net.connman.iwd.Station", "Scan"); }
+    function desconectar() { if (nm) mandarNm("device", "disconnect", dispositivo); else if (estacion) llamar(estacion, "net.connman.iwd.Station", "Disconnect"); }
     function olvidar(red) {
-        if (red.rutaConocida) llamar(red.rutaConocida, "net.connman.iwd.KnownNetwork", "Forget");
+        if (red.rutaConocida && nm) mandarNm("connection", "delete", "uuid", red.rutaConocida);
+        else if (red.rutaConocida) llamar(red.rutaConocida, "net.connman.iwd.KnownNetwork", "Forget");
         Quickshell.execDetached(["secret-tool", "clear", "escritorio", "wifi", "ssid", red.nombre]);
     }
     // Sin contrasena: abiertas o ya conocidas (iwd la tiene). Con contrasena: iwctl y al llavero.
@@ -197,12 +226,17 @@ Scope {
         error = ""; errorHotspot = false;
         const red = redes.find(r => r.nombre === nombre);
         if (!clave) {
-            if (red) llamar(red.ruta, "net.connman.iwd.Network", "Connect");
+            if (nm) {
+                conexion.clave = "";
+                conexion.nombre = nombre;
+                conexion.command = red?.conocida ? ["nmcli", "connection", "up", "uuid", red.rutaConocida, "ifname", dispositivo] : ["nmcli", "device", "wifi", "connect", nombre, "ifname", dispositivo];
+                conexion.running = true;
+            } else if (red) llamar(red.ruta, "net.connman.iwd.Network", "Connect");
             return;
         }
         conexion.nombre = nombre;
         conexion.clave = clave;
-        conexion.command = ["iwctl", "--passphrase", clave, "station", dispositivo || "wlan0", "connect", nombre];
+        conexion.command = nm ? ["nmcli", "device", "wifi", "connect", nombre, "password", clave, "ifname", dispositivo] : ["iwctl", "--passphrase", clave, "station", dispositivo || "wlan0", "connect", nombre];
         conexion.running = true;
     }
     Process {
@@ -212,7 +246,7 @@ Scope {
         stderr: StdioCollector { id: errConexion }
         stdout: StdioCollector { id: outConexion }
         onExited: codigo => {
-            if (codigo === 0) wifi.guardarClave(nombre, clave);
+            if (codigo === 0) { if (clave !== "") wifi.guardarClave(nombre, clave); }
             else wifi.error = "No se pudo conectar a " + nombre + ": " + ((errConexion.text + outConexion.text).replace(/\x1b\[[0-9;]*m/g, "").trim() || "contraseña incorrecta o red fuera de alcance");
             clave = "";
             wifi.releer();

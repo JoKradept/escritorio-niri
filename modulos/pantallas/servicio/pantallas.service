@@ -1,0 +1,13 @@
+[Unit]
+Description=Recuerda la configuracion de cada combinacion de pantallas (niri)
+PartOf=graphical-session.target
+After=graphical-session.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=%h/.local/bin/pantallas servicio
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

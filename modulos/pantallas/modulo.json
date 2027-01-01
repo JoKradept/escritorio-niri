@@ -1,7 +1,7 @@
 {
   "nombre": "pantallas",
   "descripcion": "Sección de los ajustes para acomodar monitores: posición, resolución, frecuencia, escala, rotación y pantalla principal.",
-  "requiere": ["niri", "servicio pantallas ($XDG_RUNTIME_DIR/pantallas.sock)"],
+  "requiere": ["niri", "servicio pantallas (viene en servicio/; ver README)", "wl-mirror (solo para duplicar)"],
   "ipc": { "target": "pantallas", "funciones": ["alternar", "abrir"] },
   "atajo_sugerido": "Mod+P { spawn \"qs\" \"-c\" \"escritorio\" \"ipc\" \"call\" \"pantallas\" \"alternar\"; }"
 }

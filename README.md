@@ -71,7 +71,7 @@ en el entorno: en reposo baja de unos 220 a unos 160 MB (medido con dos pantalla
 | Módulo | Qué hace | Necesita |
 |---|---|---|
 | ajustes | barra lateral con buscador y las secciones de los demás módulos (Super+O) | — |
-| pantallas | sección de ajustes para acomodar monitores (Super+P) | servicio `pantallas` |
+| pantallas | sección de ajustes para acomodar monitores (Super+P) | su servicio, abajo; wl-mirror para duplicar |
 | audio | perillas de volumen, micrófono, brillo y batería (Super+A); el engrane abre su sección en los ajustes; anillo a la derecha al cambiar volumen o brillo con las teclas (`qs -c escritorio ipc call brillo subir\|bajar`) | PipeWire |
 | fondo | fondo de triángulos en cada pantalla | — |
 | permisos | contraseñas (administrador, rbw, llavero), qué pantalla compartir y elegir archivos (con yazi) | servicios D-Bus y portal, abajo |
@@ -89,7 +89,19 @@ en el entorno: en reposo baja de unos 220 a unos 160 MB (medido con dos pantalla
 `permisos` necesita, fuera del proyecto: `~/.local/share/dbus-1/services/` (`org.gnome.keyring.SystemPrompter`
 y `org.freedesktop.impl.portal.desktop.escritorio`), `~/.local/share/xdg-desktop-portal/portals/escritorio.portal`
 y `~/.config/xdg-desktop-portal/niri-portals.conf`. Borrarlos regresa a los diálogos de GNOME/GTK.
-El servicio `pantallas` (perfiles de monitores) es otro programa y todavía no está publicado: sin él, apaga ese módulo.
+`barra` maneja el WiFi con iwd (y el cable con systemd-networkd) o con NetworkManager: usa el que esté corriendo. Con iwd, el
+hotspot se prepara una vez con `sudo modulos/barra/sistema/instalar-hotspot.sh`.
+
+`pantallas` recuerda cada combinación de monitores con un servicio de usuario. Él escribe las pantallas de niri: quita antes
+tus bloques `output` y no uses kanshi a la vez.
+
+```sh
+install -Dm755 modulos/pantallas/servicio/pantallas ~/.local/bin/pantallas
+install -Dm644 modulos/pantallas/servicio/pantallas.service ~/.config/systemd/user/pantallas.service
+echo 'include optional=true "pantallas.kdl"' >> ~/.config/niri/config.kdl
+systemctl --user enable --now pantallas
+```
+
 Si se cambia `nucleo/` o `entrada/`, hay que volver a correr su `instalar.sh`: usa una copia.
 
 ## Nombres
