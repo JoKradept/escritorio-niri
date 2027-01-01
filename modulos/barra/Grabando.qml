@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.nucleo
 
-// Ventanita de captura mientras se graba o se comparte la pantalla: el boton rojo lo detiene, y abajo
+// Ventanita de captura. Mientras se graba o se comparte la pantalla, el boton rojo lo detiene, y abajo
 // se puede tomar una captura sin cortarlo. Al elegir se avisa con `cerrar`: la ventanita y la barra se van
 // antes de que salga el selector de niri (el modulo grabar espera), asi no se estorban ni salen en la foto.
 Cajon {

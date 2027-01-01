@@ -95,6 +95,7 @@ Scope {
     property string cambiandoVpn: ""        // cual
     property string errorVpn: ""
     property string errorVpnDe: ""
+    signal prendioVpn(string cual)
     onErrorVpnChanged: if (errorVpn !== "") olvidaVpn.restart()
     Timer { id: olvidaVpn; interval: 10000; onTriggered: con.errorVpn = "" }
     FileView {
@@ -124,6 +125,7 @@ Scope {
         errorVpn = ""; errorVpnDe = cual;
         if (cual === "tailscale" && si && tailscale?.estado === "NeedsLogin") { errorVpn = "Tailscale necesita que inicies sesión: tailscale login"; return; }
         cambiandoVpn = cual;
+        vpnOrden.prende = si ? cual : "";
         const que = si ? "up" : "down";
         vpnOrden.command = cual === "tailscale" ? ["sh", "-c", 'tailscale "$1" 2>/dev/null </dev/null || exec pkexec tailscale "$1"', "sh", que]
             : tuneles.some(t => t.nombre === cual) ? ["pkexec", "wg-quick", que, cual] : [...ordenRed(si).split(" "), cual];
@@ -139,13 +141,15 @@ Scope {
     Process {
         id: vpnOrden
         property string quita: ""
+        property string prende: ""
         stderr: StdioCollector { id: errVpn }
         onExited: codigo => {
             con.cambiandoVpn = "";
             if (codigo === 126 || codigo === 127) con.errorVpn = "La VPN no cambió: se canceló o faltó tu contraseña";
             else if (codigo !== 0) con.errorVpn = "La VPN no cambió: " + (errVpn.text.trim().split("\n").pop() || "no se pudo");
+            else if (prende !== "") con.prendioVpn(prende);
             else if (quita !== "") con.guardarTuneles(con.tuneles.filter(t => t.nombre !== quita));
-            quita = "";
+            quita = ""; prende = "";
             con.releerRed();
         }
     }

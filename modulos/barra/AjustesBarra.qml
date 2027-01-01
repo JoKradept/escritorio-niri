@@ -10,6 +10,7 @@ Scope {
     property var barra
     property var avisos
     property var con                // Conexiones: para saber si hay VPN
+    property var acciones
 
     Component.onCompleted: {
         Secciones.registrar("barra", 10, bloque, "escritorio", "Barra", "󰕮");
@@ -160,9 +161,31 @@ Scope {
             }
             Apartado {
                 parte: true
+                titulo: "Clics en los botones"
+                icono: "󰍽"
+                AjusteNota { text: "El clic normal abre la ventanita de cada botón. Aquí eliges los otros dos." }
+                Repeater {
+                    model: ajustes.acciones.lista
+                    Selector {
+                        required property var modelData
+                        readonly property string fabrica: modelData.boton[modelData.clic]
+                        Layout.fillWidth: true
+                        Layout.bottomMargin: empuje
+                        listaRecta: true
+                        etiqueta: modelData.boton.texto + (modelData.clic === "derecho" ? ": clic derecho" : ": clic de la rueda")
+                        palabras: "barra botón ratón medio scroll right middle click"
+                        predeterminado: fabrica
+                        opciones: modelData.boton.acciones.map(a => ({ valor: a.v, texto: a.t }))
+                        valor: ajustes.acciones.elegida(modelData.boton.clave, modelData.clic).v
+                        onElegido: v => ajustes.poner(ajustes.acciones.clave(modelData.boton.clave, modelData.clic), v, fabrica)
+                    }
+                }
+            }
+            Apartado {
+                parte: true
                 titulo: "Siempre a la vista"
                 icono: "󰐃"
-                AjusteNota { text: "Se ven aunque no esté la barra (o clic derecho en ella)" }
+                AjusteNota { text: "Se ven aunque no esté la barra. La hora también se fija con clic derecho." }
                 Repeater {
                     model: ajustes.piezas
                     AjusteInterruptor {

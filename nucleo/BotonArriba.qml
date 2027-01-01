@@ -26,6 +26,7 @@ Item {
     property color tonoReposo: "#ffffff"    // y si no
     readonly property alias encima: area.containsMouse
     signal pulsado
+    signal otroClic(string cual)            // "derecho" | "rueda"
 
     implicitWidth: numero !== "" ? 46 + cien.advanceWidth : nivel >= 0 ? 53 : 40
     implicitHeight: 40
@@ -114,9 +115,14 @@ Item {
         property bool callada: false        // tras el clic el rotulo se va, hasta volver a entrar
         anchors.fill: parent
         hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
         onEntered: callada = false
-        onClicked: { callada = true; apagarse.restart(); boton.pulsado(); }
+        onClicked: e => {
+            callada = e.button === Qt.LeftButton;
+            apagarse.restart();
+            if (callada) boton.pulsado(); else boton.otroClic(e.button === Qt.RightButton ? "derecho" : "rueda");
+        }
     }
     RotuloArriba { titulo: boton.texto; detalle: boton.detalle; atajo: boton.atajo; mostrar: area.containsMouse && !area.callada && boton.texto !== "" }
 }

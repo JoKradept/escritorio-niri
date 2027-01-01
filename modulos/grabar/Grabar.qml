@@ -7,7 +7,7 @@ import qs.nucleo
 
 // Modulo "grabar": captura (con edicion) y video de una pantalla, una ventana o una seccion.
 // El atajo abre la pantalla de Captura; mientras se graba, el de video detiene y guarda. Lo hace grabar.sh.
-//   qs -c escritorio ipc call grabar alternar|foto|detener|pausa|ultimos|tomar <que>|editar <imagen>|recortar <video>
+//   qs -c escritorio ipc call grabar alternar|foto|empezar <que>|detener|pausa|ultimos|tomar <que>|editar <imagen>|recortar <video>
 Scope {
     id: modulo
 
@@ -24,6 +24,7 @@ Scope {
         target: "grabar"
         function alternar(): void { if (modulo.estado) modulo.detener(); else if (captura.abierta) captura.cerrar(); else captura.abrir(true); }
         function foto(): void { if (captura.abierta || captura.faltan > 0) captura.cerrar(); else captura.abrir(false); }
+        function empezar(que: string): void { modulo.que = que; arranque.restart(); }     // con los ajustes de la ultima vez
         function detener(): void { modulo.detener(); }
         function pausa(): void { modulo.pausar(); }
         function ultimos(): void { captura.guardarUltimos(); }

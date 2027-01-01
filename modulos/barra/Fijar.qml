@@ -1,8 +1,8 @@
 import QtQuick
 import qs.nucleo
 
-// Clic derecho sobre algo de la barra: fijarlo (o soltarlo) para verlo siempre, aunque la barra
-// este escondida. Se pone dentro de lo que se fija; el clic izquierdo pasa de largo.
+// Clic derecho sobre la hora: fijarla (o soltarla) para verla siempre, aunque la barra este escondida. En los
+// botones el clic derecho es de Acciones: ahi solo pone el alfiler y se fijan en Super+O. Se pone dentro de lo que se fija; el clic izquierdo pasa de largo.
 // Fijado lleva un alfiler chiquito en la esquina.
 MouseArea {
     id: fijar

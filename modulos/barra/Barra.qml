@@ -33,16 +33,20 @@ Scope {
                 barra.mostrarInternet = d.mostrarInternet === true;
                 if (Array.isArray(d.fijos)) barra.fijos = d.fijos.filter(k => k !== "microfono");    // ya no existe
                 if (typeof d.espera === "number") barra.espera = d.espera;
+                barra.ultimoBt = d.ultimoBt ?? ""; barra.ultimaVpn = d.ultimaVpn ?? "";
             } catch (e) {}
         }
     }
-    function guardar() { archivo.setText(JSON.stringify({ fija: fija, fijos: fijos, espera: espera, mostrarInternet: mostrarInternet }) + "\n"); }
+    function guardar() { archivo.setText(JSON.stringify({ fija: fija, fijos: fijos, espera: espera, mostrarInternet: mostrarInternet, ultimoBt: ultimoBt, ultimaVpn: ultimaVpn }) + "\n"); }
+    property string ultimoBt: ""                // direccion; los usan los clics de la barra (Acciones)
+    property string ultimaVpn: ""
+    function recordar(d) { let va = false; for (const k in d) if (barra[k] !== d[k]) { barra[k] = d[k]; va = true; } if (va) guardar(); }
     property bool mostrarInternet: false        // que salga en lo que se graba o comparte
     readonly property bool internetPrivada: !mostrarInternet || wf.compartiendo !== ""
     function ponerMostrarInternet(si) { mostrarInternet = si; guardar(); }
     function ponerEspera(ms) { espera = ms; guardar(); }
     function fijar(si) { fija = si; guardar(); }
-    // Lo que se ve siempre, aunque la barra este escondida (clic derecho en la barra para fijarlo):
+    // Lo que se ve siempre, aunque la barra este escondida (Super+O > Barra):
     // "compartiendo", "graficas", "avisos", "reloj".
     property var fijos: []
     function alternarFijo(clave) {
@@ -98,7 +102,8 @@ Scope {
     Conexiones { id: cnx; atento: barra.hayInternetAbierto }
     Recursos { id: rec; activo: barra.fijos.includes("graficas") }     // en la barra ya no estan: solo si se fijan
     Avisos { id: avs; compartiendo: wm.compartiendo }
-    AjustesBarra { barra: barra; avisos: avs; con: cnx }
+    Acciones { id: acc; barra: barra; con: cnx; wifi: wf; avisos: avs }
+    AjustesBarra { barra: barra; avisos: avs; con: cnx; acciones: acc }
     AjustesRed { barra: barra; con: cnx; wifi: wf }
     Emparejar { pantalla: Quickshell.screens.find(s => s.name === barra.dondeFija) ?? null }
     Wifi { id: wf; nm: cnx.nm; abierta: barra.hayInternetAbierto }
@@ -199,6 +204,7 @@ Scope {
                 velado = que !== "";
                 abierto = que;
             }
+            function esconder() { ir(""); llamada = false; }
             property real ancla: 0
             // Abierta con el teclado: no se cierra hasta que el raton entre y salga (o Esc).
             property bool porTeclado: false
@@ -498,24 +504,21 @@ Scope {
                                 activo: pantalla.abierto === "canasta"
                                 onPulsado: pantalla.alternar("canasta", bCanasta)
                             }
-                            // Grabar, capturar y lo que se comparte. Sin nada en curso abre el dialogo; grabando o
-                            // compartiendo sale en rojo, tambien fuera del menu, y abre su ventanita.
+                            // Grabar, capturar y lo que se comparte. Grabando o compartiendo sale en rojo,
+                            // tambien fuera del menu.
                             BotonArriba {
                                 id: bGrabar
                                 readonly property bool enCurso: wm.compartiendo || Paneles.grabando !== null
                                 visible: barra.ver("grabar") || enCurso || pantalla.abierto === "grabar"
                                 icono: Paneles.grabando ? "󰑊" : wm.compartiendo ? "󰄘" : "󰄄"
                                 texto: Paneles.grabando ? "grabando" : wm.compartiendo ? "compartiendo" : "grabar o capturar"
-                                detalle: enCurso ? "detenlo o toma una captura" : "video o foto de la pantalla"
+                                detalle: acc.aviso("grabar") || (enCurso ? "detenlo o toma una captura" : "video o foto de la pantalla")
+                                onOtroClic: cual => acc.hacer("grabar", cual, pantalla, bGrabar)
                                 atajo: enCurso ? "" : Atajos.de("grabar")
                                 tonoReposo: enCurso ? Tema.rojo : "#ffffff"
                                 activo: pantalla.abierto === "grabar"
-                                onPulsado: {
-                                    if (enCurso || activo) { pantalla.alternar("grabar", bGrabar); return; }
-                                    Paneles.activo = "";
-                                    Paneles.llamar("grabar", "alternar");
-                                }
-                                Fijar { clave: "compartiendo"; duena: barra }
+                                onPulsado: pantalla.alternar("grabar", bGrabar)
+                                Fijar { clave: "compartiendo"; duena: barra; acceptedButtons: Qt.NoButton }
                             }
                             // Solo mientras esta prendido; el clic lo apaga.
                             BotonArriba {
@@ -535,7 +538,8 @@ Scope {
                                 id: bInternet
                                 visible: barra.ver("internet")
                                 icono: cnx.iconoRed; texto: "internet"
-                                detalle: cnx.avion ? "modo avión" : !cnx.salida ? "sin conexión" : wf.conectada?.nombre ?? "redes, hotspot y vpn"
+                                detalle: acc.aviso("internet") || (cnx.avion ? "modo avión" : !cnx.salida ? "sin conexión" : wf.conectada?.nombre ?? "redes, hotspot y vpn")
+                                onOtroClic: cual => acc.hacer("internet", cual, pantalla, bInternet)
                                 activo: pantalla.abierto === "internet"
                                 onPulsado: pantalla.alternar("internet", bInternet)
                             }
@@ -544,14 +548,16 @@ Scope {
                                 visible: barra.bt !== null && barra.ver("bluetooth")
                                 icono: !barra.bt?.enabled ? "󰂲" : barra.btConectados > 0 ? "󰂱" : "󰂯"
                                 texto: "bluetooth"
-                                detalle: !barra.bt?.enabled ? "apagado" : barra.btConectados === 0 ? "nada conectado" : barra.bt.devices.values.filter(d => d.connected).map(d => d.name).join(", ")
+                                detalle: acc.aviso("bluetooth") || (!barra.bt?.enabled ? "apagado" : barra.btConectados === 0 ? "nada conectado" : barra.bt.devices.values.filter(d => d.connected).map(d => d.name).join(", "))
+                                onOtroClic: cual => acc.hacer("bluetooth", cual, pantalla, bBluetooth)
                                 activo: pantalla.abierto === "bluetooth"
                                 onPulsado: pantalla.alternar("bluetooth", bBluetooth)
                             }
                             BotonArriba {
                                 id: bUsb
                                 visible: cnx.memorias.length > 0 && barra.ver("usb")
-                                icono: "󰕓"; texto: "usb"; detalle: "tus memorias conectadas"
+                                icono: "󰕓"; texto: "usb"; detalle: acc.aviso("usb") || ("tus memorias conectadas")
+                                onOtroClic: cual => acc.hacer("usb", cual, pantalla, bUsb)
                                 cuenta: cnx.memorias.length
                                 activo: pantalla.abierto === "usb"
                                 onPulsado: pantalla.alternar("usb", bUsb)
@@ -562,11 +568,11 @@ Scope {
                                 visible: barra.ver("microfono") && audio !== null
                                 icono: audio?.muted ? "󰍭" : "󰍬"
                                 texto: audio?.muted ? "micrófono silenciado" : "micrófono"
-                                detalle: audio?.muted ? "clic derecho para prenderlo" : "clic derecho para silenciarlo"
+                                detalle: acc.aviso("microfono") || acc.nombre(barra.microfono)
+                                onOtroClic: cual => acc.hacer("microfono", cual, pantalla, bMicrofono)
                                 tonoReposo: audio?.muted ? Tema.rojo : "#ffffff"
                                 activo: pantalla.abierto === "microfono"
                                 onPulsado: pantalla.alternar("microfono", bMicrofono)
-                                TapHandler { acceptedButtons: Qt.RightButton; onTapped: { Sonidos.interruptor(bMicrofono.audio.muted); bMicrofono.audio.muted = !bMicrofono.audio.muted; } }
                             }
                             BotonArriba {
                                 id: bAudio
@@ -574,7 +580,8 @@ Scope {
                                 icono: barra.iconoAudio
                                 texto: "audio"
                                 readonly property int porciento: barra.salidaAudio?.audio ? (barra.salidaAudio.audio.muted ? 0 : Math.round(Volumen.leer(barra.salidaAudio) * 100)) : -1
-                                detalle: (porciento >= 0 ? "volumen al " + porciento + " % · " : "") + "la rueda lo cambia"
+                                detalle: acc.aviso("audio") || ((porciento >= 0 ? "volumen al " + porciento + " % · " : "") + "la rueda lo cambia")
+                                onOtroClic: cual => acc.hacer("audio", cual, pantalla, bAudio)
                                 nivel: barra.ver("volumen") ? porciento / 100 : -1
                                 activo: pantalla.abierto === "audio"
                                 onPulsado: pantalla.alternar("audio", bAudio)
@@ -599,7 +606,8 @@ Scope {
                                 icono: barra.hayPila ? Tema.pila(barra.carga, !UPower.onBattery) : "󰖨"
                                 texto: barra.hayPila ? "energía" : "brillo"
                                 numero: barra.hayPila && barra.ver("bateria") ? Math.round(barra.carga * 100) : ""
-                                detalle: (barra.hayPila ? "batería al " + Math.round(barra.carga * 100) + " % · " : "") + "la rueda cambia el brillo"
+                                detalle: acc.aviso("energia") || ((barra.hayPila ? "batería al " + Math.round(barra.carga * 100) + " % · " : "") + "la rueda cambia el brillo")
+                                onOtroClic: cual => acc.hacer("energia", cual, pantalla, bEnergia)
                                 tonoReposo: barra.hayPila && UPower.onBattery && barra.carga <= 0.2 ? Tema.rojo : "#ffffff"
                                 activo: pantalla.abierto === "energia"
                                 onPulsado: pantalla.alternar("energia", bEnergia)
@@ -628,11 +636,12 @@ Scope {
                                 visible: barra.ver("avisos")
                                 icono: avs.modo === "nomolestar" ? "󰂛" : avs.modo === "discreto" ? "󰂠" : (avs.sinVer > 0 ? "󰂞" : "󰂚")
                                 texto: "notificaciones"
-                                detalle: avs.sinVer > 0 ? avs.sinVer + " sin ver" : "lo que te han avisado"
+                                detalle: acc.aviso("avisos") || (avs.sinVer > 0 ? avs.sinVer + " sin ver" : "lo que te han avisado")
+                                onOtroClic: cual => acc.hacer("avisos", cual, pantalla, bAvisos)
                                 cuenta: avs.sinVer
                                 activo: pantalla.abierto === "avisos"
                                 onPulsado: pantalla.alternar("avisos", bAvisos)
-                                Fijar { clave: "avisos"; duena: barra }
+                                Fijar { clave: "avisos"; duena: barra; acceptedButtons: Qt.NoButton }
                             }
                         }
                     }
@@ -729,7 +738,7 @@ Scope {
             }
 
             // ---- las ventanitas
-            Component { id: cInternet; Internet { con: cnx; wifi: wf; onCerrar: { pantalla.ir(""); pantalla.llamada = false; } } }
+            Component { id: cInternet; Internet { con: cnx; wifi: wf; onCerrar: pantalla.esconder() } }
             Component { id: cBluetooth; Dispositivos {} }
             Component { id: cAudio; Reproduciendo { reproductores: barra.reproductores; reproductor: barra.reproductor; onElegir: d => barra.elegido = d } }
             Component { id: cMicrofono; Microfono {} }
@@ -774,7 +783,7 @@ Scope {
                 Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; sinTeclado: pantalla.conMenu; contenido: cCanasta; saliendo: pantalla.abierto !== "canasta" }
             }
             Component { id: cCanasta; Guardado { canasta: barra.cesto } }
-            Component { id: cGrabando; Grabando { niri: wm; onCerrar: { pantalla.ir(""); pantalla.llamada = false; } } }
+            Component { id: cGrabando; Grabando { niri: wm; onCerrar: pantalla.esconder() } }
             // Internet y Bluetooth: privadas salvo que se pida en los ajustes. Con el QR siempre: lleva la contrasena.
             readonly property var deRed: ["internet", "bluetooth"]
             readonly property bool redAbierta: deRed.includes(abierto)
