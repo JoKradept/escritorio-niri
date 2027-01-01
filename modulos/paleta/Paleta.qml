@@ -225,9 +225,6 @@ Lanzador {
                             Row {
                                 spacing: 18
                                 Variante { nombre: "normal"; Interruptor { activo: true; onCambiado: v => activo = v } }
-                                Variante { nombre: "relieve"; Interruptor { relieve: true; activo: true; onCambiado: v => activo = v } }
-                                Variante { nombre: "lateral"; Interruptor { relieveLateral: true; activo: true; onCambiado: v => activo = v } }
-                                Variante { nombre: "píldora"; Interruptor { pildora: true; tono: Tema.amarillo; activo: true; onCambiado: v => activo = v } }
                             }
                         }
                         Muestra {
@@ -373,24 +370,6 @@ Lanzador {
 
                         // Predeterminado en 100 %, zona de peligro arriba y un nivel simulado.
                         Muestra {
-                            nombre: "Deslizador píldora"
-                            Deslizador { rueda: false;
-                                id: desl
-                                Layout.fillWidth: true
-                                valor: 0.55
-                                maximo: 1.5
-                                peligro: 1
-                                predeterminado: 1
-                                onMovido: v => valor = v
-                                Timer {
-                                    interval: 1000; running: true; repeat: true
-                                    onTriggered: desl.nivel = 0.15 + Math.random() * Math.random() * 0.8
-                                }
-                            }
-                        }
-                        Muestra { nombre: "Deslizador fino"; Deslizador { rueda: false; Layout.fillWidth: true; pildora: false; valor: 0.4; onMovido: v => valor = v } }
-                        Muestra { nombre: "Deslizador silenciado"; Deslizador { rueda: false; Layout.fillWidth: true; valor: 0.4; apagado: true; onMovido: v => valor = v } }
-                        Muestra {
                             nombre: "Rango"
                             Rango {
                                 Layout.fillWidth: true
@@ -407,63 +386,12 @@ Lanzador {
                             Ajuste { rueda: false; Layout.rightMargin: 26; etiqueta: "Con peligro"; valor: 1.2; maximo: 1.5; peligro: 1; predeterminado: 1; paso: 0.05; textoValor: Math.round(valor * 100) + "%"; onMovido: v => valor = v }
                         }
                         Muestra {
-                            nombre: "Ajuste recto"
-                            AjusteRecto { rueda: false; Layout.rightMargin: 26; etiqueta: "Efectos"; valor: 0.72; predeterminado: 0.6; paso: 0.01; onMovido: v => valor = v }
-                        }
-                        Muestra {
-                            nombre: "Grupo"
-                            nota: "Cada renglón es FilaAjuste"
-                            Grupo {
-                                titulo: "Configuración visual"
-                                FilaAjuste {
-                                    id: g1; property real v: 0.6
-                                    etiqueta: "Oscuridad del fondo"; debajo: true
-                                    modificado: Math.abs(v - 0.7) > 0.001; onRestablecido: v = 0.7
-                                    Deslizador { rueda: false; Layout.fillWidth: true; tono: Tema.amarillo; predeterminado: 0.7; mostrarPredeterminado: false; valor: g1.v; onMovido: x => g1.v = x }
-                                }
-                                FilaAjuste {
-                                    id: g2; property bool v: false
-                                    etiqueta: "Colores del mapa"
-                                    modificado: !v; onRestablecido: v = true
-                                    Interruptor { pildora: true; tono: Tema.amarillo; activo: g2.v; onCambiado: x => g2.v = x }
-                                }
-                            }
-                        }
-                        Muestra {
                             nombre: "Perilla"
                             nota: "Rueda; doble clic: 100 %"
                             Row {
                                 spacing: 10
                                 Perilla { tamano: 110; anchoEtiqueta: 110; etiqueta: "General"; icono: "󰕾"; valor: 0.51; predeterminado: 1; onMovido: v => valor = v; onPulsada: apagada = !apagada }
                                 Perilla { tamano: 80; anchoEtiqueta: 90; etiqueta: "Música"; valor: 0.82; predeterminado: 1; onMovido: v => valor = v }
-                            }
-                        }
-                        // Asomo: boton que sale por detras de lo que sea. Va como hijo de ese elemento.
-                        Muestra {
-                            nombre: "Asomo"
-                            Row {
-                                spacing: 16
-                                Repeater {
-                                    model: [{ n: "derecha", l: "derecha", i: "󰑓", raton: false }, { n: "izquierda", l: "izquierda", i: "󰅂", raton: false }, { n: "con el ratón", l: "derecha", i: "󰅖", raton: true }]
-                                    Variante {
-                                        id: ma
-                                        required property var modelData
-                                        nombre: modelData.n
-                                        Item {
-                                            width: 84      // cuerpo de 62 + 22 de lo que se asoma
-                                            height: 34
-                                            HoverHandler { id: sobreAsomo }
-                                            Item {
-                                                x: ma.modelData.l === "izquierda" ? 22 : 0
-                                                width: 62
-                                                height: parent.height
-                                                Forma { anchors.fill: parent; radius: Tema.radioForma; color: Tema.superficie }
-                                                Texto { id: toques; property int n: 0; anchors.centerIn: parent; text: n; tipo: "control" }
-                                                Asomo { lado: ma.modelData.l; icono: ma.modelData.i; mostrar: !ma.modelData.raton || sobreAsomo.hovered; onPulsado: toques.n++ }
-                                            }
-                                        }
-                                    }
-                                }
                             }
                         }
                         // Entrada: hace aparecer deslizandose a lo que lleve dentro.

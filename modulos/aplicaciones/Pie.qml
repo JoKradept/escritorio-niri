@@ -24,8 +24,8 @@ Item {
         y: -15
         spacing: 7
         BotonPie { texto: "Favoritas"; icono: "󰋑"; tono: "#b2ff66"; activeFocusOnTab: false; activo: pie.v.coleccion === "favoritas"; onPulsado: { pie.v.coleccion = activo ? "" : "favoritas"; pie.v.enfocar(); } }
-        BotonPie { texto: "Apagar"; icono: "󰐥"; tono: Tema.girar("#66ccff"); activeFocusOnTab: false; onPulsado: Paneles.abrir("apagar") }
-        BotonPie { texto: "Opciones"; icono: "󰒓"; tono: Tema.girar("#8c66ff"); activeFocusOnTab: false; activo: pie.opciones; onPulsado: pie.opciones = !pie.opciones }
+        BotonPie { texto: "Apagar"; icono: "󰐥"; tono: "#66ccff"; activeFocusOnTab: false; onPulsado: Paneles.abrir("apagar") }
+        BotonPie { texto: "Opciones"; icono: "󰒓"; tono: "#8c66ff"; activeFocusOnTab: false; activo: pie.opciones; onPulsado: pie.opciones = !pie.opciones }
     }
 
     // Ventanita de Opciones: sale de su boton, hacia arriba.
@@ -38,7 +38,7 @@ Item {
         opacity: Math.max(0, Math.min(1, sale.valor))
         visible: opacity > 0.01
         Resorte { id: sale; meta: pie.opciones && pie.v.app ? 1 : 0; respuesta: 0.28; freno: 0.8 }
-        Rectangle { anchors.fill: parent; radius: 10; color: Tema.fondo; border.width: 2; border.color: Tema.girar("#8c66ff") }
+        Rectangle { anchors.fill: parent; radius: 10; color: Tema.fondo; border.width: 2; border.color: "#8c66ff" }
         MouseArea { anchors.fill: parent }
         Column {
             id: lista

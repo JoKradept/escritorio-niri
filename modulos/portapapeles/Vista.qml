@@ -152,7 +152,7 @@ Item {
                 anchors.bottom: parent.bottom
                 width: Math.min(280, parent.width)
                 texto: "Abrir en el navegador"
-                tono: Tema.girar("#3d7fb8")
+                tono: "#3d7fb8"
                 activeFocusOnTab: false
                 onPulsado: vista.v.datos.abrirEnlace(vista.cosa)
             }

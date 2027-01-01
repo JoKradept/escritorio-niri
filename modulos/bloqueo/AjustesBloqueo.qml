@@ -36,7 +36,7 @@ Scope {
                     detalle: "También al cerrar la tapa. El botón Suspender del menú de apagar ya bloquea."
                     palabras: "tapa lid dormir sleep contraseña laptop"
                 }
-                AjusteNota { visible: ajustes.fallo; tono: Tema.naranja; text: "Ahora no se puede vigilar la suspensión: al cerrar la tapa no se bloquearía." }
+                AjusteNota { visible: ajustes.fallo; alerta: true; text: "Ahora no se puede vigilar la suspensión: al cerrar la tapa no se bloquearía." }
                 Opcion { clave: "reloj24"; predeterminado: false; etiqueta: "Reloj de 24 horas"; palabras: "hora clock formato 12" }
                 Opcion { clave: "musica"; etiqueta: "Mostrar la música"; palabras: "cancion reproductor media player" }
                 Selector {

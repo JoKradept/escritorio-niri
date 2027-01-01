@@ -92,7 +92,7 @@ FocusScope {
                 visible: Preferencias.leer("bloqueo.botones", true) !== false
                 x: 1300 + 120 * (1 - abre.valor)
                 spacing: -1
-                BotonMenu { texto: "Suspender"; icono: "󰒲"; tono: Tema.girar("#6644cc"); onPulsado: Quickshell.execDetached(["systemctl", "suspend"]) }
+                BotonMenu { texto: "Suspender"; icono: "󰒲"; tono: "#6644cc"; onPulsado: Quickshell.execDetached(["systemctl", "suspend"]) }
                 BotonMenu { texto: "Reiniciar"; icono: "󰜉"; tono: "#eeaa00"; cuidado: true; onPulsado: Quickshell.execDetached(["systemctl", "reboot"]) }
                 BotonMenu { texto: "Apagar"; icono: "󰐥"; tono: "#ed3399"; cuidado: true; onPulsado: Quickshell.execDetached(["systemctl", "poweroff"]) }
             }
@@ -103,7 +103,7 @@ FocusScope {
             lado: 420 - 100 * abre.valor
             x: 960 - 307 * abre.valor - lado / 2
             y: 540 - lado / 2
-            tono: escena.cerrado ? Tema.girar("#7350d8") : "#e8468f"
+            tono: escena.cerrado ? "#7350d8" : "#e8468f"
             Behavior on tono { ColorAnimation { duration: Movimiento.ms(260) } }
             onPulsado: if (escena.raiz.abierto && clave.texto !== "") escena.raiz.entrar(clave.texto); else escena.abrir("")
         }
@@ -150,7 +150,7 @@ FocusScope {
             width: 826
             height: 108
             radius: 14
-            color: Tema.alfa(Tema.gris("#2b2f31"), 0.94)
+            color: Tema.alfa("#2b2f31", 0.94)
             Foto {
                 x: 14
                 anchors.verticalCenter: parent.verticalCenter

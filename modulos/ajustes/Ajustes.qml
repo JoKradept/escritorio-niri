@@ -9,6 +9,7 @@ import qs.nucleo
 Lanzador {
     id: lanzador
     nombre: "ajustes"
+    tarda: Movimiento.ms(600)
     property string bloque: ""          // y en que bloque
     property real sitio: -1             // donde iba el desplazamiento al mudarse de pantalla
     onAbiertoChanged: if (!abierto) { sitio = -1; Secciones.destino = ""; Secciones.regreso = ""; }
@@ -52,7 +53,7 @@ Lanzador {
                 titulo: "Conectar con niri"
                 icono: "󰌘"
                 disponible: NiriAjustes.leido && (!NiriAjustes.enlazado || NiriAjustes.error !== "")
-                AjusteNota { visible: text !== ""; textFormat: Text.PlainText; tono: Tema.naranja; text: NiriAjustes.error }
+                AjusteNota { visible: text !== ""; alerta: true; text: NiriAjustes.error }
                 AjusteBoton {
                     readonly property bool disponible: !NiriAjustes.enlazado
                     etiqueta: "Falta conectar con niri"
@@ -70,7 +71,7 @@ Lanzador {
             Apartado {
                 titulo: "Módulos"
                 icono: "󰏗"
-                Texto { Layout.fillWidth: true; Layout.leftMargin: 6; wrapMode: Text.Wrap; tipo: "etiqueta"; tono: Tema.textoSuave; text: "Prende o apaga partes del escritorio. El cambio se aplica al momento." }
+                AjusteNota { text: "Prende o apaga partes del escritorio. El cambio se aplica al momento." }
                 Repeater {
                     model: lanzador.modulos
                     AjusteInterruptor {
@@ -93,6 +94,7 @@ Lanzador {
             id: lateral
             pantalla: lanzador.pantalla
             titulo: "Ajustes"
+            subtitulo: "cambia el escritorio a tu gusto"
             conVolver: true
             onCerrar: lanzador.cerrar()
             onVolver: Secciones.regreso !== "" ? Paneles.abrir(Secciones.regreso) : lanzador.cerrar()

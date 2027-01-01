@@ -55,9 +55,9 @@ Scope {
                 AjusteNota {
                     text: yo.lanza ? "Estos programas arrancan solos. Los cambios se notan la próxima vez que entres."
                                    : "Ojo: esta sesión no lanza estos programas (falta xdg-desktop-autostart.target)."
-                    tono: yo.lanza ? Tema.textoSuave : Tema.naranja
+                    alerta: !yo.lanza
                 }
-                AjusteNota { text: yo.error; visible: text !== ""; tono: Tema.naranja }
+                AjusteNota { text: yo.error; visible: text !== ""; alerta: true }
                 Repeater {
                     model: yo.entradas
                     AjusteInterruptor {
@@ -88,7 +88,7 @@ Scope {
                         palabras: "autostart startup remove borrar"
                         texto: "Quitar"
                         confirmar: true
-                        tono: Tema.rosa
+                        tono: "#cc3378"
                         onPulsado: yo.hacer(["quitar", modelData.id])
                     }
                 }

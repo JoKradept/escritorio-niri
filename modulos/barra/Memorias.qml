@@ -13,7 +13,7 @@ Cajon {
         visible: panel.con.memorias.length === 0
         titulo: "USB"
         cuenta: 0
-        Letra { text: "No hay memorias conectadas."; osu: 14; tono: Tema.textoTenue }
+        Letra { text: "No hay memorias conectadas."; osu: 14; tono: Tema.panel.textoTenue }
     }
     Repeater {
         model: panel.con.memorias

@@ -59,7 +59,7 @@ Scope {
                         palabras: "disco disk espacio space storage " + modelData.punto
                     }
                 }
-                AjusteNota { text: yo.error; visible: text !== ""; tono: Tema.naranja }
+                AjusteNota { text: yo.error; visible: text !== ""; alerta: true }
                 AjusteBoton {
                     etiqueta: "Papelera"
                     detalle: !yo.datos ? "Midiendo…" : yo.datos.cosas === 0 ? "Vacía" : yo.datos.cosas + (yo.datos.cosas === 1 ? " elemento · " : " elementos · ") + yo.tam(yo.datos.papelera)
@@ -67,7 +67,7 @@ Scope {
                     texto: "Vaciar"
                     confirmar: true
                     pregunta: "¿Borrar todo?"
-                    tono: Tema.rosa
+                    tono: "#cc3378"
                     habilitado: (yo.datos?.cosas ?? 0) > 0
                     onPulsado: yo.vaciar("papelera")
                 }

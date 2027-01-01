@@ -60,7 +60,7 @@ Scope {
                     habilitado: !ajustes.con.cambiandoAvion && !ajustes.con.avionFisico
                     onCambiado: v => ajustes.con.ponerAvion(v, ajustes.wifi.encendido ? ajustes.wifi.rutaTarjeta : "")
                 }
-                AjusteNota { text: ajustes.con.errorAvion; visible: text !== ""; tono: Tema.naranja }
+                AjusteNota { text: ajustes.con.errorAvion; visible: text !== ""; alerta: true }
                 AjusteBoton {
                     etiqueta: "Redes, VPN y Bluetooth"
                     detalle: "Conectarte, compartir la red y túneles"

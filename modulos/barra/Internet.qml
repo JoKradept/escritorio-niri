@@ -215,9 +215,9 @@ Cajon {
                     text: !hotspot.interruptor ? "Prepáralo una vez: sudo " + Quickshell.shellPath("modulos/barra/sistema/instalar-hotspot.sh")
                         : hotspot.gente === 0 ? "Nadie conectado." : hotspot.gente === 1 ? "1 aparato conectado." : hotspot.gente + " aparatos conectados."
                 }
-                NotaCajon { visible: hotspot.interruptor; Layout.topMargin: 4; text: "Nombre"; tono: Tema.contenido }
+                NotaCajon { visible: hotspot.interruptor; Layout.topMargin: 4; text: "Nombre"; tono: Tema.panel.contenido }
                 CampoCajon { id: nombreHotspot; visible: hotspot.interruptor; secreto: false; texto: panel.wifi?.hotspotNombre ?? ""; pista: "Nombre del hotspot" }
-                NotaCajon { visible: hotspot.interruptor; text: "Contraseña"; tono: Tema.contenido }
+                NotaCajon { visible: hotspot.interruptor; text: "Contraseña"; tono: Tema.panel.contenido }
                 CampoCajon { id: claveHotspot; visible: hotspot.interruptor; texto: panel.wifi?.hotspotClave ?? ""; pista: "8 o más letras" }
                 // Los cambios piden volver a levantarlo.
                 BotonCajon {

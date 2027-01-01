@@ -52,7 +52,7 @@ BotonCaptura {
                         Letra { visible: text !== ""; width: parent.width; text: op.modelData.d ?? ""; osu: 13; tono: Tema.textoTenue; elide: Text.ElideRight }
                     }
                     MouseArea { id: z; anchors.fill: parent; enabled: !op.titulo && !op.paso; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (!op.modelData.sw) menu.cap.menu = ""; op.modelData.hacer(); } }
-                    Interruptor { visible: op.modelData.sw === true; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; pildora: true; activo: op.modelData.si ?? false; onCambiado: op.modelData.hacer() }
+                    Interruptor { visible: op.modelData.sw === true; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; activo: op.modelData.si ?? false; onCambiado: op.modelData.hacer() }
                     PasoCaptura { visible: op.paso; anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; minimo: 0; maximo: 60; unidad: " s"; valor: op.modelData.paso ?? 0; onCambiado: v => op.modelData.hacer(v) }
                 }
             }

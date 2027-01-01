@@ -75,28 +75,12 @@ Scope {
                     textoValor: ajustes.barra.espera === 0 ? "al instante" : ajustes.barra.espera + " ms"
                     onMovido: v => ajustes.barra.ponerEspera(Math.round(v / 10) * 10)
                 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
-                    Texto {
-                        Layout.fillWidth: true
-                        text: "Exacto, en ms (hasta 5000)"
-                        tipo: "etiqueta"
-                        tono: Tema.textoSuave
-                    }
-                    CampoClave {
-                        id: espera
-                        Layout.fillWidth: false
-                        Layout.preferredWidth: 140
-                        secreto: false
-                        pista: "ms"
-                        texto: String(ajustes.barra.espera)
-                        onAceptado: {
-                            const ms = parseInt(texto, 10);
-                            if (!isNaN(ms)) ajustes.barra.ponerEspera(Math.max(0, Math.min(5000, ms)));
-                            texto = String(ajustes.barra.espera);
-                        }
-                    }
+                AjusteTexto {
+                    etiqueta: "Espera exacta, en ms (hasta 5000)"
+                    pista: "ms"
+                    valor: String(ajustes.barra.espera)
+                    valido: t => /^\d+$/.test(t)
+                    onCambiado: v => ajustes.barra.ponerEspera(Math.min(5000, parseInt(v, 10)))
                 }
             }
             Apartado {
@@ -166,7 +150,7 @@ Scope {
                 parte: true
                 titulo: "Siempre a la vista"
                 icono: "󰐃"
-                Texto { Layout.fillWidth: true; Layout.leftMargin: 6; wrapMode: Text.Wrap; tipo: "etiqueta"; tono: Tema.textoSuave; text: "Se ven aunque no esté la barra (o clic derecho en ella)" }
+                AjusteNota { text: "Se ven aunque no esté la barra (o clic derecho en ella)" }
                 Repeater {
                     model: ajustes.piezas
                     AjusteInterruptor {
@@ -208,7 +192,6 @@ Scope {
                     palabras: "grabar privacidad screencast"
                     predeterminado: true
                     activo: ajustes.avisos.privado
-                    tono: Tema.rojo
                     onCambiado: v => ajustes.avisos.ponerPrivado(v)
                 }
                 AjusteInterruptor {
@@ -276,30 +259,22 @@ Scope {
                     valor: ajustes.avisos.historial
                     onElegido: v => ajustes.poner("notificaciones.historial", v, 0)
                 }
-                AjusteSombra { clave: "notificaciones.sombra"; etiqueta: "Fondo oscuro de imágenes"; parteBarra: 0.5 }
+                AjusteSombra { clave: "notificaciones.sombra"; etiqueta: "Fondo oscuro de imágenes"; }
                 // Apps silenciadas: no salen en pantalla (se guardan en el panel). Apagar le quita el silencio.
-                Texto {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 6
-                    text: ajustes.avisos.silenciadas.length > 0 ? "Apps silenciadas" : "Ninguna app silenciada (se silencian desde su notificación)"
-                    tipo: ajustes.avisos.silenciadas.length > 0 ? "etiqueta" : "detalle"
-                    wrapMode: Text.Wrap
-                }
+                AjusteNota { text: ajustes.avisos.silenciadas.length > 0 ? "Apps silenciadas" : "Ninguna app silenciada (se silencian desde su notificación)" }
                 Repeater {
                     model: ajustes.avisos.silenciadas
                     AjusteInterruptor {
                         required property string modelData
                         etiqueta: "󰂛  " + modelData
                         activo: true
-                        tono: Tema.rosa
                         onCambiado: v => { if (!v) ajustes.avisos.quitarSilencio(modelData); }
                     }
                 }
-                BotonAncho {
+                BotonAjuste {
                     Layout.fillWidth: true
-                    implicitHeight: 38
                     texto: "Borrar todas las notificaciones (" + ajustes.avisos.lista.length + ")"
-                    tono: Tema.rosa
+                    tono: "#cc3378"
                     habilitado: ajustes.avisos.lista.length > 0
                     onPulsado: ajustes.avisos.cerrarTodas()
                 }

@@ -2,40 +2,25 @@ import QtQuick
 import QtQuick.Layouts
 import qs.nucleo
 
-// Fila de ajuste de si o no, como la configuracion de osu!: tarjeta con la etiqueta a la
-// izquierda y el interruptor pildora a la derecha. Un clic en cualquier parte lo cambia.
+// Fila de ajuste de si o no (FormCheckBox de osu!). Un clic en cualquier parte lo cambia.
 Item {
     id: fila
 
     property string etiqueta: ""
-    property string detalle: ""             // segunda linea, mas chica
+    property string detalle: ""             // sale al pasar el raton por el nombre; apagada, a la vista
     property string palabras: ""            // otras palabras con las que la encuentra el buscador
     property var predeterminado: undefined  // con uno, asoma el ↺ cuando esta distinto
     property bool activo: false
     property bool habilitado: true
-    property color tono: Tema.morado
     signal cambiado(bool valor)
+    readonly property real inclinacion: 0   // para Enfoque
 
     Layout.fillWidth: true
-    implicitWidth: 420
-    implicitHeight: detalle === "" ? 50 : Math.max(50, letras.implicitHeight + 18)
-    opacity: habilitado ? 1 : 0.45
+    implicitWidth: 360
+    implicitHeight: letras.implicitHeight + 19
+    onActivoChanged: fondo.destello()
 
-    Forma {
-        anchors.fill: parent
-        radius: Tema.radioForma + 4
-        color: area.containsMouse ? Tema.superficie2 : Tema.superficie
-        Behavior on color { Tinte {} }
-    }
-    Column {
-        id: letras
-        x: 16
-        width: control.x - 28
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
-        Texto { width: parent.width; text: fila.etiqueta; tipo: "control" }
-        Texto { width: parent.width; visible: text !== ""; text: fila.detalle; tipo: "detalle"; tono: Tema.textoSuave; wrapMode: Text.Wrap }
-    }
+    FondoRenglon { id: fondo; anchors.fill: parent; encima: area.containsMouse; apagado: !fila.habilitado }
     Suena { target: area; prendido: fila.activo }
     MouseArea {
         id: area
@@ -45,21 +30,26 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: fila.cambiado(!fila.activo)
     }
-    Interruptor {
-        id: control
-        anchors.right: parent.right
-        anchors.rightMargin: 18
+    Column {
+        id: letras
+        x: 9
+        width: parent.width - 79
         anchors.verticalCenter: parent.verticalCenter
-        pildora: true
-        tono: Qt.lighter(fila.tono, 1.15)
+        spacing: 2
+        Rotulo { width: parent.width; texto: fila.etiqueta; ayuda: fila.habilitado ? fila.detalle : ""; tono: fila.habilitado ? Tema.panel.contenido : Tema.panel.borde }
+        Letra { width: parent.width; visible: !fila.habilitado && text !== ""; text: fila.detalle; osu: 13; peso: Font.Medium; tono: Tema.panel.textoTenue; wrapMode: Text.Wrap; elide: Text.ElideNone }
+    }
+    Interruptor {
+        anchors.right: parent.right
+        anchors.rightMargin: 9
+        anchors.verticalCenter: parent.verticalCenter
         activo: fila.activo
-        enabled: fila.habilitado
+        habilitado: fila.habilitado
+        activeFocusOnTab: false
         onCambiado: v => fila.cambiado(v)
     }
-
     Asomo {
         mostrar: fila.habilitado && fila.predeterminado !== undefined && fila.predeterminado !== fila.activo
-        radio: Tema.radioForma + 4
         onPulsado: fila.cambiado(fila.predeterminado)
     }
 

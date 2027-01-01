@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.nucleo
 
-// Fila de ajuste con un boton a la derecha:  AjusteBoton { etiqueta: "Papelera"; detalle: "1.2 GB"; texto: "Vaciar"; onPulsado: ... }
+// Fila de ajuste con un boton a la derecha (FormButton de osu!):
+//   AjusteBoton { etiqueta: "Papelera"; detalle: "1.2 GB"; texto: "Vaciar"; onPulsado: ... }
 // Con `confirmar`, el primer clic solo pregunta.
 Item {
     id: fila
@@ -14,7 +15,7 @@ Item {
     property bool habilitado: true
     property bool confirmar: false
     property string pregunta: "¿Seguro?"
-    property color tono: Tema.morado
+    property color tono: Tema.panel.boton
     signal pulsado
     property string textoAntes: ""          // un segundo boton, a la izquierda
     signal antes
@@ -24,43 +25,44 @@ Item {
     function tocar() {
         if (confirmar && !seguro) { seguro = true; duda.restart(); return; }
         seguro = false;
+        fondo.destello();
         pulsado();
     }
 
     Layout.fillWidth: true
-    implicitWidth: 420
+    implicitWidth: 360
     implicitHeight: Math.max(50, letras.implicitHeight + 18)
-    opacity: habilitado ? 1 : 0.45
 
-    Forma { anchors.fill: parent; radius: Tema.radioForma + 4; color: Tema.superficie }
+    HoverHandler { id: sobre }
+    FondoRenglon { id: fondo; anchors.fill: parent; encima: sobre.hovered; apagado: !fila.habilitado }
     Column {
         id: letras
-        x: 16
-        width: botones.x - 28
+        x: 9
+        width: botones.x - 19
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
-        Texto { width: parent.width; text: fila.etiqueta; tipo: "control" }
-        Texto { width: parent.width; visible: text !== ""; text: fila.detalle; tipo: "detalle"; tono: Tema.textoSuave; wrapMode: Text.Wrap }
+        Rotulo { width: parent.width; texto: fila.etiqueta; osu: 16; tono: fila.habilitado ? Tema.texto : Tema.panel.borde }
+        Letra { width: parent.width; visible: text !== ""; text: fila.detalle; osu: 13; peso: Font.Medium; tono: fila.habilitado ? Tema.panel.contenido : Tema.panel.borde; wrapMode: Text.Wrap; elide: Text.ElideNone }
     }
     Row {
         id: botones
         anchors.right: parent.right
-        anchors.rightMargin: 12
+        anchors.rightMargin: 5
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 8
-        Boton {
+        spacing: 5
+        BotonAjuste {
             visible: fila.textoAntes !== ""
             texto: fila.textoAntes
-            enabled: fila.habilitado
+            habilitado: fila.habilitado
             onPulsado: fila.antes()
         }
-        Boton {
+        BotonAjuste {
             visible: fila.texto !== "" || fila.icono !== ""
+            width: fila.textoAntes !== "" ? implicitWidth : Math.max(implicitWidth, (fila.width - 14) * 0.45)
             texto: fila.seguro ? fila.pregunta : fila.texto
             icono: fila.icono
-            primario: true
-            tono: fila.seguro ? Tema.naranja : fila.tono
-            enabled: fila.habilitado
+            tono: fila.seguro ? "#cc3378" : fila.tono
+            habilitado: fila.habilitado
             onPulsado: fila.tocar()
         }
     }

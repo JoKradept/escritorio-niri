@@ -64,7 +64,7 @@ ShellRoot {
             screen: modelData
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
-            color: Tema.gris("#1d171b")
+            color: "#1d171b"
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.namespace: "escritorio-entrada"
             WlrLayershell.keyboardFocus: principal ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

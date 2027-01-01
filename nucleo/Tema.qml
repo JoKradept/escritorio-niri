@@ -4,40 +4,27 @@ import QtQuick
 import Quickshell
 
 // Colores, fuentes y medidas compartidas por todos los modulos.
-// Paleta de osu! (OverlayColourProvider, tono 200): fondos con saturacion 10 % y luz 10-40 %.
+// Paleta de la seleccion de canciones de osu! (OverlayColourProvider, tono 200): fondos con saturacion 10 % y luz 10-40 %.
 // Medida tambien en una captura del juego. Aviso de licencia (MIT): nucleo/LICENCIA-osu.txt
 Singleton {
-    // Tono de toda la UI (ajustes > Aspecto). Los colores de abajo estan escritos para 200, el de fabrica: con otro,
-    // giran juntos y siguen combinando. Exito, aviso, peligro y las categorias no cambian: significan algo.
-    readonly property real tono: Preferencias.leer("aspecto.tono", 200)
-    readonly property real intensidad: Preferencias.leer("aspecto.intensidad", 1)      // cuanto color llevan los grises
-    function girar(c) { return tenir(c, 1); }
-    function gris(c) { return tenir(c, intensidad); }
-    function tenir(c, fuerza) {
-        const q = Qt.color(c);
-        if ((tono === 200 && fuerza === 1) || q.hslSaturation === 0) return q;
-        return Qt.hsla((((q.hslHue + (tono - 200) / 360) % 1) + 1) % 1, Math.min(1, q.hslSaturation * fuerza), q.hslLightness, q.a);
-    }
+    // Ajustes, avisos y ventanitas de la barra van en morado, como en osu!.
+    readonly property Colores panel: Colores { tono: 255 }
 
-    // Color liso del fondo de pantalla (ajustes > Fondo): sin tono propio, sigue al de la UI.
-    readonly property color fondoColor: Qt.hsla((Preferencias.leer("fondo.tono", tono) % 360) / 360, 0.3, Preferencias.leer("fondo.claridad", 0.15), 1)
+    // Color liso del fondo de pantalla (ajustes > Fondo): de fabrica, el azul de la UI.
+    readonly property color fondoColor: Qt.hsla((Preferencias.leer("fondo.tono", 200) % 360) / 360, 0.3, Preferencias.leer("fondo.claridad", 0.15), 1)
 
-    readonly property color fondo: gris("#22272a")
-    readonly property color fondoAlto: gris("#171a1c")
-    readonly property color superficie: gris("#394246")
-    readonly property color superficie2: gris("#454f54")
-    readonly property color fondoMedio: gris("#2e3538")   // entre fondo y superficie: buscador, tarjetas
-    readonly property color fondoGrupo: gris("#2e3538")   // paneles de ajustes
-    // Renglones de los paneles de la barra (FormControlBackground de osu!): quietos, con el raton encima y su orilla.
-    readonly property color renglon: gris("#2a3033")
-    readonly property color renglonEncima: gris("#29363d")
-    readonly property color renglonOrilla: girar("#4c90b2")
-    readonly property color borde: gris("#5c6970")
+    readonly property color fondo: "#22272a"
+    readonly property color fondoAlto: "#171a1c"
+    readonly property color superficie: "#394246"
+    readonly property color superficie2: "#454f54"
+    readonly property color fondoMedio: "#2e3538"   // entre fondo y superficie: buscador, tarjetas
+    readonly property color fondoGrupo: "#2e3538"   // paneles de ajustes
+    readonly property color borde: "#5c6970"
     readonly property color texto: "#ffffff"
-    readonly property color contenido: gris("#dbe8f0")    // texto de apoyo sobre las fichas (Content2)
-    readonly property color textoSuave: gris("#b8d1e0")
-    readonly property color textoTenue: gris("#8f9ca3")
-    readonly property color acento: girar("#66ccff")
+    readonly property color contenido: "#dbe8f0"    // texto de apoyo sobre las fichas (Content2)
+    readonly property color textoSuave: "#b8d1e0"
+    readonly property color textoTenue: "#8f9ca3"
+    readonly property color acento: "#66ccff"
     readonly property color exito: "#88da20"
     readonly property color aviso: "#ffd966"
     readonly property color peligro: "#ff6666"
@@ -50,11 +37,11 @@ Singleton {
     readonly property color amarillo: "#ffd966"
     readonly property color lima: "#b3ff66"
     readonly property color rojo: "#ff6666"
-    readonly property color azul: girar("#66ccff")
+    readonly property color azul: "#66ccff"
     readonly property color rosa: "#ff66ab"
-    readonly property color morado: girar("#8c66ff")
+    readonly property color morado: "#8c66ff"
     readonly property color naranja: "#ff9966"
-    readonly property color textoSobreColor: gris("#171a1c")   // texto encima de un color vivo
+    readonly property color textoSobreColor: "#171a1c"   // texto encima de un color vivo
 
     // Quicksand retocada: la letra libre mas parecida a Torus, la de osu! (ver nucleo/fuentes/LEEME.md).
     readonly property string fuente: Preferencias.leer("aspecto.letra", "") || letra.name     // ajustes > Tamaño
@@ -87,8 +74,6 @@ Singleton {
     // Elegido / activo al estilo de las fichas de osu!: relleno translucido + borde brillante.
     readonly property real fichaRelleno: 0.20
     readonly property real fichaBorde: 1.5
-    readonly property int espacio: 12
-    readonly property int animacion: 140
     readonly property int anchoEtiqueta: 110
 
     // Tipos de texto (los usa Texto.qml).
@@ -116,9 +101,6 @@ Singleton {
     // que se aclara abajo y capa de adentro este hueco mas chica.
     readonly property real huecoRelieve: 1.5
     readonly property int huecoColumna: 8    // hueco parejo dentro de las columnas (Seccion)
-    // Pildora del interruptor tipo osu!; la agarradera del deslizador pildora mide lo mismo.
-    readonly property real anchoPildora: 62
-    readonly property real altoPildora: 18
     function degradadoRelieve(encima) { return Qt.lighter(borde, encima ? 1.2 : 1); }
     // Redondeo de algo que va dentro de otra cosa: radio de afuera menos el hueco.
     // Si el hueco es igual o mayor que el radio, ya no esta "pegado": conserva el suyo.

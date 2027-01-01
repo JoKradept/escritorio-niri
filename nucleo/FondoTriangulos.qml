@@ -23,8 +23,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0; color: Tema.gris("#282225") }
-            GradientStop { position: 1; color: Tema.gris("#150f13") }
+            GradientStop { position: 0; color: "#282225" }
+            GradientStop { position: 1; color: "#150f13" }
         }
     }
 
@@ -76,7 +76,7 @@ Item {
     function tinte(x, y) {
         const h = Math.max(0, Math.min(1, (x / width - 0.36) / 0.27)), v = Math.max(0, Math.min(1, (y / height - 0.2) / 0.55));
         const c = mezcla(mezcla([57, 94, 73], [132, 94, 46], h), mezcla([24, 97, 94], [67, 130, 119], h), v);
-        const q = Tema.girar(Qt.rgba(c[0] / 255, c[1] / 255, c[2] / 255, 1));
+        const q = Qt.rgba(c[0] / 255, c[1] / 255, c[2] / 255, 1);
         return fuerza > 1 ? Qt.lighter(q, fuerza) : Tema.alfa(q, fuerza);
     }
 

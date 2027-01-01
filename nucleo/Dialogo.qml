@@ -136,7 +136,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.topMargin: 8
                 spacing: 12
-                BotonAncho { Layout.preferredWidth: 1; implicitHeight: 46; texto: dialogo.no; sonido: "dialog-cancel"; tono: Tema.girar("#4a4560"); onPulsado: dialogo.cancelar() }
+                BotonAncho { Layout.preferredWidth: 1; implicitHeight: 46; texto: dialogo.no; sonido: "dialog-cancel"; tono: "#4a4560"; onPulsado: dialogo.cancelar() }
                 BotonAncho { Layout.preferredWidth: 1; implicitHeight: 46; texto: dialogo.si; sonido: "dialog-ok"; tono: dialogo.tono; habilitado: dialogo.listo; onPulsado: dialogo.aceptar() }
             }
         }

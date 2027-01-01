@@ -6,6 +6,6 @@ AccionNota {
     inclinacion: 0
     letra: 12
     fuerte: true
-    tono: Tema.acento
+    tono: Tema.panel.acento
     implicitHeight: 34
 }

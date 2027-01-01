@@ -56,7 +56,7 @@ Scope {
         property bool pila: false
         readonly property real minutos: inactividad.minutos(modelData.v, pila)
         property bool disponible: (!pila || inactividad.conPila) && (inactividad.conBloqueo || (modelData.v !== "bloquear" && modelData.v !== "suspender"))
-        parteBarra: 0.55
+        
         etiqueta: modelData.t
         palabras: ajustes.comunes + (pila ? "bateria " : "cargador ") + modelData.p
         maximo: modelData.maximo
@@ -148,7 +148,7 @@ Scope {
                 }
                 Ajuste {
                     property bool disponible: b.pila !== null
-                    parteBarra: 0.55
+                    
                     etiqueta: "Avisar con batería baja"
                     palabras: "notificacion low battery warning"
                     maximo: 50
@@ -160,7 +160,7 @@ Scope {
                 }
                 Ajuste {
                     property bool disponible: b.limite > 0
-                    parteBarra: 0.55
+                    
                     etiqueta: "Límite de carga"
                     palabras: "bateria charge limit threshold cuidar 80"
                     minimo: 50
@@ -180,7 +180,7 @@ Scope {
                     habilitado: !ponLimite.running
                     onPulsado: ponLimite.running = true
                 }
-                AjusteNota { visible: text !== ""; text: b.queja; tono: Tema.naranja }
+                AjusteNota { visible: text !== ""; text: b.queja; alerta: true }
             }
             Apartado {
                 parte: true
@@ -208,7 +208,7 @@ Scope {
                     onCambiado: v => Preferencias.poner("inactividad.musica", v ? undefined : false)
                 }
                 AjusteNota { text: "Al grabar o compartir pantalla, no se apagan las pantallas ni se suspende. Al suspender, siempre se bloquea." }
-                AjusteNota { visible: b.suspender !== "" && b.suspender !== "yes"; tono: Tema.naranja; text: b.suspender === "challenge" ? "Ahora mismo suspender pide contraseña. Mientras siga así, el equipo no se suspende solo." : "Este equipo no puede suspenderse." }
+                AjusteNota { visible: b.suspender !== "" && b.suspender !== "yes"; alerta: true; text: b.suspender === "challenge" ? "Ahora mismo suspender pide contraseña. Mientras siga así, el equipo no se suspende solo." : "Este equipo no puede suspenderse." }
             }
         }
     }

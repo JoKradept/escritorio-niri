@@ -5,10 +5,10 @@ import Quickshell
 import Quickshell.Io
 
 // Lo que se elige en los ajustes (Super+O), en un solo archivo facil de leer y de compartir:
-//   ~/.config/escritorio/ajustes.json      { "aspecto.tono": 200, "teclado.repeticion": 25 }
+//   ~/.config/escritorio/ajustes.json      { "aspecto.escala": 1, "teclado.repeticion": 25 }
 // Solo guarda lo que se cambio: lo demas usa el valor de fabrica que da quien lo lee.
-//   Preferencias.leer("aspecto.tono", 200)      en un binding se actualiza solo
-//   Preferencias.poner("aspecto.tono", 300)     undefined: vuelve al de fabrica
+//   Preferencias.leer("aspecto.escala", 1)      en un binding se actualiza solo
+//   Preferencias.poner("aspecto.escala", 1.2)     undefined: vuelve al de fabrica
 // Lo leen tambien el bloqueo y la pantalla de entrada (sin archivo, todo queda de fabrica).
 Singleton {
     id: pref

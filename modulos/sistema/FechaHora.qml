@@ -101,7 +101,7 @@ Scope {
             Apartado {
                 titulo: "Fecha y hora"
                 icono: "󰥔"
-                AjusteNota { text: yo.error; visible: text !== ""; tono: Tema.naranja }
+                AjusteNota { text: yo.error; visible: text !== ""; alerta: true }
                 AjusteDato { etiqueta: "Ahora"; valor: yo.hora; palabras: "reloj clock time date" }
                 Selector {
                     property bool disponible: yo.zonas.length > 0

@@ -15,9 +15,9 @@ Lanzador {
     // Todo lo que puede salir. `defecto: false`: no sale hasta que se elige. Apagar siempre queda: el menu nunca esta vacio.
     readonly property var todas: [
         { clave: "salir", texto: "Cerrar sesión", icono: "󰍃", tono: "#555555", cuidado: true, hacer: () => Quickshell.execDetached(["niri", "msg", "action", "quit", "--skip-confirmation"]) },
-        { clave: "bloquear", texto: "Bloquear", icono: "󰌾", tono: Tema.girar("#2f7fa8"), hacer: () => Paneles.llamar("bloqueo", "bloquear") },
-        { clave: "suspender", texto: "Suspender", icono: "󰒲", tono: Tema.girar("#6644cc"), hacer: () => Paneles.llamar("bloqueo", "suspender") },
-        { clave: "hibernar", defecto: false, texto: "Hibernar", icono: "󰤁", tono: Tema.girar("#3d5ab8"), hacer: () => Paneles.llamar("bloqueo", "hibernar") },
+        { clave: "bloquear", texto: "Bloquear", icono: "󰌾", tono: "#2f7fa8", hacer: () => Paneles.llamar("bloqueo", "bloquear") },
+        { clave: "suspender", texto: "Suspender", icono: "󰒲", tono: "#6644cc", hacer: () => Paneles.llamar("bloqueo", "suspender") },
+        { clave: "hibernar", defecto: false, texto: "Hibernar", icono: "󰤁", tono: "#3d5ab8", hacer: () => Paneles.llamar("bloqueo", "hibernar") },
         { clave: "reiniciar", texto: "Reiniciar", icono: "󰜉", tono: "#eeaa00", cuidado: true, hacer: () => Quickshell.execDetached(["systemctl", "reboot"]) },
         { clave: "apagar", texto: "Apagar", icono: "󰐥", tono: "#ed3399", cuidado: true, hacer: () => Quickshell.execDetached(["systemctl", "poweroff"]) }
     ]
@@ -71,7 +71,7 @@ Lanzador {
                         (!lanzador.conSalir ? bloques.itemAt(ventana.elegida) : ventana.elegida === 0 ? izquierda : bloques.itemAt(ventana.elegida - 1)).pulsar();
                     else e.accepted = false;
                 }
-                Rectangle { anchors.fill: parent; color: Tema.gris("#120d10"); opacity: Math.min(1, 0.72 * Tema.sombra("apagar.sombra")) * Math.max(0, velo.valor) }
+                Rectangle { anchors.fill: parent; color: "#120d10"; opacity: Math.min(1, 0.72 * Tema.sombra("apagar.sombra")) * Math.max(0, velo.valor) }
                 MouseArea { anchors.fill: parent; onClicked: lanzador.cerrar() }
 
                 Rectangle {

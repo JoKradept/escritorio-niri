@@ -15,7 +15,7 @@ Item {
     property bool elegida: false
     property bool interruptor: false
     property bool pulsable: true
-    property color tono: Tema.acento
+    property color tono: Tema.panel.acento
     property alias accesorios: accesorios.data
     signal pulsada
 
@@ -55,12 +55,12 @@ Item {
         height: parent.height - 4
         topLeftRadius: 4
         bottomLeftRadius: 4
-        color: renglon.elegida ? renglon.tono : Tema.fondo
+        color: renglon.elegida ? renglon.tono : Tema.panel.fondo
         Behavior on color { Tinte {} }
         Icono {
             anchors.centerIn: parent
             text: renglon.icono
-            tono: renglon.elegida ? Tema.sobre(renglon.tono) : Tema.contenido
+            tono: renglon.elegida ? Tema.sobre(renglon.tono) : Tema.panel.contenido
             Behavior on tono { Tinte {} }
         }
     }
@@ -96,7 +96,7 @@ Item {
             text: renglon.detalle
             osu: 13
             peso: Font.Medium
-            tono: Tema.textoSuave
+            tono: Tema.panel.textoSuave
             elide: Text.ElideRight
         }
     }
@@ -118,7 +118,7 @@ Item {
                 width: parent.width * (0.75 + 0.25 * abre.valor)
                 height: 16
                 radius: 8
-                readonly property color orilla: area.containsMouse ? Tema.acento : renglon.elegida ? Qt.darker(Tema.acento, 1.1) : Tema.renglonOrilla
+                readonly property color orilla: area.containsMouse ? Tema.panel.acento : renglon.elegida ? Qt.darker(Tema.panel.acento, 1.1) : Tema.panel.orilla
                 color: renglon.elegida ? orilla : Tema.alfa(orilla, 0)
                 border.width: 3.2
                 border.color: orilla

@@ -81,7 +81,7 @@ Item {
                 Insignia { anchors.verticalCenter: parent.verticalCenter; recta: true; height: 19; icono: "󰓎"; texto: "" + ficha.usos; tono: ficha.tono; tonoTexto: ficha.tono.hslLightness < 0.52 ? Tema.amarillo : Tema.textoSobreColor }
                 Letra { anchors.verticalCenter: parent.verticalCenter; text: ficha.app ? ficha.v.nombreAccion(ficha.v.accion) : ""; osu: 16; peso: Font.Bold; tono: ficha.tono.hslLightness < 0.5 ? Qt.lighter(ficha.tono, 1.6) : ficha.tono }
                 Letra { anchors.verticalCenter: parent.verticalCenter; text: "con"; osu: 16; peso: Font.Medium; tono: ficha.tono.hslLightness < 0.5 ? Qt.lighter(ficha.tono, 1.6) : ficha.tono }
-                Letra { anchors.verticalCenter: parent.verticalCenter; text: ficha.app ? ficha.v.programa(ficha.app) : ""; osu: 16; peso: Font.Bold; tono: Tema.girar("#a6c5d9") }
+                Letra { anchors.verticalCenter: parent.verticalCenter; text: ficha.app ? ficha.v.programa(ficha.app) : ""; osu: 16; peso: Font.Bold; tono: "#a6c5d9" }
             }
             Forma { x: -16 - ficha.k * (y + height / 2); y: 190; height: 51; width: ficha.derecha + 14.5; radius: 8.5; color: Tema.alfa(Tema.fondo, 0.8) }
             Row {

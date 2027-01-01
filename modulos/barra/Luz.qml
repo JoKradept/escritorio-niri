@@ -10,7 +10,7 @@ Rubro {
     Component.onDestruction: Paneles.conBrillo--
 
     function nombre(p) { return p.startsWith("eDP") ? "Pantalla de la laptop" : "Monitor " + p; }
-    component Aviso: Letra { Layout.fillWidth: true; wrapMode: Text.Wrap; osu: 14; peso: Font.Medium; tono: Tema.textoSuave }
+    component Aviso: Letra { Layout.fillWidth: true; wrapMode: Text.Wrap; osu: 14; peso: Font.Medium; tono: Tema.panel.textoSuave }
 
     Aviso { visible: Brillo.leyendo && Brillo.monitores.length === 0; text: "Buscando tus monitores…" }
     RenglonBarra {

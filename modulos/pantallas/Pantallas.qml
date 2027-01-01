@@ -48,15 +48,15 @@ Scope {
                 ColumnLayout {
                     spacing: 0
                     Nota {
-                        Layout.leftMargin: 24
-                        Layout.rightMargin: 46
-                        Layout.topMargin: 12 * lugar
-                        Layout.bottomMargin: 12 * lugar
+                        Layout.leftMargin: 12
+                        Layout.rightMargin: 22
+                        Layout.topMargin: mostrar ? 12 : 0
+                        Layout.bottomMargin: mostrar ? 12 : 0
                         alerta: true
                         mostrar: Servicio.pendiente
                         texto: "¿Conservar los cambios? Si no contestas, todo regresa solo en " + Servicio.restante + " s."
-                        BotonAncho { Layout.preferredWidth: 1; texto: "Deshacer"; tono: "#cc3378"; onPulsado: Servicio.deshacer() }
-                        BotonAncho { Layout.preferredWidth: 1; texto: "Conservar"; tono: Tema.girar("#5933cc"); onPulsado: Servicio.confirmar() }
+                        BotonAjuste { Layout.fillWidth: true; Layout.preferredWidth: 1; texto: "Deshacer"; tono: "#cc3378"; onPulsado: Servicio.deshacer() }
+                        BotonAjuste { Layout.fillWidth: true; Layout.preferredWidth: 1; texto: "Conservar"; onPulsado: Servicio.confirmar() }
                     }
                 }
             }
@@ -64,19 +64,19 @@ Scope {
             Apartado {
                 titulo: "Pantallas"
                 icono: "󰍹"
-                Aviso {
+                Nota {
                     mostrar: !Servicio.conectado
-                    icono: "󰀦"
-                    tono: Tema.peligro
+                    alerta: true
                     texto: "No hay conexión con el servicio pantallas. Revisa: systemctl --user status pantallas"
                 }
-                Aviso {
+                Nota {
                     mostrar: Servicio.error !== ""
-                    icono: "󰀦"
-                    tono: Tema.peligro
+                    alerta: true
                     texto: Servicio.error
                 }
-                Casillas {
+                Selector {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: empuje
                     property bool disponible: Servicio.modos.length > 0
                     etiqueta: "Modo"
                     opciones: Servicio.modos
@@ -92,16 +92,16 @@ Scope {
                     seleccion: menu.p.id
                     onElegir: id => menu.seleccion = id
                 }
-                BotonAncho {
+                BotonAjuste {
+                    Layout.fillWidth: true
                     property string etiqueta: "Identificar pantallas"
                     texto: "Identificar pantallas"
-                    tono: "#cc3378"
                     onPulsado: identificar.mostrar()
                 }
-                BotonAncho {
+                BotonAjuste {
+                    Layout.fillWidth: true
                     property string etiqueta: "Principal"
                     texto: menu.p.principal ? menu.p.puerto + " es la principal" : "Hacer principal " + menu.p.puerto
-                    tono: Tema.girar("#5933cc")
                     habilitado: !menu.p.principal && menu.p.encendida && !Servicio.pendiente
                     onPulsado: Servicio.principal(menu.p.id)
                 }
@@ -152,7 +152,9 @@ Scope {
                             valor: monitor.p.modo
                             onElegido: modo => monitor.poner({ modo: modo })
                         }
-                        Casillas {
+                        Selector {
+                            Layout.fillWidth: true
+                            Layout.bottomMargin: empuje
                             visible: monitor.p.encendida
                             etiqueta: "Escala"
                             opciones: {
@@ -163,7 +165,9 @@ Scope {
                             valor: monitor.escala
                             onElegido: v => monitor.poner({ escala: v })
                         }
-                        Casillas {
+                        Selector {
+                            Layout.fillWidth: true
+                            Layout.bottomMargin: empuje
                             visible: monitor.p.encendida
                             etiqueta: "Rotación"
                             opciones: [{ valor: "normal", texto: "0°" }, { valor: "90", texto: "90°" }, { valor: "180", texto: "180°" }, { valor: "270", texto: "270°" }]

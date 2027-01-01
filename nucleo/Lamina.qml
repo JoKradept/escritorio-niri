@@ -2,7 +2,7 @@ import QtQuick
 import qs.nucleo
 
 // Paralelogramo de color solido con triangulos de osu! subiendo despacio, recortados a su forma.
-// Es el fondo de BotonAncho y Casillas.
+// Es el fondo de BotonAncho.
 Rectangle {
     id: lamina
 

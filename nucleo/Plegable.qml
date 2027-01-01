@@ -10,7 +10,7 @@ ColumnLayout {
 
     property string titulo: ""
     property bool abierto: true
-    property color tono: Tema.girar("#7f5de8")
+    property color tono: "#7f5de8"
     default property alias contenido: cuerpo.data
 
     // Para el buscador de Lateral: aparece si coincide su titulo o cualquiera de sus controles.
@@ -28,7 +28,7 @@ ColumnLayout {
 
         Rectangle {
             id: pastilla
-            readonly property color vivo: area.containsMouse ? Tema.girar("#8c66ff") : plegable.tono
+            readonly property color vivo: area.containsMouse ? "#8c66ff" : plegable.tono
             anchors.verticalCenter: parent.verticalCenter
             width: 13
             height: 26
@@ -48,7 +48,7 @@ ColumnLayout {
             text: plegable.titulo
             tipo: "opcion"
             font.weight: Font.Bold
-            tono: plegable.abierto ? "#ffffff" : area.containsMouse ? Tema.girar("#d6cff0") : Tema.girar("#c2b8e0")
+            tono: plegable.abierto ? "#ffffff" : area.containsMouse ? "#d6cff0" : "#c2b8e0"
             Behavior on tono { Tinte {} }
         }
         Suena { target: area; clic: false }

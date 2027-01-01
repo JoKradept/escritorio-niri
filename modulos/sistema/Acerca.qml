@@ -46,7 +46,7 @@ Scope {
                 AjusteNota {
                     visible: yo.qtViejo !== ""
                     text: "Quickshell se compiló con Qt " + yo.qtViejo + " y tu sistema ya usa otro. Puede cerrarse solo: hay que reinstalarlo."
-                    tono: Tema.naranja
+                    alerta: true
                 }
                 AjusteBoton {
                     etiqueta: "Copiar estos datos"

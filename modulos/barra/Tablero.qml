@@ -88,7 +88,7 @@ PanelWindow {
                 inclinacion: 0
                 radius: 0
                 sombra: true
-                color: Tema.fondoMedio
+                color: Tema.panel.fondoMedio
             }
             // Lo que no es un control no deja pasar el clic a lo de abajo.
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }

@@ -61,7 +61,7 @@ Rectangle {
                 radius: 10
                 color: celda.GridView.isCurrentItem ? Tema.superficie2 : Tema.superficie
                 border.width: 2
-                border.color: celda.GridView.isCurrentItem ? Tema.girar("#4ebfff") : "transparent"
+                border.color: celda.GridView.isCurrentItem ? "#4ebfff" : "transparent"
                 Text { anchors.centerIn: parent; textFormat: Text.PlainText; text: celda.modelData[0]; font.pixelSize: 36; renderType: Text.NativeRendering }
             }
             MouseArea {

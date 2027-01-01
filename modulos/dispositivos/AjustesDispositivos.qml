@@ -115,7 +115,7 @@ Scope {
         property string aparato
         property bool disponible: true
         Layout.fillWidth: true
-        parteBarra: 0.6
+        
         etiqueta: "Velocidad"
         palabras: "sensibilidad del puntero cursor speed sensitivity accel"
         minimo: -1; maximo: 1; paso: 0.05
@@ -129,7 +129,7 @@ Scope {
         property bool disponible: true
         function numero(x) { return typeof x === "number" ? x : 1; }
         Layout.fillWidth: true
-        parteBarra: 0.6
+        
         palabras: "scroll speed factor desplazamiento velocidad"
         minimo: 0.1; maximo: 3; paso: 0.1
         valor: numero(Valores.valor(aparato + ".scroll-factor", 1))
@@ -170,7 +170,7 @@ Scope {
                 Ajuste {
                     property bool disponible: apartadoLuz.lista && ajustes.modoLuz !== "no"
                     Layout.fillWidth: true
-                    parteBarra: 0.6
+                    
                     etiqueta: "Noche"
                     palabras: "temperatura de noche color temperature kelvin calida night"
                     minimo: 2500; maximo: 6000; paso: 100
@@ -182,7 +182,7 @@ Scope {
                 Ajuste {
                     property bool disponible: apartadoLuz.horario
                     Layout.fillWidth: true
-                    parteBarra: 0.6
+                    
                     etiqueta: "Día"
                     palabras: "temperatura de día color temperature kelvin day"
                     minimo: 4000; maximo: 6500; paso: 100
@@ -317,7 +317,7 @@ Scope {
                 Ajuste {
                     property bool disponible: NiriAjustes.leido
                     Layout.fillWidth: true
-                    parteBarra: 0.6
+                    
                     etiqueta: "Espera"
                     palabras: "espera antes de repetir tecla repeat delay retraso repeticion"
                     minimo: 150; maximo: 1000; paso: 10
@@ -329,7 +329,7 @@ Scope {
                 Ajuste {
                     property bool disponible: NiriAjustes.leido
                     Layout.fillWidth: true
-                    parteBarra: 0.6
+                    
                     etiqueta: "Repetición"
                     palabras: "velocidad de repeticion tecla repeat rate"
                     minimo: 1; maximo: 80; paso: 1
@@ -352,7 +352,6 @@ Scope {
                     etiqueta: "Probar el teclado"
                     palabras: "test prueba escribir"
                     pista: "escribe aquí"
-                    anchoCampo: 240
                     valor: escrito
                     onCambiado: v => escrito = v
                 }
@@ -494,7 +493,7 @@ Scope {
                     // Con una calibracion propia en config.kdl no se toca.
                     property bool disponible: ajustes.hay.tableta === true && NiriAjustes.leido && !NiriAjustes.tiene("input.tablet.calibration-matrix")
                     Layout.fillWidth: true
-                    parteBarra: 0.6
+                    
                     etiqueta: "Área"
                     palabras: "area usada de la tableta area calibration tamano"
                     minimo: 30; maximo: 100; paso: 5

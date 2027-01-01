@@ -18,13 +18,14 @@ Scope {
 
     // Al cerrar, el panel sigue vivo un instante para irse con su animacion. Si se vuelve a
     // abrir en ese momento, regresa desde donde iba. El panel puede tener `saliendo`.
+    property int tarda: 200             // cuanto dura esa animacion
     property bool saliendo: false
     onAbiertoChanged: {
         saliendo = !abierto;
         if (cargador.item && cargador.item.saliendo !== undefined) cargador.item.saliendo = saliendo;
         if (saliendo) despedida.restart(); else despedida.stop();
     }
-    Timer { id: despedida; interval: 200; onTriggered: lanzador.saliendo = false }
+    Timer { id: despedida; interval: lanzador.tarda; onTriggered: lanzador.saliendo = false }
 
     function abrir() {
         if (!abierto) enfocada.running = true;

@@ -61,7 +61,7 @@ Rubro {
         wrapMode: Text.Wrap
         text: "¿Está activo el servicio? sudo systemctl enable --now bluetooth"
         osu: 13
-        tono: Tema.textoTenue
+        tono: Tema.panel.textoTenue
     }
 
     Component {
@@ -97,7 +97,7 @@ Rubro {
         prendido: (panel.adaptador?.discovering ?? false) || panel.nuevos.some(a => a.pairing)
         verbos: ["Detener", "Buscar", ""]
         onAlternado: panel.adaptador.discovering = !prendido
-        Letra { visible: panel.nuevos.length === 0; text: "Buscando aparatos…"; osu: 14; tono: Tema.textoTenue }
+        Letra { visible: panel.nuevos.length === 0; text: "Buscando aparatos…"; osu: 14; tono: Tema.panel.textoTenue }
         Repeater {
             model: panel.nuevos
             Renglon {

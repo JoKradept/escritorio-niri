@@ -58,7 +58,7 @@ Scope {
                 titulo: "Respaldo"
                 icono: "󰁯"
                 AjusteNota { text: "El archivo lleva solo ajustes: sin contraseñas, redes, historial ni rutas tuyas." }
-                AjusteNota { text: yo.aviso; visible: text !== ""; tono: Tema.acento }
+                AjusteNota { text: yo.aviso; visible: text !== "" }
                 AjusteBoton {
                     etiqueta: "Guardar mis ajustes en un archivo"
                     palabras: "export exportar backup copia compartir share"
@@ -78,7 +78,6 @@ Scope {
                         + (yo.pendiente.ignorado.length ? " No reconozco y no uso: " + yo.pendiente.ignorado.join(", ") : "")
                     palabras: "import importar"
                     texto: "Importar"
-                    tono: Tema.naranja
                     onPulsado: yo.hacer("importar", yo.pendiente.ruta)
                 }
                 AjusteBoton {
@@ -87,7 +86,7 @@ Scope {
                     palabras: "reset default fabrica borrar factory"
                     texto: "Restablecer"
                     confirmar: true
-                    tono: Tema.rosa
+                    tono: "#cc3378"
                     onPulsado: yo.hacer("restablecer")
                 }
             }

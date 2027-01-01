@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.nucleo
 
-// Seccion de una barra lateral (Lateral), como las de la configuracion de osu!: raya
-// oscura arriba, titulo grande y debajo sus controles. La activa se aclara; las demas se atenuan.
+// Seccion de una barra lateral (Lateral), como las de la configuracion de osu! (SettingsSection): raya
+// oscura arriba, titulo grande y debajo sus controles. Las que no son la activa se atenuan.
 //   Apartado { titulo: "Audio"; icono: "..."; Subtitulo { text: "Volumen" } ...controles... }
 //   (sin controles solo encabeza: no se marca y un clic lleva a su primera subseccion)
 //   Apartado { parte: true; titulo: "Salida"; ...controles... }     metida debajo de la anterior
@@ -36,7 +36,7 @@ Item {
     visible: coincide
     // Lugar para el ↺ que se asoma a la derecha de un control. Va dentro de `cuerpo` (como margen de cada
     // control): lo que sobresale de `cuerpo` se dibuja pero Qt 6.12 no siempre le entrega los clics.
-    readonly property int asoma: 26
+    readonly property int asoma: 22
     function anotar() {
         for (const c of cuerpo.children) c.Layout.rightMargin = asoma;
         const hay = Array.from(cuerpo.children).filter(c => c.etiqueta !== undefined || c.izquierda !== undefined);
@@ -45,47 +45,32 @@ Item {
     }
 
     HoverHandler { id: raton }
+    signal elegido                         // clic cuando no es la activa: Lateral se desplaza hasta aqui
 
     Layout.fillWidth: true
-    implicitWidth: columna.implicitWidth
-    implicitHeight: columna.implicitHeight
+    implicitWidth: cuerpo.implicitWidth + 34
+    implicitHeight: cuerpo.implicitHeight + 64
 
+    Rectangle { width: parent.width; height: 2; color: Tema.panel.fondoAlto }
+    ColumnLayout {
+        id: cuerpo
+        x: 12
+        y: 24
+        width: parent.width - 12
+        spacing: 4
+        onChildrenChanged: apartado.anotar()
+        Component.onCompleted: apartado.anotar()
+
+        Letra { Layout.bottomMargin: 2; text: apartado.titulo; osu: 30; peso: Font.Medium }
+    }
+    // Las demas se ven tras un velo del color de fondo, y un clic en ellas solo las elige.
     Rectangle {
         anchors.fill: parent
-        color: apartado.resaltado ? Qt.lighter(Tema.fondo, 1.22) : Tema.alfa(Tema.fondo, 0)
-        Behavior on color { Tinte {} }
-    }
-    ColumnLayout {
-        id: columna
-        anchors.fill: parent
-        spacing: 0
-
-        Rectangle { Layout.fillWidth: true; implicitHeight: 2; color: Qt.darker(Tema.fondoAlto, 1.35) }
-        Item {
-            Layout.fillWidth: true
-            implicitWidth: cuerpo.implicitWidth + 70 - apartado.asoma
-            implicitHeight: cuerpo.implicitHeight + 48
-
-            ColumnLayout {
-                id: cuerpo
-                anchors.fill: parent
-                anchors.margins: 24
-                anchors.rightMargin: 46 - apartado.asoma
-                spacing: 10
-                onChildrenChanged: apartado.anotar()
-                Component.onCompleted: apartado.anotar()
-
-                Texto { Layout.bottomMargin: apartado.soloTitulo ? 0 : 4; text: apartado.titulo; tipo: "titulo"; font.pixelSize: 28; font.weight: Font.Medium }
-            }
-            // Atenuada: un velo del color de fondo. Con `opacity` lo encimado se transparenta, y en una capa
-            // lo que se mueve adentro se dibuja dos veces.
-            Rectangle {
-                anchors.fill: parent
-                color: Tema.fondo
-                opacity: apartado.resaltado || apartado.soloTitulo ? 0 : 0.65
-                visible: opacity > 0
-                Behavior on opacity { Fundido {} }
-            }
-        }
+        anchors.topMargin: 2
+        color: Tema.panel.fondo
+        opacity: apartado.resaltado || apartado.soloTitulo ? 0 : apartado.encima ? 0.5 : 0.8
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Movimiento.ms(300); easing.type: Easing.OutQuint } }
+        MouseArea { anchors.fill: parent; enabled: !apartado.resaltado; onClicked: apartado.elegido() }
     }
 }

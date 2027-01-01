@@ -16,7 +16,7 @@ Item {
         anchors.fill: parent
         z: -1
         inclinacion: 0        // es un plano: va recto, como el area de la tableta en osu!
-        color: Tema.fondoAlto
+        color: Tema.panel.fondoAlto
     }
 
     readonly property var encendidas: Servicio.pantallas.filter(p => p.encendida && p.geometria)
@@ -61,7 +61,7 @@ Item {
             z: arrastre.pressed ? 10 : (elegido ? 5 : 1)
             inclinacion: 0        // es una pantalla real: va recta
             elegida: elegido
-            tono: Tema.girar("#508daf")
+            tono: "#508daf"
             relleno: 1
             pulsable: false       // los clics los maneja `arrastre`
 
@@ -80,19 +80,19 @@ Item {
                 Ajustado {
                     text: monitor.fuente ? "Espejo de " + monitor.fuente.puerto : Util.nombre(monitor.modelData)
                     tipo: "mini"
-                    tono: monitor.elegido ? "#ffffff" : monitor.fuente ? Tema.acento : Tema.textoSuave
+                    tono: monitor.elegido ? "#ffffff" : monitor.fuente ? Tema.panel.acento : Tema.panel.textoSuave
                 }
                 Ajustado {
                     visible: monitor.modelData.modo !== null
                     text: Util.textoRes(Util.partir(monitor.modelData.modo ?? "0x0@0").res)
                     tipo: "detalle"
-                    tono: monitor.elegido ? "#ffffff" : Tema.textoTenue
+                    tono: monitor.elegido ? "#ffffff" : Tema.panel.textoTenue
                 }
                 Ajustado {
                     visible: monitor.modelData.modo !== null
                     text: Util.textoHz(Util.partir(monitor.modelData.modo ?? "0x0@0").hz)
                     tipo: "detalle"
-                    tono: monitor.elegido ? "#ffffff" : Tema.textoTenue
+                    tono: monitor.elegido ? "#ffffff" : Tema.panel.textoTenue
                 }
             }
 

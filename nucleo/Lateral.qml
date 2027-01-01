@@ -7,8 +7,8 @@ import qs.nucleo
 // Barra lateral de alto completo que entra desde la izquierda, como la configuracion de osu!.
 // Va dentro de un Lanzador, igual que Panel:
 //   Lateral { pantalla: lanzador.pantalla; titulo: "Audio"; onCerrar: lanzador.cerrar(); Apartado { ... } }
-// A la izquierda lleva el indice de sus Apartados (los `parte: true` van metidos): un clic va a la seccion, y la rayita sigue a la
-// que tiene el raton encima. Si sus Bloques traen `grupo`, cada grupo lleva su letrero y las subsecciones solo salen en la activa.
+// A la izquierda lleva el indice de sus Apartados (los `parte: true` van metidos): un clic va a la seccion. La activa es
+// la que queda arriba al desplazarse (SectionsContainer de osu!). Si sus Bloques traen `grupo`, cada grupo lleva su letrero y las subsecciones solo salen en la activa.
 // Arriba, un buscador que filtra los controles por su etiqueta. Con `conVolver` lleva abajo el boton Atras (senal `volver`). Si no cabe, se desplaza.
 PanelWindow {
     id: lateral
@@ -16,13 +16,13 @@ PanelWindow {
     property var pantalla
     property string titulo: ""
     property alias busca: buscador.texto
-    property int ancho: 480             // del contenido, sin el indice
-    property int anchoIndice: 212
+    property string subtitulo: ""
+    property int ancho: 400             // del contenido, sin el indice (PANEL_WIDTH)
+    property int anchoIndice: 200       // en osu! es de 170; aqui los nombres son mas largos
     // Pantallas angostas: sin el indice si no cabe junto a las opciones, y las opciones tan anchas
     // como quepan.
     readonly property int indiceReal: width >= anchoIndice + 360 + 60 ? anchoIndice : 0
     readonly property int anchoReal: Math.min(ancho, width - indiceReal - 40)
-    property color tonoIndice: Tema.morado
     // Los Apartados puestos directo y los que vienen dentro de un Bloque cargado (ver Secciones).
     readonly property var bloques: Array.from(cuerpo.children).filter(h => h.item && h.item.lateral !== undefined).map(h => h.item)
     readonly property var apartados: Array.from(cuerpo.children)
@@ -50,20 +50,33 @@ PanelWindow {
     }
     // Lo que llega tarde (listas, datos del equipo) cambia las alturas: se sigue el destino hasta que uno desplaza.
     property var ancla: null
-    onBuscaChanged: ancla = null
+    onBuscaChanged: { ancla = null; clicado = null; }
     readonly property real sitio: rec.meta      // cuanto va desplazado
     function irASitio(y) { rec.saltar(rec.sujetar(y)); }
     readonly property var marcables: apartados.filter(a => !a.soloTitulo && a.coincide)
     property var seccion: null
+    property var clicado: null              // la que se eligio a mano: manda hasta que se desplace
     // Al buscar, si la activa se escondio, pasa a la primera que quede.
     onMarcablesChanged: if (!marcables.includes(seccion)) seccion = marcables[0] ?? null
+    readonly property int fijo: 47          // lo que mide el buscador
+    // Las secciones se paran a un decimo del alto, con la cola de la anterior a la vista.
+    readonly property real linea: fijo + (vista.height - fijo) * 0.1
     function alto(a) { return a.mapToItem(columna, 0, 0).y; }
+    function destino(a) { return apartados[0] === a ? 0 : rec.sujetar(alto(a) - linea); }
+    function elegir() {
+        if (clicado && marcables.includes(clicado)) return;
+        let s = marcables[0] ?? null;
+        if (rec.maximo > 0 && rec.valor >= rec.maximo - 1) s = marcables[marcables.length - 1];
+        else if (rec.valor > 0) for (const a of marcables) if (alto(a) - rec.valor <= linea) s = a;
+        seccion = s;
+    }
     function ir(a) {
         const i = apartados.indexOf(a);
         ancla = null;
-        rec.meta = i === 0 ? 0 : rec.sujetar(alto(a));
+        rec.meta = destino(a);
         // Un encabezado sin controles lleva a su primera subseccion.
         seccion = a.soloTitulo ? apartados.slice(i + 1).find(b => !b.soloTitulo) ?? seccion : a;
+        clicado = seccion;
     }
     property bool conVolver: false
     property bool saliendo: false       // lo pone Lanzador al cerrar
@@ -82,23 +95,25 @@ PanelWindow {
     mask: saliendo ? sinRaton : null
     Region { id: sinRaton }
 
-    Resorte {
+    // Las dos barras entran y salen igual que en osu! (TRANSITION_LENGTH 600).
+    property real e: 0
+    property real ve: 0
+    ParallelAnimation {
         id: entra
-        inicio: 0
-        meta: lateral.saliendo ? 0 : 1
-        respuesta: lateral.saliendo ? 0.14 : 0.22
-        freno: 1
+        NumberAnimation { target: lateral; property: "e"; to: lateral.saliendo ? 0 : 1; duration: Movimiento.ms(600); easing.type: Easing.OutQuint }
+        NumberAnimation { target: lateral; property: "ve"; to: lateral.saliendo ? 0 : 1; duration: Movimiento.ms(300); easing.type: Easing.OutQuint }
     }
+    onSaliendoChanged: entra.restart()
+    Component.onCompleted: entra.restart()
 
     Rectangle {
         anchors.fill: parent
         color: Tema.velar(0.5, "ajustes.sombra")
-        opacity: Math.max(0, Math.min(1, entra.valor))
+        opacity: lateral.ve
         MouseArea { anchors.fill: parent; onClicked: lateral.cerrar() }
     }
 
-    // Son dos barras: el indice y, detras, la de opciones. Se mueven a la vez y tardan lo mismo, pero
-    // cada una sale de fuera de la pantalla: la de opciones recorre mas y va mas rapido.
+    // Son dos barras: el indice y, detras, la de opciones, que recorre mas.
     Item {
         id: hoja
         width: lateral.indiceReal + lateral.anchoReal
@@ -112,51 +127,75 @@ PanelWindow {
         MouseArea {
             anchors.fill: parent
             onPressed: hoja.forceActiveFocus()
-            // Al desplazar no
-            // se elige seccion: queda activa la que pasa por debajo del raton (`encima`).
-            onWheel: r => { if (r.x > lateral.indiceReal) { lateral.ancla = null; rec.rueda(r); } else recIndice.rueda(r); }
+            onWheel: r => { if (r.x > lateral.indiceReal) { lateral.ancla = null; lateral.clicado = null; rec.rueda(r); } else recIndice.rueda(r); }
         }
 
         Rectangle {
             id: opciones
             width: lateral.anchoReal
             height: parent.height
-            x: lateral.indiceReal - (lateral.indiceReal + width) * (1 - entra.valor)
-            color: Tema.fondo
+            x: lateral.indiceReal - (lateral.indiceReal + width) * (1 - lateral.e)
+            color: Tema.panel.fondoMedio
 
             Flickable {
                 id: vista
                 anchors.fill: parent
-                anchors.topMargin: franja.height
                 anchors.bottomMargin: pies.height
                 contentHeight: columna.implicitHeight
                 contentY: rec.valor
                 interactive: false
                 clip: true
-                Recorrido { id: rec; respuesta: 0.24; maximo: Math.max(0, vista.contentHeight - vista.height); onMaximoChanged: if (meta > maximo) meta = maximo }
+                Recorrido {
+                    id: rec
+                    respuesta: 0.24
+                    maximo: Math.max(0, vista.contentHeight - vista.height)
+                    onMaximoChanged: if (meta > maximo) meta = maximo
+                    onValorChanged: Qt.callLater(lateral.elegir)
+                }
+                // El teclado llego a algo que no se ve: se desplaza hasta ahi (lo llama Enfoque).
+                function mostrar(it) {
+                    const y = it.mapToItem(columna, 0, 0).y;
+                    if (y >= rec.meta + lateral.fijo && y + it.height <= rec.meta + height) return;
+                    lateral.ancla = null;
+                    lateral.clicado = null;
+                    rec.meta = rec.sujetar(y - lateral.linea);
+                }
 
                 ColumnLayout {
                     id: columna
                     width: vista.width
                     onHeightChanged: if (lateral.ancla) sigueAncla.restart()
                     // Un cuadro despues: aqui las posiciones de los hijos todavia son las de antes.
-                    Timer { id: sigueAncla; interval: 16; onTriggered: if (lateral.ancla) rec.saltar(lateral.apartados[0] === lateral.ancla ? 0 : rec.sujetar(lateral.alto(lateral.ancla))) }
+                    Timer { id: sigueAncla; interval: 16; onTriggered: if (lateral.ancla) rec.saltar(lateral.destino(lateral.ancla)) }
                     spacing: 0
 
+                    // SettingsHeader
+                    Column {
+                        id: cabecera
+                        Layout.leftMargin: 12
+                        Layout.topMargin: 18
+                        Layout.bottomMargin: 18 + lateral.fijo
+                        Letra { text: lateral.titulo.toLowerCase(); osu: 40; peso: Font.Medium }
+                        Letra { text: lateral.subtitulo; osu: 18; peso: Font.Medium; tono: Tema.panel.contenido }
+                    }
                     ColumnLayout { id: cuerpo; visible: lateral.marcables.length > 0; Layout.fillWidth: true; spacing: 0 }
-                    Texto { visible: lateral.marcables.length === 0; Layout.margins: 24; text: "Nada coincide con «" + buscador.texto + "»"; tipo: "etiqueta" }
+                    Letra { visible: lateral.marcables.length === 0; Layout.margins: 20; text: "Nada coincide con «" + buscador.texto + "»"; osu: 16; peso: Font.Medium; tono: Tema.panel.contenido }
                 }
             }
-            // Buscador fijo arriba: el contenido pasa por debajo.
-            Rectangle {
+            // El buscador sube con el encabezado y se queda arriba.
+            Item {
                 id: franja
+                readonly property real alto: cabecera.height + 36
                 width: parent.width
-                height: 56
-                color: Tema.fondoAlto
+                height: lateral.fijo
+                y: Math.max(0, alto - rec.valor)
+                Rectangle { anchors.fill: parent; color: Tema.panel.fondo; opacity: Math.max(0, Math.min(1, rec.valor / franja.alto)) }
                 Buscador {
                     id: buscador
-                    anchors.fill: parent
-                    anchors.leftMargin: 4
+                    x: 12
+                    y: 6
+                    width: parent.width - 34
+                    height: 35
                     plano: true
                     pista: "escribe para buscar"
                     onTextoChanged: rec.meta = 0
@@ -169,7 +208,7 @@ PanelWindow {
                 anchors.bottom: parent.bottom
                 width: parent.width
                 height: columnaPies.implicitHeight
-                color: Tema.fondoAlto
+                color: Tema.panel.fondo
                 ColumnLayout {
                     id: columnaPies
                     width: parent.width
@@ -183,10 +222,12 @@ PanelWindow {
             BarraScroll {
                 visible: lateral.desborda
                 inclinacion: 0
-                x: parent.width - width - 6
-                width: 8
-                y: franja.height + 8
-                height: vista.height - 16
+                conRiel: false
+                x: parent.width - width
+                width: 4
+                grosor: 4
+                y: lateral.fijo + franja.y + 4
+                height: vista.height - y - 4
                 avance: rec.maximo > 0 ? rec.valor / rec.maximo : 0
                 parte: vista.height / Math.max(1, vista.contentHeight)
             }
@@ -197,27 +238,14 @@ PanelWindow {
             visible: lateral.indiceReal > 0
             width: lateral.indiceReal
             height: parent.height
-            x: -width * (1 - entra.valor)
-            color: Tema.fondoAlto
+            x: -width * (1 - lateral.e)
+            color: Tema.panel.fondo
 
-            Rectangle {
-                id: rayita
-                readonly property Item junto: renglones.count > 0 ? renglones.itemAt(lateral.indice.indexOf(lateral.seccion)) : null
-                visible: junto !== null
-                x: mete.valor
-                y: vistaIndice.y - recIndice.valor + raya.valor - height / 2
-                width: 4
-                height: 24
-                radius: 2
-                color: Qt.lighter(lateral.tonoIndice, 1.2)
-                Resorte { id: raya; meta: rayita.junto ? rayita.junto.y + rayita.junto.cabeza + (rayita.junto.height - rayita.junto.cabeza) / 2 : 28; tipo: "agil"; respuesta: 0.17 }
-                Resorte { id: mete; meta: rayita.junto && rayita.junto.modelData.parte === true ? 40 : 14; tipo: "agil"; respuesta: 0.17 }
-            }
             Flickable {
                 id: vistaIndice
-                y: 8
+                y: 1
                 width: parent.width
-                height: parent.height - y - (lateral.conVolver ? 78 : 8)
+                height: parent.height - y - (lateral.conVolver ? 130 : 8)
                 contentHeight: lista.height
                 contentY: recIndice.valor
                 interactive: false
@@ -225,9 +253,15 @@ PanelWindow {
                 Recorrido { id: recIndice; respuesta: 0.24; maximo: Math.max(0, lista.height - vistaIndice.height); onMaximoChanged: if (meta > maximo) meta = maximo }
                 // La activa siempre a la vista.
                 Connections {
-                    target: rayita
-                    function onJuntoChanged() {
-                        const j = rayita.junto;
+                    target: lateral
+                    function onSeccionChanged() { asoma.restart(); }
+                }
+                // Cuando las partes de la seccion ya se desplegaron.
+                Timer {
+                    id: asoma
+                    interval: Movimiento.ms(400) + 20
+                    onTriggered: {
+                        const j = renglones.count > 0 ? renglones.itemAt(lateral.indice.indexOf(lateral.seccion)) : null;
                         if (!j) return;
                         if (j.y - 40 < recIndice.meta) recIndice.meta = recIndice.sujetar(j.y - 40);
                         else if (j.y + j.height + 60 > recIndice.meta + vistaIndice.height) recIndice.meta = recIndice.sujetar(j.y + j.height + 60 - vistaIndice.height);
@@ -242,73 +276,104 @@ PanelWindow {
                     Item {
                         id: renglon
                         required property var modelData
-                        readonly property bool elegido: modelData === lateral.seccion
                         required property int index
-                        readonly property real mete: modelData.parte === true ? 28 : 0
+                        readonly property bool elegido: modelData === lateral.seccion
+                        readonly property bool parte: modelData.parte === true
+                        readonly property real k: parte ? 0.8 : 1
                         readonly property var suya: modelData.ausente ? null : modelData      // el Apartado
                         readonly property var suBloque: suya ? lateral.bloqueDe(suya) : null
                         readonly property string grupo: lateral.grupoDe(modelData)
-                        readonly property bool primero: lateral.conGrupos && !modelData.parte && (index === 0 || lateral.grupoDe(lateral.indice[index - 1]) !== grupo)
-                        readonly property real cabeza: primero ? 34 : 0
+                        readonly property bool primero: lateral.conGrupos && !parte && (index === 0 || lateral.grupoDe(lateral.indice[index - 1]) !== grupo)
+                        readonly property real cabeza: primero ? 30 : 0
                         // Con grupos hay muchas secciones: las partes solo se ven en la que esta activa.
-                        readonly property bool aLaVista: !modelData.parte || !lateral.conGrupos || suBloque === lateral.bloqueActivo
+                        readonly property bool aLaVista: !parte || !lateral.conGrupos || suBloque === lateral.bloqueActivo
+                        property real abre: aLaVista ? 1 : 0
+                        Behavior on abre { NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
                         visible: height > 0.5
-                        clip: despliega.running
-                        Resorte { id: despliega; meta: renglon.aLaVista ? 1 : 0; tipo: "agil" }
+                        clip: abre < 1
                         width: lista.width
                         enabled: suya ? suya.coincide : true
                         opacity: enabled ? 1 : 0.35
-                        Behavior on opacity { Fundido {} }
-                        height: cabeza + (modelData.parte ? (lateral.conGrupos ? 36 : 44) : lateral.conGrupos ? 46 : 56) * Math.max(0, despliega.valor)
-                        property color color: elegido ? Tema.texto : area.containsMouse ? Qt.lighter(lateral.tonoIndice, 1.55) : Qt.tint(lateral.tonoIndice, Tema.alfa(Tema.textoSuave, 0.55))
-                        Behavior on color { Tinte {} }
-                        Texto {
+                        height: (cabeza + 46 * k) * abre
+                        Letra {
                             visible: renglon.primero
-                            x: 24; y: 12
+                            x: 14; y: 12
                             text: (Secciones.grupos.find(g => g.v === renglon.grupo)?.t ?? "").toUpperCase()
-                            tipo: "mini"
-                            font.weight: Font.Bold
-                            font.letterSpacing: 1
-                            tono: Tema.textoTenue
+                            osu: 12
+                            peso: Font.Black
+                            tono: Tema.panel.borde
                         }
+                        // SidebarIconButton
                         Item {
-                        id: cuerpoRenglon
-                        y: renglon.cabeza
-                        width: parent.width
-                        height: parent.height - y
-                        Rectangle {
-                            x: (renglon.modelData.parte === true) ? 30 : 22
-                            width: parent.width - x - 14
-                            height: parent.height - 6
-                            anchors.verticalCenter: parent.verticalCenter
-                            radius: 6
-                            color: lateral.tonoIndice
-                            opacity: area.containsMouse && !renglon.elegido ? 0.18 : 0
-                            Behavior on opacity { Fundido {} }
-                        }
-                        Icono { x: 32 + renglon.mete; anchors.verticalCenter: parent.verticalCenter; text: renglon.modelData.icono; tam: (renglon.modelData.parte === true) ? "normal" : "titulo"; tono: renglon.color }
-                        Texto { x: (renglon.modelData.parte === true) ? 88 : 70; width: parent.width - x - 8; anchors.verticalCenter: parent.verticalCenter; text: renglon.modelData.titulo; tipo: (renglon.modelData.parte === true) ? "control" : "opcion"; font.weight: Font.Medium; tono: renglon.color }
-                        Apriete { objetivo: cuerpoRenglon; presionado: area.pressed }
-                        Suena { target: area; tipo: "button-sidebar" }
-                        MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: renglon.suya ? lateral.ir(renglon.suya) : lateral.pedir(renglon.modelData.nombre) }
+                            id: cuerpoRenglon
+                            x: renglon.parte ? 25 : 5
+                            y: renglon.cabeza + 2.5 * renglon.k
+                            width: parent.width - x - 5
+                            height: 41 * renglon.k
+                            property color color: renglon.elegido ? "#ffffff" : area.containsMouse ? Tema.panel.textoSuave : Tema.panel.luz3
+                            Behavior on color { ColorAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 5
+                                color: Tema.panel.orilla
+                                opacity: area.containsMouse ? 0.1 : 0
+                                Behavior on opacity { NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
+                            }
+                            Rectangle {
+                                x: 9
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 4
+                                height: renglon.elegido ? 18 : 4
+                                Behavior on height { NumberAnimation { duration: Movimiento.ms(500); easing.type: renglon.elegido ? Easing.OutElastic : Easing.OutQuint; easing.period: 0.6 } }
+                                radius: 1.5
+                                color: Tema.panel.acento
+                                opacity: renglon.elegido ? 1 : 0
+                                Behavior on opacity { NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
+                            }
+                            Icono { x: 32 - width / 2; anchors.verticalCenter: parent.verticalCenter; text: renglon.modelData.icono; font.pixelSize: Math.round(29 * renglon.k); tono: cuerpoRenglon.color }
+                            Letra { x: 50; width: parent.width - x - 2; anchors.verticalCenter: parent.verticalCenter; text: renglon.modelData.titulo; osu: 16 * renglon.k; peso: Font.Medium; elide: Text.ElideRight; tono: cuerpoRenglon.color }
+                            Apriete { objetivo: cuerpoRenglon; presionado: area.pressed }
+                            Suena { target: area; tipo: "button-sidebar" }
+                            MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: renglon.suya ? lateral.ir(renglon.suya) : lateral.pedir(renglon.modelData.nombre) }
                         }
                         Binding { target: renglon.suya; property: "resaltado"; value: renglon.elegido }
                         Binding { target: renglon.suya; property: "busca"; value: buscador.texto }
-                        Connections {
-                            target: renglon.suya
-                            function onEncimaChanged() { if (renglon.suya.encima && !renglon.suya.soloTitulo) lateral.seccion = renglon.suya; }
-                        }
+                        Connections { target: renglon.suya; function onElegido() { lateral.ir(renglon.suya); } }
                     }
                 }
             }
             }
-            BotonVolver {
+            // BackButton de SettingsSidebar
+            Item {
+                id: volver
                 visible: lateral.conVolver
-                x: 14
-                width: parent.width - 28
+                readonly property real inclinacion: 0   // para Enfoque
+                anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 18
-                onPulsado: lateral.volver()
+                anchors.bottomMargin: 30
+                width: 90
+                height: 90
+                property color color: atras.containsMouse ? Tema.panel.textoSuave : Tema.panel.luz3
+                Behavior on color { ColorAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 5
+                    color: Tema.panel.orilla
+                    opacity: atras.containsMouse ? 0.1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
+                }
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 3
+                    Icono { anchors.horizontalCenter: parent.horizontalCenter; text: "󰅁"; font.pixelSize: 62; height: 36; tono: volver.color }
+                    Letra { anchors.horizontalCenter: parent.horizontalCenter; text: "atrás"; osu: 16; peso: Font.Medium; tono: volver.color }
+                }
+                Apriete { objetivo: volver; presionado: atras.pressed }
+                Suena { target: atras }
+                MouseArea { id: atras; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lateral.volver() }
+                activeFocusOnTab: true
+                Keys.onPressed: e => Tema.tecla(e, volver, () => lateral.volver())
+                Enfoque {}
             }
         }
     }

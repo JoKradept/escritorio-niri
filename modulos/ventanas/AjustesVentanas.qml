@@ -51,7 +51,7 @@ Scope {
         property bool disponible: true
         Layout.fillWidth: true
         paso: 1
-        parteBarra: 0.5
+        
         valor: ajustes.valor(clave)
         predeterminado: ajustes.fab[clave]
         textoValor: Math.round(valor * 10) / 10 + unidad

@@ -9,7 +9,7 @@ RowLayout {
 
     property var nodos: []
     property string etiqueta: "Volumen"
-    property color tono: Tema.morado
+    property color tono: Tema.panel.acento
     property bool rueda: true
     readonly property var nodo: nodos.length ? nodos[0] : null
     readonly property bool listo: nodo !== null && nodo.ready && nodo.audio !== null    // antes de `ready` el volumen dice 0
@@ -35,11 +35,11 @@ RowLayout {
         maximo: fila.entrada ? 1 : 1.5          // PipeWire puede amplificar la salida
         predeterminado: 1
         peligro: fila.entrada ? NaN : 1
-        tonoPeligro: fila.callado ? Tema.borde : Tema.naranja
+        tonoPeligro: fila.callado ? Tema.panel.borde : Tema.naranja
         paso: 0.05
         rueda: fila.rueda
         textoValor: fila.callado ? "silenciado" : Math.round(valor * 100) + "%"
-        tono: fila.callado ? Tema.borde : fila.tono
+        tono: fila.callado ? Tema.panel.borde : fila.tono
         onMovido: v => {
             for (const n of fila.nodos) {
                 if (!n.audio) continue;

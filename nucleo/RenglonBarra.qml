@@ -58,9 +58,9 @@ Item {
         height: parent.height - 4
         topLeftRadius: 4
         bottomLeftRadius: 4
-        color: barra.apagado ? Tema.rojo : tocar.containsMouse ? Tema.superficie : Tema.fondo
+        color: barra.apagado ? Tema.rojo : tocar.containsMouse ? Tema.panel.superficie : Tema.panel.fondo
         Behavior on color { Tinte {} }
-        Icono { anchors.centerIn: parent; text: barra.icono; tono: barra.apagado ? Tema.textoSobreColor : Tema.contenido }
+        Icono { anchors.centerIn: parent; text: barra.icono; tono: barra.apagado ? Tema.panel.fondoAlto : Tema.panel.contenido }
         Suena { target: tocar; prendido: !barra.apagado }
         MouseArea { id: tocar; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: barra.alternado() }
         Globo { visible: tocar.containsMouse && barra.ayuda !== ""; texto: barra.ayuda }
@@ -72,7 +72,7 @@ Item {
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
-        Letra { width: parent.width; text: barra.texto; osu: 13; peso: Font.Medium; tono: Tema.contenido; elide: Text.ElideRight }
+        Letra { width: parent.width; text: barra.texto; osu: 13; peso: Font.Medium; tono: Tema.panel.contenido; elide: Text.ElideRight }
         Letra { text: barra.apagado ? "Silencio" : Math.round(barra.valor * 100) + " %"; osu: 16; peso: Font.DemiBold }
     }
     Item {
@@ -86,13 +86,13 @@ Item {
         width: parent.width * 0.5 - 8
         height: 40
         Resorte { id: sigue; meta: Math.max(0, Math.min(1, barra.valor)); tipo: "seco"; respuesta: mano.pressed ? 0.12 : 0.24 }
-        Rectangle { anchors.fill: parent; radius: 5; color: Tema.fondo }
+        Rectangle { anchors.fill: parent; radius: 5; color: Tema.panel.fondo }
         Rectangle {
             width: riel.x0 + 5
             height: parent.height
             topLeftRadius: 5
             bottomLeftRadius: 5
-            color: barra.apagado ? Qt.darker(Tema.renglonOrilla, 1.6) : Tema.renglonOrilla
+            color: barra.apagado ? Qt.darker(Tema.panel.orilla, 1.6) : Tema.panel.orilla
             Behavior on color { Tinte {} }
         }
         Rectangle {
@@ -100,7 +100,7 @@ Item {
             width: 10
             height: parent.height
             radius: 5
-            color: riel.encima || barra.activeFocus ? Tema.acento : Qt.darker(Tema.acento, 1.1)
+            color: riel.encima || barra.activeFocus ? Tema.panel.acento : Qt.darker(Tema.panel.acento, 1.1)
             Behavior on color { Tinte {} }
         }
         Rectangle {
@@ -111,7 +111,7 @@ Item {
             width: 4
             height: ahi ? 28 : 6
             radius: 2
-            color: Tema.alfa(Tema.contenido, ahi ? 0.7 : 0.35)
+            color: Tema.alfa(Tema.panel.contenido, ahi ? 0.7 : 0.35)
             Behavior on height { NumberAnimation { duration: Movimiento.ms(250); easing.type: Easing.OutBack } }
         }
         MouseArea {

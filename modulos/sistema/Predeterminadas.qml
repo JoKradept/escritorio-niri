@@ -48,7 +48,7 @@ Scope {
             Apartado {
                 titulo: "Predeterminadas"
                 icono: "󰀻"
-                AjusteNota { text: yo.error; visible: text !== ""; tono: Tema.naranja }
+                AjusteNota { text: yo.error; visible: text !== ""; alerta: true }
                 Repeater {
                     model: yo.filas
                     Selector {

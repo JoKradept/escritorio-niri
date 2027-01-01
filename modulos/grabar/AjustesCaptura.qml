@@ -13,9 +13,9 @@ Rectangle {
     height: Math.min(parent.height - 60, 660)
     anchors.centerIn: parent
     radius: 10
-    color: Tema.fondoMedio
+    color: Tema.panel.fondoMedio
     border.width: 1
-    border.color: Tema.superficie
+    border.color: Tema.panel.superficie
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onWheel: w => w.accepted = true; onClicked: panel.forceActiveFocus() }
 
     Letra { x: 22; y: 16; text: "Configuración de la captura"; osu: 22; peso: Font.Bold }
@@ -32,7 +32,7 @@ Rectangle {
         elegida: panel.a[clave] === true
         onPulsada: panel.cap.poner(clave, !panel.a[clave])
     }
-    component Titulo: Letra { Layout.topMargin: 10; osu: 15; peso: Font.Bold; tono: Tema.textoTenue }
+    component Titulo: Letra { Layout.topMargin: 10; osu: 15; peso: Font.Bold; tono: Tema.panel.textoTenue }
     component Fila: RowLayout {
         property string nombre: ""
         Layout.fillWidth: true
@@ -77,7 +77,7 @@ Rectangle {
                 Titulo { text: "Imágenes" }
                 Fila { nombre: "Carpeta"; CampoCaptura { Layout.fillWidth: true; texto: panel.a.carpeta; pista: "Imágenes / Screenshots"; onAceptado: t => panel.cap.poner("carpeta", t) } }
                 Fila { nombre: "Nombre"; CampoCaptura { Layout.fillWidth: true; texto: panel.a.nombre; pista: "Screenshot from %Y-%m-%d %H-%M-%S"; onAceptado: t => panel.cap.poner("nombre", t.trim() || panel.cap.fabrica.nombre) } }
-                Letra { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "%Y año · %m mes · %d día · %H hora · %M minuto · %S segundo"; osu: 13; tono: Tema.textoTenue }
+                Letra { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "%Y año · %m mes · %d día · %H hora · %M minuto · %S segundo"; osu: 13; tono: Tema.panel.textoTenue }
                 Fila { nombre: "Formato"; Segmentos { opciones: [{ valor: "png", texto: "PNG" }, { valor: "jpg", texto: "JPG" }, { valor: "webp", texto: "WebP" }]; valor: panel.a.formato; onElegido: v => panel.cap.poner("formato", v) } }
             }
             ColumnLayout {

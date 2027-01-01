@@ -289,7 +289,7 @@ PanelWindow {
                 y: -15
                 spacing: 7
                 BotonPie { texto: ventana.fija ? "Soltar" : "Fijar"; icono: "󰐃"; tono: "#b2ff66"; activeFocusOnTab: false; activo: ventana.fija; onPulsado: ventana.fijar() }
-                BotonPie { texto: "Borrar"; icono: "󰆴"; tono: Tema.girar("#66ccff"); activeFocusOnTab: false; onPulsado: ventana.borrar(ventana.cosa) }
+                BotonPie { texto: "Borrar"; icono: "󰆴"; tono: "#66ccff"; activeFocusOnTab: false; onPulsado: ventana.borrar(ventana.cosa) }
                 BotonPie { texto: ventana.seguro ? "¿Seguro?" : "Borrar todo"; icono: "󰎟"; tono: "#ff6666"; activeFocusOnTab: false; activo: ventana.seguro; onPulsado: ventana.limpiar() }
             }
             Logo {

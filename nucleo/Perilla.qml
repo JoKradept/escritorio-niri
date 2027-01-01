@@ -32,7 +32,7 @@ Item {
     signal pulsada
 
     readonly property bool resaltada: activa || area.containsMouse || bocina.encima
-    property color colorArco: anillo ? (apagada ? Tema.gris("#8a979d") : tono)
+    property color colorArco: anillo ? (apagada ? "#8a979d" : tono)
         : resaltada ? Qt.tint("#ffffff", Tema.alfa(tono, 0.2)) : Qt.rgba(0.85, 0.85, 0.87, 0.9)
     Behavior on colorArco { Tinte {} }
 
@@ -56,7 +56,7 @@ Item {
         width: perilla.tamano
         height: width
         radius: width / 2
-        color: perilla.anillo ? Tema.gris("#1b1e20") : perilla.resaltada ? Qt.tint("#111111", Tema.alfa(perilla.tono, 0.14)) : "#111111"
+        color: perilla.anillo ? "#1b1e20" : perilla.resaltada ? Qt.tint("#111111", Tema.alfa(perilla.tono, 0.14)) : "#111111"
         Behavior on color { Tinte {} }
 
         // Debajo del icono: el doble clic ahi es silenciar dos veces, no restablecer.
@@ -86,8 +86,8 @@ Item {
             readonly property real redondo: perilla.anillo ? 1 : 0
             readonly property real difuso: 19.2
             readonly property color tono: perilla.anillo && sigue.valor < 0.005 ? "transparent" : perilla.colorArco
-            readonly property color riel: perilla.anillo ? Tema.gris("#394246") : "transparent"
-            readonly property color brillo: perilla.anillo ? "transparent" : Tema.alfa(perilla.resaltada ? perilla.tono : Tema.girar("#cfe6ee"), perilla.resaltada ? 1 : 0.45)
+            readonly property color riel: perilla.anillo ? "#394246" : "transparent"
+            readonly property color brillo: perilla.anillo ? "transparent" : Tema.alfa(perilla.resaltada ? perilla.tono : "#cfe6ee", perilla.resaltada ? 1 : 0.45)
         }
 
         Resorte { id: sigue; meta: perilla.valor; tipo: "seco"; respuesta: 0.28 }

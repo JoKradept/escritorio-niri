@@ -2,12 +2,10 @@ import QtQuick
 import QtQuick.Layouts
 import qs.nucleo
 
-// Fila de ajuste con barra, como la configuracion de osu!:
-//   [ Etiqueta / valor  |  barra que se llena hasta una agarradera gruesa ]  [↺]
-// - La linea blanquita marca el valor predeterminado: alta dentro de la agarradera cuando el
-//   valor es el predeterminado; si no, un puntito en la barra en esa posicion.
-// - El boton ↺ asoma a la derecha cuando el valor no es el predeterminado.
-// - Un clic la selecciona (borde del tono) y se controla con h/l o flechas (Shift: paso fino).
+// Fila de ajuste con barra (FormSliderBar de osu!): etiqueta y valor en la mitad izquierda y la barra en la derecha.
+// - La linea clara marca el valor predeterminado: alta si es el actual; si no, un puntito.
+// - El boton ↺ asoma a la derecha cuando el valor no es el predeterminado; doble clic tambien regresa.
+// - Un clic la selecciona (orilla brillante) y se controla con h/l o flechas (Shift: paso fino).
 Item {
     id: ajuste
 
@@ -18,43 +16,35 @@ Item {
     property real maximo: 1
     property real predeterminado: NaN       // NaN: sin predeterminado (ni marca ni ↺)
     property real paso: (maximo - minimo) / 20
-    property color tono: Tema.morado
-    // Zona de peligro, igual que en Deslizador: arriba de este valor (NaN: sin zona) la barra va
+    property color tono: Tema.panel.acento
+    // Zona de peligro: arriba de este valor (NaN: sin zona) la barra va
     // tenida y el color pasa a `tonoPeligro`. La rueda y las teclas hacen una parada ahi.
     property real peligro: NaN
     property color tonoPeligro: Tema.naranja
     readonly property bool enPeligro: !isNaN(peligro) && valor > peligro + (maximo - minimo) * 0.001
     property color tonoActual: enPeligro ? tonoPeligro : tono
-    Behavior on tonoActual { Tinte {} }
     function frenar(hasta) { return !isNaN(peligro) && valor < peligro - 0.0001 && hasta > peligro ? peligro : hasta; }
     // Texto del valor; por defecto porcentaje del recorrido.
     property string textoValor: Math.round(fraccion * 100) + "%"
-    property real radio: Tema.radioForma + 4
-    property real inclinacion: Tema.inclinacion     // 0: recto (AjusteRecto)
-    property real parteBarra: 0.7       // cuanto del ancho es barra; el resto, nombre y valor
     property bool rueda: true           // false: la rueda pasa de largo (p. ej. para desplazar la lista)
     signal movido(real valor)
 
     readonly property real fraccion: Math.max(0, Math.min(1, (valor - minimo) / (maximo - minimo)))
-    // Lo que se dibuja sigue al valor con animacion (al arrastrar, con teclas, rueda o ↺).
-    readonly property real fraccionVista: Math.max(0, Math.min(1, sigue.valor))
-    Resorte { id: sigue; meta: ajuste.fraccion; tipo: "seco"; respuesta: area.pressed ? 0.12 : 0.24 }
-    // Rastro: al bajar, el relleno anterior se queda un instante y luego alcanza.
-    readonly property real fraccionRastro: Math.max(0, rastro.valor)
-    Resorte { id: rastro; meta: ajuste.fraccion; tipo: "largo" }
+    // Lo que se dibuja sigue al valor (250 ms OutElasticQuarter).
+    property real fraccionVista: fraccion
+    Behavior on fraccionVista { NumberAnimation { duration: Movimiento.ms(250); easing.type: Easing.OutElastic; easing.period: 1.2 } }
     readonly property bool tienePredeterminado: !isNaN(predeterminado)
     readonly property real fraccionPred: tienePredeterminado
         ? Math.max(0, Math.min(1, (predeterminado - minimo) / (maximo - minimo))) : 0
     readonly property bool enPredeterminado: tienePredeterminado && Math.abs(valor - predeterminado) < paso / 2
-    readonly property bool seleccionado: activeFocus
-    readonly property bool encima: area.containsMouse || area.pressed
-    readonly property bool esDeslizador: true      // para soltar la seleccion como Deslizador
-    readonly property int hueco: 6
+    readonly property bool esDeslizador: true      // para soltar la seleccion
+    readonly property real inclinacion: 0          // para Enfoque
 
     Layout.fillWidth: true
-    implicitWidth: 420
-    implicitHeight: 64
+    implicitWidth: 360
+    implicitHeight: Math.max(50, letras.implicitHeight + 17)
     activeFocusOnTab: true
+    component Cambio: ColorAnimation { duration: Movimiento.ms(250); easing.type: Easing.OutQuint }
 
     function poner(v) {
         const pasos = Math.round((v - minimo) / paso);
@@ -73,115 +63,67 @@ Item {
         else if (e.key === Qt.Key_Escape) { soltar(); e.accepted = true; }
     }
 
-    // Tarjeta de la fila
-    Forma {
-        inclinacion: ajuste.inclinacion
-        anchors.fill: parent
-        radius: ajuste.radio
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop {
-                position: 0
-                color: ajuste.seleccionado ? Qt.tint(Tema.superficie, Tema.alfa(ajuste.tonoActual, 0.18))
-                                           : (ajuste.encima ? Tema.superficie2 : Tema.superficie)
-                Behavior on color { Tinte {} }
-            }
-            GradientStop {
-                position: 1
-                color: ajuste.encima ? Tema.superficie2 : Tema.superficie
-                Behavior on color { Tinte {} }
-            }
-        }
-        border.width: ajuste.seleccionado ? Tema.fichaBorde : 0
-        border.color: ajuste.tonoActual
-    }
-
-    // Etiqueta y valor
+    FondoRenglon { id: fondo; anchors.fill: parent; encima: area.containsMouse || area.pressed; enfocado: ajuste.activeFocus }
     Column {
-        anchors.left: parent.left
-        anchors.leftMargin: 16
-        anchors.right: barra.left
-        anchors.rightMargin: 12
+        id: letras
+        x: 9
+        width: barra.x - 19
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
-        Texto { width: parent.width; text: ajuste.etiqueta; tipo: "control"; tono: Tema.texto }
-        Contador { texto: ajuste.textoValor; tipo: "opcion"; peso: Font.Medium }
+        spacing: 3
+        Rotulo { width: parent.width; texto: ajuste.etiqueta }
+        Letra { width: parent.width; text: ajuste.textoValor; osu: 16; peso: Font.Medium; elide: Text.ElideRight }
     }
 
-    // Barra
     Item {
         id: barra
         anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.margins: ajuste.hueco
-        width: parent.width * ajuste.parteBarra
+        anchors.rightMargin: 5
+        anchors.verticalCenter: parent.verticalCenter
+        width: (parent.width - 14) / 2
+        height: 40
+        readonly property bool encima: area.pressed || area.containsMouse && area.mouseX >= x
+        readonly property real agarradera: 10
+        readonly property real recorrido: width - agarradera
+        readonly property real x0: recorrido * ajuste.fraccionVista
 
-        readonly property real radio: Tema.radioDentro(ajuste.radio, ajuste.hueco)
-        readonly property real anchoAgarradera: 14
-        readonly property real recorrido: width - anchoAgarradera
-        readonly property real xAgarradera: recorrido * ajuste.fraccionVista
-
-        Forma {
-            inclinacion: ajuste.inclinacion
-            anchors.fill: parent
-            radius: barra.radio
-            color: Tema.fondoAlto
-        }
-        // Tramo de peligro: desde el centro de la agarradera cuando esta justo en `peligro`.
-        Forma {
-            inclinacion: ajuste.inclinacion
+        Rectangle { anchors.fill: parent; radius: 5; color: Tema.panel.fondo }
+        // Tramo de peligro.
+        Rectangle {
             visible: !isNaN(ajuste.peligro)
-            x: visible ? barra.recorrido * (ajuste.peligro - ajuste.minimo) / (ajuste.maximo - ajuste.minimo) + barra.anchoAgarradera / 2 : 0
+            x: visible ? barra.recorrido * (ajuste.peligro - ajuste.minimo) / (ajuste.maximo - ajuste.minimo) + 5 : 0
             width: parent.width - x
             height: parent.height
-            radius: barra.radio
-            topLeftRadius: 0
-            bottomLeftRadius: 0
-            color: Tema.alfa(ajuste.tonoPeligro, 0.28)
+            topRightRadius: 5
+            bottomRightRadius: 5
+            color: Tema.alfa(ajuste.tonoPeligro, 0.22)
         }
-        // Rastro (debajo del relleno): solo se ve al bajar.
-        Forma {
-            inclinacion: ajuste.inclinacion
-            width: barra.recorrido * ajuste.fraccionRastro + barra.anchoAgarradera
+        Rectangle {
+            width: barra.x0 + 5
             height: parent.height
-            radius: barra.radio
-            color: Tema.alfa(ajuste.tonoActual, 0.4)
+            topLeftRadius: 5
+            bottomLeftRadius: 5
+            color: Qt.colorEqual(ajuste.tonoActual, Tema.panel.acento) ? Tema.panel.orilla : Qt.darker(ajuste.tonoActual, 1.5)
+            Behavior on color { Cambio {} }
         }
-        // Relleno hasta la agarradera
-        Forma {
-            inclinacion: ajuste.inclinacion
-            width: barra.xAgarradera + barra.anchoAgarradera
+        Rectangle {
+            x: barra.x0
+            width: barra.agarradera
             height: parent.height
-            radius: barra.radio
-            color: ajuste.encima || ajuste.seleccionado ? Qt.lighter(ajuste.tonoActual, 1.08) : ajuste.tonoActual
-            Behavior on color { Tinte {} }
+            radius: 5
+            color: barra.encima || ajuste.activeFocus ? ajuste.tonoActual : Tema.oscuro(ajuste.tonoActual, 0.1)
+            Behavior on color { Cambio {} }
         }
-        // Agarradera: bloque mas claro al final del relleno
-        Forma {
-            inclinacion: ajuste.inclinacion
-            x: barra.xAgarradera
-            width: barra.anchoAgarradera
-            height: parent.height
-            radius: barra.radio
-            color: Qt.lighter(ajuste.tonoActual, area.pressed ? 1.6 : ajuste.encima ? 1.45 : 1.35)
-            Behavior on color { Tinte {} }
-        }
-        // Marca del predeterminado: linea alta dentro de la agarradera o puntito en la barra.
-        Forma {
-            inclinacion: ajuste.inclinacion
+        Rectangle {
             visible: ajuste.tienePredeterminado
-            readonly property real centroX: ajuste.enPredeterminado
-                ? barra.xAgarradera + barra.anchoAgarradera / 2
-                : barra.recorrido * ajuste.fraccionPred + barra.anchoAgarradera / 2
-            x: centroX - width / 2
+            x: barra.recorrido * ajuste.fraccionPred + 3
             anchors.verticalCenter: parent.verticalCenter
-            width: 3
-            height: 7 + (parent.height - 25) * alza.valor
-            Resorte { id: alza; meta: ajuste.enPredeterminado ? 1 : 0; tipo: "vivo" }
-            radius: 1.5
-            color: ajuste.enPredeterminado ? Qt.rgba(1, 1, 1, 0.9) : Tema.alfa(Tema.texto, 0.45)
-            Behavior on color { Tinte {} }
+            width: 4
+            height: ajuste.enPredeterminado ? 28 : 6
+            Behavior on height { NumberAnimation { duration: Movimiento.ms(250); easing.type: Easing.OutElastic; easing.period: 1.2 } }
+            radius: 2
+            color: barra.encima || ajuste.activeFocus ? "#ffffff" : Tema.panel.contenido
+            opacity: 0.45
+            Behavior on color { Cambio {} }
         }
     }
 
@@ -195,7 +137,7 @@ Item {
         // Tras el doble clic el boton sigue apretado: un temblor del raton no debe mover el valor.
         property bool repuesto: false
         function aValor(mx) {
-            const x = mx - barra.x - barra.anchoAgarradera / 2;
+            const x = mx - barra.x - barra.agarradera / 2;
             return ajuste.minimo + Math.max(0, Math.min(1, x / barra.recorrido)) * (ajuste.maximo - ajuste.minimo);
         }
         onPressed: m => {
@@ -215,12 +157,6 @@ Item {
         }
     }
 
-    // Restablecer: se asoma por detras de la fila cuando no esta en el predeterminado.
-    Asomo {
-        inclinacion: ajuste.inclinacion
-        mostrar: ajuste.tienePredeterminado && !ajuste.enPredeterminado
-        radio: ajuste.radio
-        onPulsado: ajuste.movido(ajuste.predeterminado)
-    }
+    Asomo { mostrar: ajuste.tienePredeterminado && !ajuste.enPredeterminado; onPulsado: ajuste.movido(ajuste.predeterminado) }
     Connections { target: ajuste; function onMovido(v) { Sonidos.mueve((v - ajuste.minimo) / (ajuste.maximo - ajuste.minimo)); } }
 }

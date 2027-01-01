@@ -57,13 +57,13 @@ FocusScope {
         height: 210 * acceso.u * Math.max(0, abre.valor)
         visible: height > 1
         anchors.verticalCenter: parent.verticalCenter
-        color: Tema.girar("#2e2b3a")
+        color: "#2e2b3a"
         Triangulos {
             anchors.fill: parent
             semilla: "banda"
             relleno: false
             cantidad: 40
-            tono: Tema.alfa(Tema.girar("#8c66ff"), 0.28)
+            tono: Tema.alfa("#8c66ff", 0.28)
             mover: banda.visible
         }
     }
@@ -118,8 +118,8 @@ FocusScope {
         anchors.bottom: parent.bottom
         anchors.margins: 32
         spacing: 12
-        BotonAncho { Layout.fillWidth: false; implicitWidth: 150; texto: "Suspender"; tono: Tema.girar("#4a4560"); onPulsado: acceso.orden("suspend") }
-        BotonAncho { Layout.fillWidth: false; implicitWidth: 150; texto: "Reiniciar"; tono: Tema.girar("#5933cc"); onPulsado: acceso.orden("reboot") }
+        BotonAncho { Layout.fillWidth: false; implicitWidth: 150; texto: "Suspender"; tono: "#4a4560"; onPulsado: acceso.orden("suspend") }
+        BotonAncho { Layout.fillWidth: false; implicitWidth: 150; texto: "Reiniciar"; tono: "#5933cc"; onPulsado: acceso.orden("reboot") }
         BotonAncho { Layout.fillWidth: false; implicitWidth: 150; texto: "Apagar"; tono: "#cc3378"; onPulsado: acceso.orden("poweroff") }
     }
 }

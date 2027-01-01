@@ -43,7 +43,7 @@ Item {
     // Un color por app, siempre el mismo; rojo si es urgente.
     readonly property color tono: {
         if (urgente) return Tema.rojo;
-        const t = [Tema.azul, Tema.morado, Tema.lima, Tema.naranja, Tema.amarillo, Tema.rosa];
+        const t = [Tema.panel.acento, Tema.panel.acento, Tema.lima, Tema.naranja, Tema.amarillo, Tema.rosa];
         let h = 0;
         for (const c of app.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
         return t[h % t.length];
@@ -237,7 +237,7 @@ Item {
         height: Math.max(tarjeta.plegada ? 44 : 60, cuerpo.implicitHeight + 18)
         Behavior on height { NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
         radius: 6
-        color: encima.hovered ? Tema.superficie2 : Tema.superficie
+        color: encima.hovered ? Tema.panel.superficie2 : Tema.panel.superficie
         Behavior on color { ColorAnimation { duration: Movimiento.ms(200); easing.type: Easing.OutQuint } }
 
         // Clic en la tarjeta (donde no hay botones): desplegar; derecho: detalles; de en medio: borrar.
@@ -258,7 +258,7 @@ Item {
             height: parent.height
             topLeftRadius: hoja.radius
             bottomLeftRadius: hoja.radius
-            color: Tema.fondo
+            color: Tema.panel.fondo
             IconImage {
                 anchors.centerIn: parent
                 implicitSize: 22
@@ -321,7 +321,7 @@ Item {
                     maximumLineCount: tarjeta.plegada ? 1 : 2
                     elide: Text.ElideRight
                 }
-                Letra { visible: tarjeta.recibida > 0; text: tarjeta.corta(tarjeta.recibida); osu: 12; peso: Font.Medium; tono: Tema.textoTenue }
+                Letra { visible: tarjeta.recibida > 0; text: tarjeta.corta(tarjeta.recibida); osu: 12; peso: Font.Medium; tono: Tema.panel.textoTenue }
                 BotonChico {
                     implicitWidth: 20; implicitHeight: 20
                     icono: "󰏌"
@@ -343,7 +343,7 @@ Item {
                 textFormat: Text.PlainText      // lo escribe cualquier app (o un codigo QR): que se vea tal cual
                 osu: 14
                 peso: Font.Medium
-                tono: Tema.contenido
+                tono: Tema.panel.contenido
                 wrapMode: Text.Wrap
                 maximumLineCount: tarjeta.flotante ? 4 : 16
                 elide: Text.ElideRight
@@ -355,7 +355,7 @@ Item {
                 Layout.preferredHeight: 84
                 Layout.topMargin: 2
                 radio: 5
-                color: Tema.fondo
+                color: Tema.panel.fondo
                 source: tarjeta.conImagen ? tarjeta.imagen : ""
                 sourceSize.width: 600
                 MouseArea {
@@ -525,7 +525,7 @@ Item {
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         strokeWidth: -1
-                        fillColor: Tema.fondoGrupo
+                        fillColor: Tema.panel.fondoMedio
                         startX: detalle.sesgo; startY: 0
                         PathLine { x: detalle.width; y: 0 }
                         PathLine { x: detalle.width; y: detalle.height }
@@ -606,7 +606,7 @@ Item {
                                 tipo: "mini"
                                 font.weight: Font.Black
                                 font.letterSpacing: 1.2
-                                tono: Tema.textoSobreColor
+                                tono: Tema.panel.fondoAlto
                             }
                         }
                     }
@@ -649,9 +649,9 @@ Item {
                     radius: 18
                     x: detalle.derecha - width
                     y: detalle.altoCabecera - height / 2
-                    color: Tema.fondoAlto
+                    color: Tema.panel.fondoAlto
                     border.width: 3
-                    border.color: Tema.fondoGrupo
+                    border.color: Tema.panel.fondoMedio
                     IconImage { anchors.centerIn: parent; implicitSize: 48; source: tarjeta.icono }
                 }
 
@@ -674,7 +674,7 @@ Item {
                             text: (tarjeta.aviso?.body ?? "") !== "" ? tarjeta.aviso.body : "Sin más texto."
                             font.pixelSize: 16
                             lineHeight: 1.35
-                            tono: (tarjeta.aviso?.body ?? "") !== "" ? Tema.texto : Tema.textoTenue
+                            tono: (tarjeta.aviso?.body ?? "") !== "" ? Tema.texto : Tema.panel.textoTenue
                             wrapMode: Text.Wrap
                             textFormat: Text.PlainText
                         }
@@ -688,7 +688,7 @@ Item {
                                 id: fotoDetalle
                                 anchors.fill: parent
                                 radio: Tema.radio
-                                color: Tema.fondoAlto
+                                color: Tema.panel.fondoAlto
                                 source: tarjeta.conImagen ? tarjeta.imagen : ""
                                 mipmap: true
                             }

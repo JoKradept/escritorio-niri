@@ -116,36 +116,8 @@ Scope {
             Apartado {
                 titulo: "Aspecto"
                 icono: "󰏘"
-                Ajuste {
-                    etiqueta: "Tono"
-                    palabras: "color tema acento azul morado rosa verde accent hue theme"
-                    minimo: 0
-                    maximo: 360
-                    paso: 5
-                    predeterminado: 200
-                    valor: Tema.tono
-                    textoValor: Math.round(Tema.tono) + "°"
-                    tono: Tema.acento
-                    onMovido: v => ajustes.conNiri("aspecto.tono", Math.round(v), 200)
-                }
-                Muestras {
-                    tonos: [200, 235, 265, 320, 350, 20, 110, 165]
-                    valor: Tema.tono
-                    onElegido: t => ajustes.conNiri("aspecto.tono", t, 200)
-                }
-                Ajuste {
-                    etiqueta: "Grises"
-                    palabras: "intensidad saturacion fondo gris saturation tint"
-                    minimo: 0
-                    maximo: 3
-                    paso: 0.1
-                    predeterminado: 1
-                    valor: Tema.intensidad
-                    textoValor: Math.round(Tema.intensidad * 100) + "%"
-                    onMovido: v => ajustes.guardar("aspecto.intensidad", ajustes.redondo(v), 1)
-                }
-                AjusteSombra { clave: "ajustes.sombra"; etiqueta: "Fondo oscuro aquí"; parteBarra: 0.5 }
-                AjusteSombra { clave: "permisos.sombra"; etiqueta: "Fondo oscuro en permisos"; parteBarra: 0.5; palabras: "contraseña compartir pantalla emparejar oscurecer sombra velo dim backdrop" }
+                AjusteSombra { clave: "ajustes.sombra"; etiqueta: "Fondo oscuro aquí"; }
+                AjusteSombra { clave: "permisos.sombra"; etiqueta: "Fondo oscuro en permisos"; palabras: "contraseña compartir pantalla emparejar oscurecer sombra velo dim backdrop" }
                 AjusteInterruptor {
                     etiqueta: "Animaciones"
                     palabras: "movimiento sin animaciones reducir motion animations"
@@ -174,7 +146,7 @@ Scope {
                     textoValor: Movimiento.velocidad.toFixed(1) + "×"
                     onMovido: v => ajustes.conNiri("aspecto.velocidad", ajustes.redondo(v), 1)
                 }
-                AjusteNota { text: "Los otros menús tienen su «Fondo oscuro» en su propia sección. Permisos: contraseñas, emparejar y compartir pantalla. El tono y las animaciones también cambian los colores y el movimiento de las ventanas." }
+                AjusteNota { text: "Los otros menús tienen su «Fondo oscuro» en su propia sección. Permisos: contraseñas, emparejar y compartir pantalla. Las animaciones también cambian el movimiento de las ventanas." }
             }
             Apartado {
                 parte: true

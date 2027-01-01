@@ -118,7 +118,7 @@ Cajon {
                     titulo: "Aplicaciones"
                     recogido: true
                     cuenta: panel.apps.length
-                    Letra { visible: panel.apps.length === 0; text: "Ninguna aplicación tiene sonido."; osu: 14; tono: Tema.textoTenue }
+                    Letra { visible: panel.apps.length === 0; text: "Ninguna aplicación tiene sonido."; osu: 14; tono: Tema.panel.textoTenue }
                     Repeater {
                         model: panel.apps
                         RenglonBarra {

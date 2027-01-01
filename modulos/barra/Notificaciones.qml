@@ -48,7 +48,7 @@ Cajon {
                 { valor: "discreto", icono: "󰂠", texto: "Discreto", ayuda: "Una pestañita en la orilla con cuántas hay" }
             ]
             id: tira
-            Rectangle { anchors.fill: parent; radius: 5; color: Tema.renglon }
+            Rectangle { anchors.fill: parent; radius: 5; color: Tema.panel.renglon }
             Row {
                 anchors.fill: parent
                 Repeater {
@@ -63,14 +63,14 @@ Cajon {
                         Rectangle {
                             anchors.fill: parent
                             radius: 5
-                            color: modo.suyo ? Tema.acento : Tema.alfa(Tema.texto, toca.containsMouse ? 0.08 : 0)
+                            color: modo.suyo ? Tema.panel.acento : Tema.alfa(Tema.texto, toca.containsMouse ? 0.08 : 0)
                             Behavior on color { Tinte {} }
                         }
                         Row {
                             anchors.centerIn: parent
                             spacing: 4
                             Icono { anchors.verticalCenter: parent.verticalCenter; text: modo.modelData.icono; tam: "chico"; tono: letrero.tono }
-                            Letra { id: letrero; anchors.verticalCenter: parent.verticalCenter; text: modo.modelData.texto; osu: 12; peso: Font.Bold; tono: modo.suyo ? Tema.textoSobreColor : Tema.contenido }
+                            Letra { id: letrero; anchors.verticalCenter: parent.verticalCenter; text: modo.modelData.texto; osu: 12; peso: Font.Bold; tono: modo.suyo ? Tema.panel.fondoAlto : Tema.panel.contenido }
                         }
                         MouseArea { id: toca; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: panel.avisos.ponerModo(modo.modelData.valor) }
                         Globo { visible: toca.containsMouse; texto: modo.modelData.ayuda }

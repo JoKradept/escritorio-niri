@@ -45,7 +45,9 @@ Scope {
             Apartado {
                 titulo: "Fondo"
                 icono: "󰸉"
-                Casillas {
+                Selector {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: empuje
                     etiqueta: "Tipo de fondo"
                     property string palabras: "wallpaper papel tapiz background imagen color triangulos"
                     opciones: [{ valor: "triangulos", texto: "Triángulos" }, { valor: "color", texto: "Color liso" }, { valor: "imagen", texto: "Imagen" }]
@@ -67,17 +69,17 @@ Scope {
                 }
                 Ajuste {
                     property bool disponible: ajustes.tipo === "color"
-                    readonly property real propio: Preferencias.leer("fondo.tono", Tema.tono)
+                    readonly property real propio: Preferencias.leer("fondo.tono", 200)
                     etiqueta: "Tono"
                     palabras: "color hue"
                     minimo: 0
                     maximo: 360
                     paso: 5
-                    predeterminado: Tema.tono
+                    predeterminado: 200
                     valor: propio
-                    textoValor: Preferencias.cambiada("fondo.tono") ? Math.round(propio) + "°" : "el de la interfaz"
+                    textoValor: Preferencias.cambiada("fondo.tono") ? Math.round(propio) + "°" : "el de fábrica"
                     tono: Qt.hsla((propio % 360) / 360, 0.8, 0.65, 1)
-                    onMovido: v => ajustes.guardar("fondo.tono", Math.round(v), Tema.tono)
+                    onMovido: v => ajustes.guardar("fondo.tono", Math.round(v), 200)
                 }
                 Ajuste {
                     property bool disponible: ajustes.tipo === "color"

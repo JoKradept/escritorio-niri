@@ -74,7 +74,7 @@ Item {
             Rectangle {
                 id: pastilla
                 visible: mando.sirve
-                readonly property color vivo: area.containsMouse ? Tema.girar("#8c66ff") : Tema.girar("#7f5de8")
+                readonly property color vivo: area.containsMouse ? "#8c66ff" : "#7f5de8"
                 anchors.verticalCenter: parent.verticalCenter
                 width: rubro.anidado ? 9 : 11
                 height: rubro.anidado ? 18 : 22
@@ -95,7 +95,7 @@ Item {
                 text: rubro.titulo.toUpperCase()
                 osu: rubro.anidado ? 14 : 16
                 peso: Font.Black
-                tono: rubro.abierto ? "#ffffff" : area.containsMouse ? Tema.girar("#d6cff0") : Tema.girar("#c2b8e0")
+                tono: rubro.abierto ? "#ffffff" : area.containsMouse ? "#d6cff0" : "#c2b8e0"
                 Behavior on tono { Tinte {} }
             }
             Letra { id: numero; x: letrero.x + letrero.width + 6; anchors.verticalCenter: parent.verticalCenter; visible: rubro.cuenta >= 0; text: rubro.cuenta; osu: rubro.anidado ? 14 : 16; peso: Font.Black; tono: "#ffcc22" }
@@ -122,7 +122,7 @@ Item {
                 : rubro.prendido || rubro.falla !== "" || rubro.acciones.some(a => a.siempre) ? "" : rubro.verbos[2]
             osu: 14
             peso: Font.Medium
-            tono: rubro.seguro ? "#ffcc22" : area.containsMouse && !rubro.ocupado ? Tema.textoSuave : Tema.textoTenue
+            tono: rubro.seguro ? "#ffcc22" : area.containsMouse && !rubro.ocupado ? Tema.panel.textoSuave : Tema.panel.textoTenue
         }
         Row {
             id: botones
@@ -145,7 +145,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "󰋽"
                 tam: "chico"
-                tono: queEs.containsMouse ? Tema.texto : Tema.textoSuave
+                tono: queEs.containsMouse ? Tema.texto : Tema.panel.textoSuave
                 MouseArea { id: queEs; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true }
                 Globo { visible: queEs.containsMouse; texto: rubro.ayuda }
             }
@@ -158,7 +158,7 @@ Item {
                     text: modelData.texto.toUpperCase()
                     osu: 16
                     peso: Font.Medium
-                    tono: modelData.activa ? "#ffcc22" : zona.containsMouse || activeFocus ? Tema.texto : Tema.textoSuave
+                    tono: modelData.activa ? "#ffcc22" : zona.containsMouse || activeFocus ? Tema.texto : Tema.panel.textoSuave
                     Behavior on color { Tinte {} }
                     Suena { target: zona }
                     MouseArea {

@@ -17,7 +17,7 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             readonly property string tipo: Preferencias.leer("fondo.tipo", "triangulos")
             readonly property string ruta: tipo === "imagen" ? Preferencias.leer("fondo.imagen", "") : ""
-            color: tipo === "color" ? Tema.fondoColor : Tema.gris("#1d171b")
+            color: tipo === "color" ? Tema.fondoColor : "#1d171b"
             WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.namespace: "escritorio-fondo"
             mask: Region {}

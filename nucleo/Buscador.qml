@@ -12,7 +12,7 @@ Item {
     property string detalle: ""          // texto pequeno debajo ("14.050 resultados")
     property color tonoDetalle: "#ffcc22"
     property bool sombra: false
-    property bool plano: false           // sin cajas: para una franja que ya trae su fondo (Lateral)
+    property bool plano: false           // el recto de los ajustes (SettingsSearchTextBox)
     property bool conBorde: true         // orilla de color mientras se escribe
     property var antes: []               // quien ve las teclas antes que el campo
     signal aceptado(string texto)
@@ -22,6 +22,9 @@ Item {
     implicitWidth: 360
     implicitHeight: detalle === "" ? 42 : 54
 
+    readonly property real letra: Tema.letraOsu(plano ? 17.5 : 20)
+    readonly property int grosor: plano ? Font.Medium : Font.Bold
+    Rectangle { visible: buscador.plano; anchors.fill: parent; radius: 5; color: Tema.panel.fondo }
     // La caja clara asoma a la derecha, donde va la lupa.
     Forma { visible: !buscador.plano; anchors.fill: parent; radius: 7; sombra: buscador.sombra; color: Tema.superficie }
     Forma {
@@ -38,7 +41,7 @@ Item {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        width: 50
+        width: buscador.plano ? 40 : 50
         // Vacio: lupa (un clic enfoca). Con texto: ✕ que lo borra.
         readonly property bool conTexto: entrada.text !== ""
         Resorte { id: cambia; meta: tramoLupa.conTexto ? 1 : 0; respuesta: 0.28; freno: 0.6 }
@@ -85,8 +88,8 @@ Item {
         color: Tema.texto
         selectionColor: Tema.alfa(Tema.acento, 0.4)
         font.family: Tema.fuente
-        font.pixelSize: Tema.letraOsu(20)
-        font.weight: Font.Bold
+        font.pixelSize: buscador.letra
+        font.weight: buscador.grosor
         clip: true
         onAccepted: buscador.aceptado(text)
 
@@ -94,9 +97,9 @@ Item {
             visible: entrada.text === ""
             anchors.verticalCenter: parent.verticalCenter
             text: buscador.pista
-            font.pixelSize: Tema.letraOsu(20)
-            font.weight: Font.Bold
-            tono: Tema.textoTenue
+            font.pixelSize: buscador.letra
+            font.weight: buscador.grosor
+            tono: buscador.plano ? Tema.panel.textoTenue : Tema.textoTenue
         }
     }
     Texto {

@@ -10,7 +10,7 @@ Item {
     required property var pantalla      // sus medidas se saben antes que las de la ventana
     readonly property string nombre: pantalla.name
     // Todo lo que cambia el dibujo. El primero es la version de FondoTriangulos: subirlo si cambia.
-    readonly property string clave: [1, nombre, pantalla.width, pantalla.height, pantalla.devicePixelRatio, Tema.tono, Tema.intensidad, Preferencias.leer("fondo.lineas", 1)].join()
+    readonly property string clave: [2, nombre, pantalla.width, pantalla.height, pantalla.devicePixelRatio, Preferencias.leer("fondo.lineas", 1)].join()
     readonly property string base: "fondo-" + nombre.replace(/[^\w-]/g, "_") + "-"
     readonly property string archivo: Quickshell.cachePath(base + Qt.md5(clave) + ".png")
     property bool falta: false          // no hay imagen de este dibujo: toca hacerla

@@ -15,16 +15,17 @@ Item {
     property int anchoValor: 150
     property real anchoTotal: 0          // > 0: ancho de toda la pildora, titulo incluido
     property real anchoLista: 0          // > 0: la lista puede ser mas ancha que la pildora
-    // Con `etiqueta` es una tarjeta como la fila de Ajuste: etiqueta arriba, valor abajo, y la lista
-    // en su propia caja con contorno. El que la acomoda deja `Layout.bottomMargin: empuje` para que
+    // Con `etiqueta` es el FormDropdown de osu!, para los ajustes: recto, etiqueta arriba, valor abajo, y la
+    // lista en su propia caja con contorno. El que la acomoda deja `Layout.bottomMargin: empuje` para que
     // la lista abierta empuje lo de abajo en vez de taparlo, como en la configuracion de osu!.
     property string etiqueta: ""
     property string palabras: ""         // otras palabras con las que lo encuentra el buscador de los ajustes
     property var predeterminado: undefined      // en tarjeta: asoma el ↺ cuando es otro
     readonly property bool tarjeta: etiqueta !== ""
-    property color tono: tarjeta ? Tema.morado : Tema.azul
+    property color tono: tarjeta ? Tema.panel.orilla : Tema.azul
+    readonly property real inclinacion: tarjeta ? 0 : Tema.inclinacion      // tambien para Enfoque
     readonly property real empuje: tarjeta ? lista.crece * (lista.altoFinal + lista.separa) : 0
-    property real radio: tarjeta ? Tema.radioForma + 4 : 7
+    property real radio: tarjeta ? 5 : 7
     property bool sombra: false
     // Relieve estilo osu!: degradado afuera y la pildora un hueco mas chica adentro.
     property bool relieve: false
@@ -34,8 +35,8 @@ Item {
     property bool listaSinFondo: false
     // Lista recta: la pildora sigue inclinada, pero las opciones bajan alineadas en vez de seguir
     // la diagonal. Para listas largas o cerca de la orilla izquierda de la pantalla.
-    property bool listaRecta: false
-    property bool conEntrada: true       // false: las opciones aparecen quietas
+    property bool listaRecta: tarjeta
+    property bool conEntrada: !tarjeta       // false: las opciones aparecen quietas
     // Como se marca la opcion elegida: "suave" (gris, como osu!) o "llena" (azul con palomita).
     // Se combina con cualquier lista.
     property string seleccion: listaSinFondo ? "llena" : "suave"
@@ -74,12 +75,11 @@ Item {
     }
 
     implicitWidth: anchoTotal > 0 ? anchoTotal : tramoTitulo.width + anchoValor
-    implicitHeight: tarjeta ? 64 : 30
-    opacity: habilitado ? 1 : 0.4
+    implicitHeight: tarjeta ? letrero.implicitHeight + 37 : 30
+    opacity: habilitado || tarjeta ? 1 : 0.4
 
     Asomo {
         mostrar: selector.tarjeta && selector.habilitado && selector.predeterminado !== undefined && selector.predeterminado !== selector.valor
-        radio: selector.radio
         onPulsado: selector.elegido(selector.predeterminado)
     }
 
@@ -93,16 +93,16 @@ Item {
     }
 
     // Fondo de toda la pildora (tramo del valor).
+    FondoRenglon { visible: selector.tarjeta; anchors.fill: parent; encima: area.containsMouse; enfocado: selector.abierto; apagado: !selector.habilitado }
     Forma {
         id: fondo
+        visible: !selector.tarjeta
         anchors.fill: parent
         anchors.margins: selector.huecoRelieve
         radius: selector.radioDentro
         sombra: selector.sombra && !selector.relieve
         color: selector.titulo !== "" ? (area.containsMouse && !selector.abierto ? "#4d8cb3" : Tema.fondo)
              : area.containsMouse || selector.abierto ? Tema.superficie2 : Tema.superficie
-        border.width: selector.tarjeta ? (selector.abierto || area.containsMouse ? Tema.fichaBorde : 0) : 0
-        border.color: selector.tarjeta ? Tema.alfa(Qt.lighter(selector.tono, 1.2), selector.abierto ? 1 : 0.6) : Tema.alfa(Tema.acento, 0.6)
         Behavior on color { Tinte {} }
     }
 
@@ -136,33 +136,25 @@ Item {
     Texto {
         anchors.left: tramoTitulo.right
         anchors.right: flecha.left
-        anchors.leftMargin: selector.titulo !== "" ? 8 : 14
+        anchors.leftMargin: selector.tarjeta ? 9 : selector.titulo !== "" ? 8 : 14
         anchors.rightMargin: 4
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: selector.tarjeta ? 10 : 0
+        y: selector.tarjeta ? selector.height - 10 - height : (selector.height - height) / 2
         visible: !cursorTexto.visible
         text: selector.textoActual
-        tipo: selector.tarjeta ? "opcion" : "control"
+        tipo: "control"
+        font.pixelSize: selector.tarjeta ? Tema.letraOsu(16) : Tema.tipos.control.tam
+        tono: selector.habilitado || !selector.tarjeta ? Tema.texto : Tema.panel.borde
         style: selector.tarjeta ? Text.Normal : Text.Raised
         styleColor: "#33000000"
         font.weight: selector.tarjeta ? Font.Medium : Tema.tipos.control.peso
     }
-    Texto {
-        visible: selector.tarjeta
-        x: 16
-        width: flecha.x - 24
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: -11
-        text: selector.etiqueta
-        tipo: "control"
-    }
+    Rotulo { id: letrero; visible: selector.tarjeta; x: 9; y: 9; width: flecha.x - 14; texto: selector.etiqueta; tono: selector.habilitado ? Tema.panel.contenido : Tema.panel.borde }
     Row {
         id: cursorTexto
-        anchors.verticalCenterOffset: selector.tarjeta ? 10 : 0
         visible: selector.abierto && (selector.buscable || selector.busca !== "")
         anchors.left: tramoTitulo.right
-        anchors.leftMargin: 16
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.leftMargin: selector.tarjeta ? 9 : 16
+        y: selector.tarjeta ? selector.height - 10 - height : (selector.height - height) / 2
         spacing: 1
         Texto {
             width: Math.min(implicitWidth, flecha.x - tramoTitulo.width - 28)
@@ -181,12 +173,12 @@ Item {
     Icono {
         id: flecha
         anchors.right: parent.right
-        anchors.rightMargin: 9
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.rightMargin: selector.tarjeta ? 14 : 9
+        y: selector.tarjeta ? selector.height - 9 - height : (selector.height - height) / 2
         text: "󰅀"
         tono: Tema.texto
         font.weight: Font.Bold
-        scale: 0.85
+        scale: selector.tarjeta ? 1.3 : 0.85
         property real cara: selector.abierto ? -1 : 1       // se voltea de cabeza
         Behavior on cara { NumberAnimation { duration: Movimiento.ms(300); easing.type: Easing.OutQuint } }
         transform: Scale { origin.y: flecha.height / 2; yScale: flecha.cara }
@@ -220,7 +212,7 @@ Item {
         // Un clic en la pildora no cuenta como "afuera": lo maneja su MouseArea (abre/cierra).
         focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
-        readonly property real separa: selector.tarjeta ? 8 : 2
+        readonly property real separa: selector.tarjeta ? 5 : 2
         y: selector.height + separa
         width: Math.max(selector.width, selector.anchoLista)
         // Al abrir crece hacia abajo (`crece` 0 -> 1) mientras aparece, como en osu!; al cerrar se
@@ -231,13 +223,13 @@ Item {
         // Arranca de golpe (la mitad en 25 ms) y se asienta despacio.
         readonly property var curvaAbrir: [0, 0.75, 0.2, 1, 1, 1]
         height: altoFinal * crece
-        NumberAnimation { id: abrirse; target: lista; property: "crece"; to: 1; duration: Movimiento.ms(500); easing.type: Easing.BezierSpline; easing.bezierCurve: lista.curvaAbrir }
-        NumberAnimation { id: recogerse; target: lista; property: "crece"; to: 0; duration: Movimiento.ms(180); easing.type: Easing.OutCubic }
+        NumberAnimation { id: abrirse; target: lista; property: "crece"; to: 1; duration: Movimiento.ms(selector.tarjeta ? 300 : 500); easing.type: selector.tarjeta ? Easing.OutQuint : Easing.BezierSpline; easing.bezierCurve: lista.curvaAbrir }
+        NumberAnimation { id: recogerse; target: lista; property: "crece"; to: 0; duration: Movimiento.ms(selector.tarjeta ? 300 : 180); easing.type: selector.tarjeta ? Easing.OutQuint : Easing.OutCubic }
         onAboutToShow: { selector.busca = ""; selector.marcada = -1; selector.porTeclas = false; recogerse.stop(); abrirse.start(); }
         onAboutToHide: { abrirse.stop(); recogerse.start(); }
         // Como osu!: renglones casi al ras de la orilla. La lista sin fondo conserva su hueco.
-        readonly property real orilla: selector.listaSinFondo || selector.tarjeta ? Tema.hueco : 2
-        padding: orilla
+        readonly property real orilla: selector.listaSinFondo ? Tema.hueco : 2
+        padding: selector.tarjeta ? 9 : orilla
 
         readonly property real k: selector.listaRecta ? 0 : Tema.inclinacion
         // Recorrido horizontal a la altura `y` de la lista (medida desde arriba del popup).
@@ -256,9 +248,10 @@ Item {
         background: Forma {
             inclinacion: lista.k
             visible: !selector.listaSinFondo
-            color: Tema.fondo   // opaco (no se ve lo de atras)
-            border.width: selector.tarjeta ? Tema.fichaBorde : 0
-            border.color: Qt.lighter(selector.tono, 1.2)
+            radius: selector.radio
+            color: selector.tarjeta ? Tema.panel.fondo : Tema.fondo   // opaco (no se ve lo de atras)
+            border.width: selector.tarjeta ? 2.5 : 0
+            border.color: Tema.panel.acento
         }
 
         contentItem: Item {
@@ -350,13 +343,13 @@ Item {
                         id: placa
                         // En caja recta los renglones son rectos; flotando, cada uno conserva su diagonal.
                         inclinacion: selector.listaSinFondo ? Tema.inclinacion : lista.k
-                        radius: Tema.radioDentro(Tema.radioForma, lista.orilla)
+                        radius: selector.tarjeta ? 5 : Tema.radioDentro(Tema.radioForma, lista.orilla)
                         // Sin fondo de lista, cada opcion lleva el suyo, opaco y con sombra.
                         sombra: selector.listaSinFondo
                         color: {
                             const flota = selector.listaSinFondo;
                             const llena = selector.seleccion === "llena";
-                            if (fila.actual) return llena ? Qt.tint(flota ? Tema.superficie : Tema.fondoAlto, Tema.alfa(Tema.acento, 0.4)) : Tema.superficie2;
+                            if (fila.actual) return llena ? Qt.tint(flota ? Tema.superficie : Tema.fondoAlto, Tema.alfa(Tema.acento, 0.4)) : selector.tarjeta ? Tema.panel.superficie : Tema.superficie2;
                             return flota ? Tema.superficie : "transparent";
                         }
                     }
@@ -381,6 +374,7 @@ Item {
                         anchors.leftMargin: 14 + 12 * fila.asoma
                         anchors.verticalCenter: parent.verticalCenter
                         text: fila.modelData.texto
+                        font.pixelSize: selector.tarjeta ? Tema.letraOsu(16) : Tema.tipos.control.tam
                         transform: Translate { x: fila.corridaLetras }
                         tipo: "control"
                         tono: marca.visible && !fila.senalada ? Tema.acento : Tema.texto

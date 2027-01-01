@@ -63,7 +63,7 @@ Scope {
 
                     Tarjeta {
                         anchors.fill: parent
-                        tono: Tema.acento
+                        tono: Tema.panel.acento
                     }
 
                     ColumnLayout {
@@ -76,7 +76,7 @@ Scope {
                             Icono {
                                 text: letrero.info && letrero.info.laptop ? "󰌢" : "󰍹"
                                 tam: "gigante"
-                                tono: Tema.acento
+                                tono: Tema.panel.acento
                             }
                             Texto {
                                 text: letrero.modelData.name
@@ -92,7 +92,7 @@ Scope {
                         Texto {
                             text: Util.nombre(letrero.info)
                             tipo: "subtitulo"
-                            tono: Tema.textoSuave
+                            tono: Tema.panel.textoSuave
                         }
                     }
                 }

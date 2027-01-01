@@ -84,7 +84,6 @@ Scope {
                 AjusteTexto {
                     etiqueta: "Carpeta"
                     palabras: "screenshot folder directorio captura"
-                    anchoCampo: 260
                     pista: "Imágenes / Screenshots"
                     valor: ajustes.cap.ajustes.carpeta
                     onCambiado: v => ajustes.cap.poner("carpeta", v)
@@ -92,7 +91,6 @@ Scope {
                 AjusteTexto {
                     etiqueta: "Nombre"
                     palabras: "screenshot archivo filename captura"
-                    anchoCampo: 260
                     pista: ajustes.cap.fabrica.nombre
                     valor: ajustes.cap.ajustes.nombre
                     onCambiado: v => ajustes.cap.poner("nombre", v || ajustes.cap.fabrica.nombre)
