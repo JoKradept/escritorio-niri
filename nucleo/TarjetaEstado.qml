@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Widgets
 import qs.nucleo
 
 // Lo mas importante de una ventanita, en grande y hasta arriba. `viva: false` la deja gris (apagado, sin conexion).
@@ -8,6 +9,7 @@ Rectangle {
     id: tarjeta
 
     property string icono: ""
+    property string imagen: ""              // el icono de una app, en lugar de `icono`
     property string titulo: ""
     property string detalle: ""
     property bool viva: true
@@ -31,12 +33,13 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 12
-            Icono { text: tarjeta.icono; tam: "enorme"; tono: "#ffffff" }
+            Icono { visible: tarjeta.imagen === ""; text: tarjeta.icono; tam: "enorme"; tono: "#ffffff" }
+            IconImage { visible: tarjeta.imagen !== ""; implicitSize: 40; source: tarjeta.imagen }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
-                Letra { Layout.fillWidth: true; text: tarjeta.titulo; osu: 20; peso: Font.Bold; tono: "#ffffff"; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95 }
-                Letra { Layout.fillWidth: true; visible: text !== ""; text: tarjeta.detalle; osu: 14; peso: Font.Medium; tono: tarjeta.viva ? "#efe8ff" : Tema.panel.textoSuave; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+                Letra { Layout.fillWidth: true; text: tarjeta.titulo; textFormat: Text.PlainText; osu: 20; peso: Font.Bold; tono: "#ffffff"; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95 }
+                Letra { Layout.fillWidth: true; visible: text !== ""; text: tarjeta.detalle; textFormat: Text.PlainText; osu: 14; peso: Font.Medium; tono: tarjeta.viva ? "#efe8ff" : Tema.panel.textoSuave; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
             }
         }
         ColumnLayout { id: abajo; visible: children.length > 0; Layout.fillWidth: true; spacing: 8 }

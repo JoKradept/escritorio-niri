@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
@@ -13,9 +12,8 @@ import qs.nucleo
 // Clic: va a la app (si no tiene a donde ir, abre Detalles); `alPulsar` lo cambia. Clic derecho o ⋯: Detalles.
 // Clic de en medio: borrar. Responder y los botones que mande la app van siempre a la vista; lo demas
 //   (copiar, silenciar esa app, ocultar), en Detalles.
-// Detalles: un panel lateral que entra desde la orilla derecha, de alto completo y orilla izquierda
-//   inclinada: cabecera del color de la app (icono, app, fecha y titulo; la imagen de fondo), en medio el
-//   texto completo y la imagen, y abajo, fijos, el campo para responder y los botones.
+// Detalles: un panel lateral de alto completo, desde la orilla derecha: la app y el titulo en grande, el texto
+//   completo y la imagen; abajo, fijos, el campo para responder y los botones.
 // Cada app tiene su color; las urgentes van en rojo y no se van solas.
 Item {
     id: tarjeta
@@ -222,7 +220,6 @@ Item {
         NumberAnimation { target: tarjeta; property: "vista"; to: 0; duration: Movimiento.ms(100) }
     }
 
-    readonly property real k: Tema.inclinacion
     transform: [
         Rotation { angle: Math.min(0, tarjeta.dx * 0.1) },
         Translate { x: tarjeta.width * (1 - tarjeta.llega) + tarjeta.dx; y: tarjeta.dy }
@@ -503,207 +500,73 @@ Item {
                 scale: 0.94 + 0.06 * abre.valor
             }
 
-            // ---- los detalles: un panel lateral que entra desde la orilla derecha, de alto completo.
-            // Su orilla izquierda es una sola diagonal (fondo, cabecera y pie la siguen exacta); cada
-            // fila de contenido arranca sobre esa diagonal.
-            Item {
+            // ---- los detalles: un panel lateral de alto completo, con el estilo de las ventanitas de la barra.
+            Rectangle {
                 id: detalle
                 visible: ventana.modo === "detalle"
-                readonly property bool angosta: capa.width < 1000
-                readonly property real sesgo: Math.min(tarjeta.k * capa.height, capa.width * 0.16)
-                readonly property real ancho: angosta ? capa.width - 24 - sesgo : Math.min(580, capa.width * 0.42)
-                readonly property real altoCabecera: capa.height < 700 ? 150 : 196
-                width: ancho + sesgo
+                width: Math.min(460, capa.width)
                 height: capa.height
-                x: capa.width - width + (width + 40) * (1 - abre.valor)
-                // x de la orilla izquierda a la altura y; y lo que llega el contenido por la derecha.
-                function orilla(y) { return detalle.sesgo * (1 - y / height); }
-                readonly property real derecha: width - 30
+                x: capa.width - width * Math.min(1, abre.valor)
+                color: Tema.panel.fondoMedio
                 MouseArea { anchors.fill: parent }       // que el clic adentro no cierre
 
-                // Fondo, con sombra. Solo la de la orilla inclinada se ve: lo demas queda fuera de la pantalla.
-                readonly property real cae: sesgo / Math.max(1, height)
-                Sombra {
-                    x: -6
-                    y: -60
-                    width: detalle.width + 200
-                    height: detalle.height + 120
-                    difuso: 32
-                    tono: Qt.rgba(0, 0, 0, 0.6)
-                    transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -detalle.cae, 0, detalle.sesgo + 60 * detalle.cae, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
-                }
-                Shape {
-                    anchors.fill: parent
-                    preferredRendererType: Shape.CurveRenderer
-                    ShapePath {
-                        strokeWidth: -1
-                        fillColor: Tema.panel.fondoMedio
-                        startX: detalle.sesgo; startY: 0
-                        PathLine { x: detalle.width; y: 0 }
-                        PathLine { x: detalle.width; y: detalle.height }
-                        PathLine { x: 0; y: detalle.height }
-                        PathLine { x: detalle.sesgo; y: 0 }
+                RowLayout {
+                    id: cabezaDetalle
+                    x: 20
+                    y: 14
+                    width: parent.width - 34
+                    Letra {
+                        Layout.fillWidth: true
+                        text: tarjeta.recibida ? new Date(tarjeta.recibida).toLocaleString(Qt.locale("es_MX"), "dddd d 'de' MMMM · HH:mm") : "Detalles"
+                        osu: 15
+                        peso: Font.DemiBold
+                        tono: Tema.panel.textoSuave
                     }
+                    BotonChico { icono: "󰅖"; ayuda: "Cerrar (Esc)"; onPulsado: ventana.active = false }
                 }
 
-                // ---- cabecera: color de la app (y la imagen, si trae), recortada a la diagonal
-                Item {
-                    width: detalle.width
-                    height: detalle.altoCabecera
-                    clip: true
-                    Foto { id: fotoCabecera; visible: false; source: tarjeta.conImagen ? tarjeta.imagen : ""; sourceSize.width: 900 }
-                    ShaderEffect {
-                        anchors.fill: parent
-                        fragmentShader: Qt.resolvedUrl("sombras/cabecera.frag.qsb")
-                        readonly property vector2d tamano: Qt.vector2d(width, height)
-                        readonly property vector2d recorte: fotoCabecera.parte(width, height)
-                        readonly property real sesgo: detalle.sesgo
-                        readonly property real cae: detalle.cae
-                        readonly property color tono0: Qt.darker(tarjeta.tono, 1.6)
-                        readonly property color tono1: Qt.darker(tarjeta.tono, 2.6)
-                        readonly property var foto: fotoCabecera.imagen
-                    }
-                    Triangulos {
-                        x: detalle.sesgo
-                        width: detalle.width
-                        height: parent.height
-                        sesgo: detalle.cae
-                        semilla: tarjeta.app
-                        tono: Tema.alfa(tarjeta.tono, tarjeta.conImagen ? 0.14 : 0.22)
-                        mover: true
-                        cantidad: 10
-                        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -detalle.cae, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
-                    }
-                }
-                // Raya de color en la base de la cabecera.
-                Shape {
-                    width: detalle.width
-                    height: detalle.altoCabecera + 3
-                    ShapePath {
-                        strokeWidth: -1
-                        fillColor: tarjeta.tono
-                        startX: detalle.orilla(detalle.altoCabecera); startY: detalle.altoCabecera
-                        PathLine { x: detalle.width; y: detalle.altoCabecera }
-                        PathLine { x: detalle.width; y: detalle.altoCabecera + 3 }
-                        PathLine { x: detalle.orilla(detalle.altoCabecera + 3); y: detalle.altoCabecera + 3 }
-                    }
-                }
-
-                BotonChico {
-                    x: detalle.width - width - 18
-                    y: 18
-                    icono: "󰅖"
-                    ayuda: "Cerrar (Esc)"
-                    onPulsado: ventana.active = false
-                }
-                // La app y la hora, arriba.
-                Row {
-                    x: detalle.orilla(y + height / 2) + 28
-                    y: 22
-                    spacing: 10
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: filaApp.implicitWidth + 18
-                        height: 24
-                        radius: 12
-                        color: tarjeta.tono
-                        Row {
-                            id: filaApp
-                            anchors.centerIn: parent
-                            spacing: 6
-                            IconImage { anchors.verticalCenter: parent.verticalCenter; implicitSize: 14; source: tarjeta.icono; visible: source != "" }
-                            Texto {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: tarjeta.app.toUpperCase()
-                                tipo: "mini"
-                                font.weight: Font.Black
-                                font.letterSpacing: 1.2
-                                tono: Tema.panel.fondoAlto
-                            }
-                        }
-                    }
-                    Texto {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: tarjeta.recibida ? new Date(tarjeta.recibida).toLocaleString(Qt.locale("es_MX"), "dddd d 'de' MMMM · HH:mm") : ""
-                        tipo: "detalle"
-                        tono: Tema.alfa("#ffffff", 0.75)
-                    }
-                    Texto {
-                        visible: tarjeta.urgente
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "URGENTE"
-                        tipo: "mini"
-                        font.weight: Font.Black
-                        tono: Tema.rojo
-                    }
-                }
-                // El titulo, abajo de la cabecera.
-                Texto {
-                    id: tituloDetalle
-                    x: detalle.orilla(y + height / 2) + 28
-                    y: detalle.altoCabecera - height - 18
-                    // Con la x de dos renglones: si usara la suya, el ancho y el alto se pedirian uno al otro.
-                    width: detalle.derecha - detalle.orilla(detalle.altoCabecera - 18 - font.pixelSize * 1.4) - 28 - (avatarDetalle.visible ? avatarDetalle.width + 16 : 0)
-                    text: tarjeta.aviso?.summary || tarjeta.app
-                    font.pixelSize: capa.width < 700 ? 22 : 28
-                    font.weight: Font.Black
-                    tono: "#ffffff"
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
-                    lineHeight: 1.05
-                }
-                // El icono grande, montado sobre la orilla de la cabecera.
-                Rectangle {
-                    id: avatarDetalle
-                    visible: tarjeta.icono !== ""
-                    width: 76; height: 76
-                    radius: 18
-                    x: detalle.derecha - width
-                    y: detalle.altoCabecera - height / 2
-                    color: Tema.panel.fondoAlto
-                    border.width: 3
-                    border.color: Tema.panel.fondoMedio
-                    IconImage { anchors.centerIn: parent; implicitSize: 48; source: tarjeta.icono }
-                }
-
-                // ---- en medio: el texto y la imagen (se recorren)
+                // ---- en medio: la app y el titulo, el texto y la imagen (se recorren)
                 Flickable {
                     id: vistaDetalle
-                    y: detalle.altoCabecera + (avatarDetalle.visible ? 46 : 24)
-                    width: detalle.width
-                    height: pieDetalle.y - y - 12
-                    contentHeight: medioDetalle.implicitHeight + 12
+                    y: cabezaDetalle.y + cabezaDetalle.height + 12
+                    width: parent.width
+                    height: pieDetalle.y - y
+                    contentHeight: medioDetalle.implicitHeight + 20
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
-                    Column {
+                    ColumnLayout {
                         id: medioDetalle
-                        width: vistaDetalle.width
-                        spacing: 18
-                        Texto {
-                            x: detalle.orilla(vistaDetalle.y + y + 16) + 28
-                            width: detalle.derecha - x
-                            text: (tarjeta.aviso?.body ?? "") !== "" ? tarjeta.aviso.body : "Sin más texto."
-                            font.pixelSize: 16
-                            lineHeight: 1.35
-                            tono: (tarjeta.aviso?.body ?? "") !== "" ? Tema.texto : Tema.panel.textoTenue
-                            wrapMode: Text.Wrap
+                        x: 20
+                        width: parent.width - 40
+                        spacing: 16
+                        TarjetaEstado {
+                            icono: tarjeta.urgente ? "󰀦" : "󰂚"
+                            imagen: tarjeta.icono
+                            tono: Qt.darker(tarjeta.tono, 1.9)      // que se lea el blanco
+                            titulo: tarjeta.aviso?.summary || tarjeta.app
+                            detalle: tarjeta.app + (tarjeta.urgente ? " · urgente" : "")
+                        }
+                        Letra {
+                            Layout.fillWidth: true
+                            readonly property bool hay: (tarjeta.aviso?.body ?? "") !== ""
+                            text: hay ? tarjeta.aviso.body : "Sin más texto."
                             textFormat: Text.PlainText
+                            osu: 17
+                            peso: Font.Medium
+                            lineHeight: 1.2
+                            tono: hay ? Tema.panel.contenido : Tema.panel.textoTenue
+                            wrapMode: Text.Wrap
                         }
                         // La imagen entera de ancho; si es muy alta se recorta. Clic: a pantalla completa.
-                        Item {
+                        Foto {
+                            id: fotoDetalle
                             visible: tarjeta.conImagen
-                            x: detalle.orilla(vistaDetalle.y + y + 120) + 28
-                            width: detalle.derecha - x
-                            height: Math.min(340, width * (fotoDetalle.medida.width > 0 ? fotoDetalle.medida.height / fotoDetalle.medida.width : 0.56))
-                            Foto {
-                                id: fotoDetalle
-                                anchors.fill: parent
-                                radio: Tema.radio
-                                color: Tema.panel.fondoAlto
-                                source: tarjeta.conImagen ? tarjeta.imagen : ""
-                                mipmap: true
-                            }
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Math.min(340, width * (medida.width > 0 ? medida.height / medida.width : 0.56))
+                            radio: 9
+                            color: Tema.panel.fondo
+                            source: tarjeta.conImagen ? tarjeta.imagen : ""
+                            mipmap: true
                             Rectangle {
                                 anchors.right: parent.right
                                 anchors.bottom: parent.bottom
@@ -724,86 +587,74 @@ Item {
                     }
                 }
 
-                // ---- abajo, fijo: una franja mas oscura con responder y los botones
-                Shape {
-                    width: detalle.width
-                    height: detalle.height
-                    ShapePath {
-                        strokeWidth: -1
-                        fillColor: Tema.alfa("#000000", 0.18)
-                        startX: detalle.orilla(pieDetalle.y - 20); startY: pieDetalle.y - 20
-                        PathLine { x: detalle.width; y: pieDetalle.y - 20 }
-                        PathLine { x: detalle.width; y: detalle.height }
-                        PathLine { x: 0; y: detalle.height }
-                    }
-                }
-                Column {
+                // ---- abajo, fijo: responder y los botones
+                Rectangle {
                     id: pieDetalle
-                    y: detalle.height - height - (detalle.angosta ? 48 : 30)   // que no tape el aviso de Esc
-                    width: detalle.width
-                    spacing: 12
-                    RowLayout {
-                        visible: tarjeta.puedeResponder
-                        x: detalle.orilla(pieDetalle.y + y + height / 2) + 28
-                        width: detalle.derecha - x
+                    y: parent.height - height
+                    width: parent.width
+                    height: botonesDetalle.implicitHeight + 32
+                    color: Tema.panel.fondo
+                    ColumnLayout {
+                        id: botonesDetalle
+                        x: 20
+                        y: 16
+                        width: parent.width - 40
                         spacing: 8
-                        CampoClave {
-                            id: respuestaDetalle
+                        RowLayout {
+                            visible: tarjeta.puedeResponder
                             Layout.fillWidth: true
-                            secreto: false
-                            pista: tarjeta.aviso?.inlineReplyPlaceholder || "Escribe tu respuesta"
-                            onAceptado: {
-                                if (texto.trim() === "") return;
-                                tarjeta.aviso.sendInlineReply(texto);
-                                texto = "";
-                                ventana.active = false;
+                            spacing: 8
+                            CampoClave {
+                                id: respuestaDetalle
+                                Layout.fillWidth: true
+                                inclinacion: 0
+                                secreto: false
+                                pista: tarjeta.aviso?.inlineReplyPlaceholder || "Escribe tu respuesta"
+                                onAceptado: {
+                                    if (texto.trim() === "") return;
+                                    tarjeta.aviso.sendInlineReply(texto);
+                                    texto = "";
+                                    ventana.active = false;
+                                }
+                            }
+                            AccionTarjeta { icono: "󰒊"; fuerte: true; tono: tarjeta.tono; implicitHeight: 40; implicitWidth: 48; onPulsado: respuestaDetalle.aceptado() }
+                        }
+                        // Lo principal: abrir y lo que mande la app.
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            AccionTarjeta {
+                                texto: tarjeta.principal?.text && tarjeta.principal.text !== "Activate" ? tarjeta.principal.text : "Abrir " + tarjeta.app
+                                icono: "󰏌"; fuerte: true; tono: tarjeta.tono; implicitHeight: 40; letra: 14
+                                onPulsado: { ventana.active = false; tarjeta.abrir(); }
+                            }
+                            Repeater {
+                                model: tarjeta.acciones
+                                AccionTarjeta {
+                                    required property var modelData
+                                    texto: modelData.text
+                                    fuerte: true
+                                    tono: tarjeta.tono
+                                    implicitHeight: 40
+                                    letra: 14
+                                    onPulsado: { modelData.invoke(); ventana.active = false; tarjeta.irse("ocultar"); }
+                                }
                             }
                         }
-                        AccionNota { icono: "󰒊"; fuerte: true; tono: tarjeta.tono; implicitHeight: 40; implicitWidth: 48; onPulsado: respuestaDetalle.aceptado() }
-                    }
-                    // Lo principal: abrir y lo que mande la app, anchos y del color de la app.
-                    Flow {
-                        x: detalle.orilla(pieDetalle.y + y + height / 2) + 28
-                        width: detalle.derecha - x
-                        spacing: 8
-                        AccionNota { texto: tarjeta.principal?.text && tarjeta.principal.text !== "Activate" ? tarjeta.principal.text : "Abrir"
-                                     icono: "󰏌"; fuerte: true; tono: tarjeta.tono; implicitHeight: 40
-                                     width: Math.max(130, implicitWidth)
-                                     onPulsado: { ventana.active = false; tarjeta.abrir(); } }
-                        Repeater {
-                            model: tarjeta.acciones
-                            AccionNota {
-                                required property var modelData
-                                texto: modelData.text
-                                fuerte: true
-                                tono: tarjeta.tono
-                                implicitHeight: 40
-                                onPulsado: { modelData.invoke(); ventana.active = false; tarjeta.irse("ocultar"); }
-                            }
+                        // Lo demas, parejo en una fila.
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            AccionTarjeta { Layout.fillWidth: true; texto: "Copiar"; icono: "󰆏"; implicitHeight: 36; onPulsado: tarjeta.copiar() }
+                            AccionTarjeta { Layout.fillWidth: true; texto: "Silenciar"; icono: "󰂛"; implicitHeight: 36
+                                            onPulsado: { ventana.active = false; tarjeta.silenciar(tarjeta.app); tarjeta.irse("ocultar"); } }
+                            AccionTarjeta { Layout.fillWidth: true; visible: tarjeta.flotante; texto: "Ocultar"; icono: "󰘕"; implicitHeight: 36
+                                            onPulsado: { ventana.active = false; tarjeta.irse("ocultar"); } }
+                            AccionTarjeta { Layout.fillWidth: true; texto: "Borrar"; icono: "󰆴"; tono: Tema.rojo; fuerte: true; implicitHeight: 36
+                                            onPulsado: { ventana.active = false; tarjeta.irse("cerrar"); } }
                         }
-                    }
-                    // Lo demas, parejo en una fila.
-                    RowLayout {
-                        x: detalle.orilla(pieDetalle.y + y + height / 2) + 28
-                        width: detalle.derecha - x
-                        spacing: 8
-                        AccionNota { Layout.fillWidth: true; texto: "Copiar"; icono: "󰆏"; implicitHeight: 34; onPulsado: tarjeta.copiar() }
-                        AccionNota { Layout.fillWidth: true; texto: "Silenciar"; icono: "󰂛"; implicitHeight: 34
-                                     onPulsado: { ventana.active = false; tarjeta.silenciar(tarjeta.app); tarjeta.irse("ocultar"); } }
-                        AccionNota { Layout.fillWidth: true; visible: tarjeta.flotante; texto: "Ocultar"; icono: "󰘕"; implicitHeight: 34
-                                     onPulsado: { ventana.active = false; tarjeta.irse("ocultar"); } }
-                        AccionNota { Layout.fillWidth: true; texto: "Borrar"; icono: "󰆴"; tono: Tema.rojo; fuerte: true; implicitHeight: 34
-                                     onPulsado: { ventana.active = false; tarjeta.irse("cerrar"); } }
                     }
                 }
-            }
-            Texto {
-                anchors.bottom: parent.bottom
-                anchors.left: parent.left
-                anchors.margins: 22
-                text: "Esc o clic afuera para cerrar"
-                tipo: "detalle"
-                opacity: abre.valor
             }
         }
     }
