@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Effects
-import Quickshell.Widgets
 import qs.nucleo
 
 // Tarjeta con imagen, como las canciones del carrusel de osu! (PanelBeatmapSet): la imagen de fondo
@@ -30,6 +29,8 @@ Item {
     signal pulsadoElemento(int indice)
 
     readonly property real pestana: 18
+    readonly property bool conDibujo: icono !== ""
+    readonly property real xDibujo: cuerpo.width - 92 - margenDibujo
 
     implicitWidth: 420
     implicitHeight: 72
@@ -75,87 +76,76 @@ Item {
         width: parent.width - x
         height: parent.height
 
-        // Solo la imagen se recorta redonda: ClippingRectangle pasa lo que lleva dentro por una imagen
-        // y las letras se ven borrosas con escala 1.2.
-        Recorte {
+        // El fondo lo pinta la grafica de una vez (sombras/tarjeta.frag), sin recortes que pasen por imagenes.
+        Image {
+            id: laFoto
+            visible: false
+            source: tarjeta.imagen
+            // Difuminar sin efecto: la imagen se carga de 12 px y se estira suavizada. Los iconos necesitan
+            // las dos medidas; con una no se dibujan.
+            sourceSize: tarjeta.difuminar ? Qt.size(12, 12) : Qt.size(640, 0)
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+        }
+        Image {
+            id: elDibujo
+            visible: false
+            source: tarjeta.icono
+            sourceSize: Qt.size(184, 184)
+            asynchronous: true
+        }
+        ShaderEffect {
+            id: fondo
             anchors.fill: parent
-            radius: 10
-            color: Qt.tint(Tema.superficie, Tema.alfa(tarjeta.tono, 0.2))
-
-            Image {
-                anchors.fill: parent
+            anchors.margins: -2
+            fragmentShader: Qt.resolvedUrl("sombras/tarjeta.frag.qsb")
+            readonly property vector2d tamano: Qt.vector2d(cuerpo.width, cuerpo.height)
+            readonly property vector2d recorte: {       // la llena sin deformarse
+                if (laFoto.status !== Image.Ready) return Qt.vector2d(0, 0);
+                const r = cuerpo.width / cuerpo.height / (laFoto.implicitWidth / Math.max(1, laFoto.implicitHeight) || 1);
                 // Los iconos traen orilla vacia: agrandado, el color llega hasta los lados.
-                scale: tarjeta.difuminar ? 1.35 : 1
-                visible: tarjeta.imagen !== ""
-                source: tarjeta.imagen
-                // Difuminar sin efecto: la imagen se carga de 12 px y se estira suavizada. Un MultiEffect
-                // se recalculaba en cada cuadro del scroll (el ancho cambia con la curva) y era casi
-                // todo el costo del menu. Los iconos necesitan las dos medidas; con una no se dibujan.
-                sourceSize: tarjeta.difuminar ? Qt.size(12, 12) : Qt.size(640, 0)
-                smooth: true
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
+                const z = tarjeta.difuminar ? 1.35 : 1;
+                return r > 1 ? Qt.vector2d(1 / z, 1 / r / z) : Qt.vector2d(r / z, 1 / z);
             }
-            Image {
-                id: dibujo
-                visible: tarjeta.icono !== ""
-                x: parent.width - width - tarjeta.margenDibujo
-                anchors.verticalCenter: parent.verticalCenter
-                width: 92
-                height: tarjeta.altoDibujo
-                scale: late.valor
-                Resorte { id: late; meta: area.pressed ? 0.95 : sobre.hovered ? 1.06 : 1; tipo: "vivo" }
-                sourceSize: Qt.size(184, 184)
-                source: tarjeta.icono
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
+            Resorte { id: late; meta: area.pressed ? 0.95 : sobre.hovered ? 1.06 : 1; tipo: "vivo" }
+            readonly property vector4d lugar: {     // el dibujo entero en 92 x altoDibujo
+                if (elDibujo.status !== Image.Ready) return Qt.vector4d(0, 0, 0, 0);
+                const z = Math.min(92 / elDibujo.implicitWidth, tarjeta.altoDibujo / elDibujo.implicitHeight) * late.valor;
+                return Qt.vector4d(tarjeta.xDibujo + 46, cuerpo.height / 2, elDibujo.implicitWidth * z, elDibujo.implicitHeight * z);
             }
-            Icono {
-                visible: !dibujo.visible && text !== ""
-                x: parent.width - width - tarjeta.margenDibujo - 20
-                anchors.verticalCenter: parent.verticalCenter
-                text: tarjeta.glifo
-                tam: "gigante"
-                tono: tarjeta.tono
-            }
-            // Sombra en diagonal, con los tramos de PanelSetBackground.
-            Rectangle {
-                width: parent.width * 1.1
-                height: parent.height
-                antialiasing: true
-                transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.8, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, tarjeta.difuminar ? 0.62 : 0.5) }
-                    GradientStop { position: 0.38; color: Qt.rgba(0, 0, 0, tarjeta.difuminar ? 0.55 : 0.5) }
-                    GradientStop { position: 0.57; color: Qt.rgba(0, 0, 0, 0.3) }
-                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.2) }
-                }
-            }
-            Rectangle {     // aclarado con el raton
-                anchors.fill: parent
-                color: Tema.azul
-                opacity: area.pressed ? 0.2 : sobre.hovered ? 0.1 : 0
-                Behavior on opacity { NumberAnimation { duration: Movimiento.ms(sobre.hovered ? 100 : 700); easing.type: Easing.OutQuint } }
-            }
-            Suena { target: area }
-            MouseArea {
-                id: area
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: { destello.restart(); tarjeta.pulsada(); }
-            }
+            readonly property vector2d oscuro: tarjeta.difuminar ? Qt.vector2d(0.62, 0.55) : Qt.vector2d(0.5, 0.5)
+            readonly property color base: Qt.tint(Tema.superficie, Tema.alfa(tarjeta.tono, 0.2))
+            property real claridad: area.pressed ? 0.2 : sobre.hovered ? 0.1 : 0      // con el raton
+            Behavior on claridad { NumberAnimation { duration: Movimiento.ms(sobre.hovered ? 100 : 700); easing.type: Easing.OutQuint } }
+            readonly property color luz: Tema.alfa(Tema.azul, claridad)
+            readonly property var foto: laFoto
+            readonly property var dibujo: elDibujo
+        }
+        Icono {
+            visible: !tarjeta.conDibujo && text !== ""
+            x: parent.width - width - tarjeta.margenDibujo - 20
+            anchors.verticalCenter: parent.verticalCenter
+            text: tarjeta.glifo
+            tam: "gigante"
+            tono: Qt.darker(tarjeta.tono, 1.3)      // como si llevara encima la sombra del fondo
+        }
+        Suena { target: area }
+        MouseArea {
+            id: area
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: { destello.restart(); tarjeta.pulsada(); }
         }
 
         Column {
             x: 15
-            width: Math.min(parent.width - x - 16, dibujo.visible ? dibujo.x - x + 40 : 9999)
+            width: Math.min(parent.width - x - 16, tarjeta.conDibujo ? tarjeta.xDibujo - x + 40 : 9999)
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: -1
             Row {
                 spacing: 6
-                Letra { width: Math.min(implicitWidth, tarjeta.width - (tarjeta.glifo !== "" && !dibujo.visible ? 200 : 150)); textFormat: Text.PlainText; text: tarjeta.titulo; osu: 22; peso: Font.Bold; tono: "#ffffff"; style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35) }
+                Letra { width: Math.min(implicitWidth, tarjeta.width - (tarjeta.glifo !== "" && !tarjeta.conDibujo ? 200 : 150)); textFormat: Text.PlainText; text: tarjeta.titulo; osu: 22; peso: Font.Bold; tono: "#ffffff"; style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35) }
                 Icono { visible: tarjeta.marca !== ""; anchors.verticalCenter: parent.verticalCenter; text: tarjeta.marca; tam: "chico"; tono: Tema.rosa }
             }
             Letra { width: parent.width; visible: text !== ""; textFormat: Text.PlainText; text: tarjeta.subtitulo; osu: 16; peso: Font.DemiBold; tono: "#ffffff"; style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35) }

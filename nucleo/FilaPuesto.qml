@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Widgets
 import qs.nucleo
 
 // Fila de la clasificacion de osu! (BeatmapLeaderboardScore): puesto, imagen, nombre, dos datos,
@@ -39,96 +38,43 @@ Item {
     implicitWidth: 590
     implicitHeight: 50
 
-    // Un solo recorte inclinado para todo el fondo: el icono, los degradados y la letra.
-    Recorte {
-        id: fondo
+    // Todo el fondo lo pinta la grafica de una vez (sombras/fila.frag): con recortes, cada fila gastaba seis imagenes.
+    Image {     // la portada: el icono hecho mancha de color
+        id: mancha
+        visible: false
+        source: fila.imagen
+        sourceSize: Qt.size(12, 12)
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+    }
+    ShaderEffect {
         anchors.fill: parent
-        radius: 10
-        color: Tema.alfa(fila.claro, 0.45)
-        Behavior on color { Tinte {} }
-        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -fila.k, 0, fila.k * fila.height / 2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
-
-        Rectangle {
-            visible: fila.propia
-            width: 50
-            height: parent.height
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: "#66ffcc" }
-                GradientStop { position: 1; color: "#51a388" }
-            }
+        anchors.margins: -2
+        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -fila.k, 0, fila.k * (fila.height / 2 + 2), 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+        fragmentShader: Qt.resolvedUrl("sombras/fila.frag.qsb")
+        readonly property vector2d tamano: Qt.vector2d(fila.width, fila.height)
+        readonly property real conPortada: mancha.status === Image.Ready ? 1 : 0
+        readonly property vector2d recorte: {      // llena el centro sin deformarse
+            const r = (fila.width - 30 - fila.anchoNumero) / fila.height / (mancha.implicitWidth / Math.max(1, mancha.implicitHeight) || 1);
+            return r > 1 ? Qt.vector2d(1, 1 / r) : Qt.vector2d(r, 1);
         }
-        ClippingRectangle {
-            id: centro
-            x: 40
-            width: parent.width - x - fila.anchoNumero + 10
-            height: parent.height
-            radius: 10
-            color: Tema.alfa(fila.encima ? Qt.lighter(Tema.fondo, 1.25) : Tema.fondo, 0.55)
-            // Portada: el icono hecho mancha de color.
-            Image {
-                anchors.fill: parent
-                source: fila.imagen
-                sourceSize: Qt.size(12, 12)
-                smooth: true
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                opacity: 0.5
-            }
-            Rectangle {
-                anchors.fill: parent
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: Tema.alfa(Tema.fondo, 0.25) }
-                    GradientStop { position: 0.75; color: Tema.alfa(Tema.fondo, 0.9) }
-                }
-            }
-            ClippingRectangle {
-                width: 52
-                height: parent.height
-                radius: 10
-                color: Qt.tint(Tema.fondo, Tema.alfa(fila.tonoChapa, 0.35))
-            }
-        }
-        // Lado derecho: del transparente al color del rango.
-        Rectangle {
-            x: parent.width - fila.anchoNumero
-            width: fila.anchoNumero - fila.anchoRango + 10
-            height: parent.height
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: Tema.alfa(fila.tonoRango, 0) }
-                GradientStop { position: 1; color: fila.tonoRango }
-            }
-        }
-        Rectangle {
-            anchors.right: parent.right
-            width: fila.anchoRango
-            height: parent.height
-            color: fila.tonoRango
-            clip: true
-        }
-        Rectangle {
-            x: parent.width - fila.anchoNumero
-            width: fila.anchoNumero - fila.anchoRango
-            height: parent.height
-            radius: 10
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: Tema.alfa(Tema.superficie, 0) }
-                GradientStop { position: 1; color: Qt.tint(Tema.alfa(fila.claro, 1), Tema.alfa(fila.tonoRango, 0.5)) }
-            }
-        }
-        Rectangle {
-            anchors.fill: parent
-            radius: 10
-            color: "transparent"
-            border.width: fila.elegida && !fila.propia ? 2 : 0
-            border.color: Tema.azul
-        }
+        readonly property real anchoRango: fila.anchoRango
+        readonly property real anchoNumero: fila.anchoNumero
+        readonly property real propia: fila.propia ? 1 : 0
+        readonly property real borde: fila.elegida && !fila.propia ? 2 : 0
+        property color base: Tema.alfa(fila.claro, 0.45)
+        Behavior on base { Tinte {} }
+        readonly property color centro: Tema.alfa(fila.encima ? Qt.lighter(Tema.fondo, 1.25) : Tema.fondo, 0.55)
+        readonly property color tapa0: Tema.alfa(Tema.fondo, 0.25)
+        readonly property color tapa1: Tema.alfa(Tema.fondo, 0.9)
+        readonly property color caja: Qt.tint(Tema.fondo, Tema.alfa(fila.tonoChapa, 0.35))
+        readonly property color rango: fila.tonoRango
+        readonly property color numero0: Tema.alfa(Tema.superficie, 0)
+        readonly property color numero1: Qt.tint(Tema.alfa(fila.claro, 1), Tema.alfa(fila.tonoRango, 0.5))
+        readonly property color orilla: Tema.azul
+        readonly property var portada: mancha
     }
 
-    // Fuera del recorte: adentro, moviendose, la ventana se dibujaria dos veces por paso.
     Triangulos {
         anchors.right: parent.right
         width: fila.anchoRango
@@ -142,7 +88,6 @@ Item {
         transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -fila.k, 0, fila.k * fila.height / 2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
     }
 
-    // El icono va fuera del recorte: adentro pasa por una imagen y se ve borroso.
     Item {
         x: 40
         width: 52
