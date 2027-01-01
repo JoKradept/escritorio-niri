@@ -70,7 +70,7 @@ ShellRoot {
         onSecureChanged: if (secure) Quickshell.execDetached(["systemd-notify", "--ready"])
         WlSessionLockSurface {
             id: superficie
-            color: Tema.gris("#1d171b")
+            color: "#1d171b"
             Escena {
                 anchors.fill: parent
                 raiz: bloqueo

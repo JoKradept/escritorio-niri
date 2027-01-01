@@ -73,7 +73,7 @@ en el entorno: en reposo baja de unos 220 a unos 160 MB (medido con dos pantalla
 | portapapeles | historial de lo que copias (Super+Alt+V) | wl-clipboard, jq |
 | bloqueo | pantalla de bloqueo; corre aparte de la UI | PAM |
 | apagar | menú de apagar, suspender y cerrar sesión | systemd |
-| aspecto, ventanas, dispositivos, energia, sistema | secciones de ajustes: tono, tamaño, ventanas de niri, teclado, ratón, energía, hora, respaldo | — |
+| aspecto, ventanas, dispositivos, energia, sistema | secciones de ajustes: tamaño, letra, cursor, ventanas de niri, teclado, ratón, energía, hora, respaldo | — |
 | animaciones | muestras de animación para comparar | — |
 | paleta | muestra todos los componentes de nucleo/ (`qs -c escritorio ipc call paleta alternar`) | — |
 

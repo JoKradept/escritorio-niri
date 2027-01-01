@@ -44,7 +44,6 @@ Item {
     implicitWidth: 360
     implicitHeight: Math.max(50, letras.implicitHeight + 17)
     activeFocusOnTab: true
-    component Cambio: ColorAnimation { duration: Movimiento.ms(250); easing.type: Easing.OutQuint }
 
     function poner(v) {
         const pasos = Math.round((v - minimo) / paso);

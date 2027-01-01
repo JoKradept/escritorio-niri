@@ -13,7 +13,6 @@ Rectangle {
 
     readonly property color quieto: apagado ? Tema.panel.fondoMedio : Tema.panel.renglon
     readonly property bool vivo: !apagado && (encima || enfocado)
-    component Cambio: ColorAnimation { duration: Movimiento.ms(250); easing.type: Easing.OutQuint }
     radius: 5
     border.width: 2.5
     border.color: apagado ? quieto : enfocado ? Tema.panel.acento : encima ? Tema.panel.orilla : quieto

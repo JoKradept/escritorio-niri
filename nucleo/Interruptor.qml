@@ -16,7 +16,6 @@ Item {
 
     readonly property color base: area.containsMouse ? Tema.panel.acento : activo ? Tema.oscuro(Tema.panel.acento, 0.1) : Tema.panel.orilla
     readonly property color orilla: habilitado ? base : Tema.oscuro(base, 0.4)
-    component Cambio: ColorAnimation { duration: Movimiento.ms(250); easing.type: Easing.OutQuint }
     Rectangle {
         anchors.centerIn: parent
         width: parent.width * (interruptor.activo ? 1 : 0.75)
