@@ -51,7 +51,7 @@ modulos/<nombre>/  un módulo; no importa a otros módulos, solo qs.nucleo
        background-effect { xray false; }
    }
    ```
-5. Para que los ajustes de ventanas, teclado y aspecto tengan efecto, agrega al final del mismo archivo:
+6. Para que los ajustes de ventanas, teclado y aspecto tengan efecto, agrega al final del mismo archivo:
 
    ```kdl
    include optional=true "escritorio-aspecto.kdl"
