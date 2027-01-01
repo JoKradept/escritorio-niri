@@ -11,6 +11,7 @@ Item {
     property string texto: ""
     property bool activo: false
     property int cuenta: 0
+    property string tam: "grande"           // del icono (ver Icono)
     property color tono: Tema.lima          // color del icono cuando esta activo
     property color tonoReposo: Tema.textoSuave   // y cuando no (sobre un encabezado de color: oscuro)
     signal pulsado
@@ -34,7 +35,7 @@ Item {
         Icono {
             id: glifo
             text: boton.icono
-            tam: "grande"
+            tam: boton.tam
             tono: boton.activo ? boton.tono : area.containsMouse ? Tema.texto : boton.tonoReposo
             Behavior on tono { ColorAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
         }

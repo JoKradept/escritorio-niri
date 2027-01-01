@@ -20,7 +20,7 @@ Cajon {
         texto: panel.a?.nombre ?? "Ningún teléfono"
         detalle: !panel.a ? "Emparéjalo en sus ajustes" : !panel.listo ? "Sin conexión: revisa que esté en la misma red"
                : panel.a.carga < 0 ? "Conectado" : "Batería " + panel.a.carga + " %" + (panel.a.cargando ? " · cargando" : "")
-        accesorios: BotonFila { visible: panel.a !== null; icono: "󰇙"; texto: "Más opciones"; activo: panel.menu; onPulsado: panel.menu = !panel.menu }
+        accesorios: BotonFila { visible: panel.a !== null; icono: "󰇙"; texto: panel.menu ? "Menos opciones" : "Más opciones"; onPulsado: panel.menu = !panel.menu }
     }
     Aparece {
         mostrar: panel.menu && panel.a !== null
