@@ -1,0 +1,48 @@
+// node modulos/aplicaciones/cuentas.prueba.js
+const assert = require("assert"), fs = require("fs"), vm = require("vm"), path = require("path");
+const caja = {};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, "cuentas.js"), "utf8").replace(".pragma library", ""), caja);
+const da = (t, texto, copia) => {
+    const r = caja.calcular(t);
+    assert.ok(r, t + " -> null");
+    assert.strictEqual(r.texto, texto, t);
+    assert.strictEqual(r.copia, copia ?? texto.split(" ")[0].replace(/,/g, ""), t);
+};
+da("128*1.16", "148.48");
+da("2+3*4", "14");
+da("(2+3)*4", "20");
+da("2^3^2", "512");
+da("-3^2", "-9");
+da("7/2", "3.5");
+da("99999*999999", "99,998,900,001");
+da("123456789.12+0.01", "123,456,789.13");
+da("4.35*100", "435");
+da("raíz(16)", "4");
+da("10 kilómetros en millas", "6.21 mi");
+da("0.1+0.2", "0.3");
+da("1,5+1", "2.5");
+da("1,234.5+1", "1,235.5");
+da("15 % de 2400", "360");
+da("15% of 2400", "360");
+da("200+10%", "220");
+da("200-10%", "180");
+da("sqrt(16)", "4");
+da("raiz(16)", "4");
+da("3 × 4", "12");
+da("12 ÷ 4", "3");
+da("3x4", "12");
+da("25 cm en pulgadas", "9.84 in");
+da("25cm to in", "9.84 in");
+da("10 km en millas", "6.21 mi");
+da("1 kg a lb", "2.2 lb");
+da("100 g in oz", "3.53 oz");
+da("1 gal en l", "3.79 l");
+da("30 c en f", "86 °F");
+da("32 f en c", "0 °C");
+da("0 c en k", "273.15 K");
+da("100 km/h a mph", "62.14 mph");
+da("2 gb en mb", "2,000 MB");
+da("1 gib en mb", "1,073.74 MB");
+for (const t of ["", "7", "7zip", "2048", "gtk-4", "1/0", "2+", "osu!", "3d", "10 perros en casa", "fire", "-3", "(5)", "10 kg en km", "((2+1)"])
+    assert.strictEqual(caja.calcular(t), null, t);
+console.log("cuentas: bien");

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 import qs.nucleo
 
 // Tono, tamaño, animaciones, cursor y tema de las otras apps.
@@ -149,11 +150,20 @@ Scope {
                     etiqueta: "Animaciones"
                     palabras: "movimiento sin animaciones reducir motion animations"
                     predeterminado: true
-                    activo: Movimiento.anima
+                    activo: Movimiento.elegida
                     onCambiado: v => ajustes.conNiri("aspecto.animaciones", v, true)
                 }
+                AjusteInterruptor {
+                    property bool disponible: UPower.displayDevice?.isLaptopBattery ?? false
+                    etiqueta: "Adornos más lentos con batería"
+                    detalle: "Triángulos y destellos gastan menos"
+                    palabras: "ahorro fps cuadros battery power"
+                    predeterminado: true
+                    activo: Preferencias.leer("aspecto.adornosBateria", true)
+                    onCambiado: v => Preferencias.poner("aspecto.adornosBateria", v ? undefined : false)
+                }
                 Ajuste {
-                    property bool disponible: Movimiento.anima
+                    property bool disponible: Movimiento.elegida
                     etiqueta: "Velocidad"
                     palabras: "rapidez lento rapido speed slowdown"
                     minimo: 0.5

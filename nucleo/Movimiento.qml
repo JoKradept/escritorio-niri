@@ -17,7 +17,8 @@ QtObject {
         largo:  { respuesta: 0.75, freno: 1.0 }     // estelas y medidores que se llenan
     })
     // De los ajustes: que tan rapido va todo, o sin animaciones.
-    readonly property bool anima: Preferencias.leer("aspecto.animaciones", true)
+    readonly property bool elegida: Preferencias.leer("aspecto.animaciones", true)      // lo de los ajustes
+    readonly property bool anima: elegida && !Juego.quieto      // en modo juego no, sin cambiar el ajuste
     readonly property real velocidad: Math.max(0.25, Math.min(4, Number(Preferencias.leer("aspecto.velocidad", 1)) || 1))      // con 0 nada llegaria a verse
     // Para las animaciones con duracion fija:  NumberAnimation { duration: Movimiento.ms(300) }
     function ms(n) { return anima ? n / velocidad : 0; }

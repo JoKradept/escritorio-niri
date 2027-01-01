@@ -70,6 +70,10 @@ ShellRoot {
         Volumenes {}
     }
     LazyLoader {
+        active: raiz.activos.audio === true
+        Anillos {}
+    }
+    LazyLoader {
         active: raiz.activos.paleta === true
         Paleta {}
     }
@@ -122,3 +126,4 @@ ShellRoot {
         AjustesSistema {}
     }
 }
+

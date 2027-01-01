@@ -55,7 +55,7 @@ Singleton {
 
     function texto() {
         const partes = [];
-        if (!Movimiento.anima) partes.push(bloque("animations", ["off"]));
+        if (!Movimiento.elegida) partes.push(bloque("animations", ["off"]));
         else if (Movimiento.velocidad !== 1)
             partes.push(bloque("animations", ["slowdown " + (NiriAjustes.base("animations.slowdown", 1) / Movimiento.velocidad).toFixed(3)]));
 

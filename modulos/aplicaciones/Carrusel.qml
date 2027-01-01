@@ -41,9 +41,10 @@ Item {
             required property var modelData
             required property int index
             readonly property var app: modelData.app
-            readonly property bool esGrupo: app === null
+            readonly property bool esCuenta: modelData.cuenta === true
+            readonly property bool esGrupo: app === null && !esCuenta
             readonly property bool abierta: esGrupo && modelData.grupo === carrusel.v.abierto
-            readonly property bool elegida: app !== null && modelData.clave === carrusel.v.elegida
+            readonly property bool elegida: !esGrupo && modelData.clave === carrusel.v.elegida
             readonly property real lugar: cambia.valor
             Resorte { id: cambia; meta: carrusel.v.plano.pos[fila.index] ?? 0; animar: fila.viva; respuesta: 0.42; freno: 0.95; minimo: 0.3 }
             readonly property real adentro: asoma.valor
@@ -72,7 +73,7 @@ Item {
             }
 
             Loader {
-                active: fila.app === null && fila.vista
+                active: fila.esGrupo && fila.vista
                 width: parent.width
                 sourceComponent: TarjetaGrupo {
                     titulo: fila.modelData.grupo
@@ -83,6 +84,21 @@ Item {
                     activeFocusOnTab: false
                     onEncimaChanged: fila.tocada = encima
                     onPulsada: if (!carrusel.v.segundoClic()) carrusel.v.alternarGrupo(fila.modelData.grupo)
+                }
+            }
+            Loader {
+                active: fila.esCuenta && fila.vista
+                width: parent.width
+                // Lee v.cuenta: el modelo no rehace el renglon cuando solo cambia el resultado.
+                sourceComponent: TarjetaImagen {
+                    activeFocusOnTab: false
+                    titulo: carrusel.v.cuenta?.texto ?? ""
+                    subtitulo: "Enter copia el resultado"
+                    glifo: "󰃬"
+                    tono: Tema.morado
+                    elegida: fila.elegida
+                    onEncimaChanged: fila.tocada = encima
+                    onPulsada: carrusel.v.tocar("=")
                 }
             }
             Loader {

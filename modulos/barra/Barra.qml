@@ -480,6 +480,13 @@ Scope {
                                 }
                                 Fijar { clave: "compartiendo"; duena: barra }
                             }
+                            // Solo mientras esta prendido; el clic lo apaga.
+                            BotonArriba {
+                                visible: Juego.activo
+                                icono: "󰊴"; texto: Juego.titulo; detalle: "clic para apagarlo"
+                                tonoReposo: Tema.rosa
+                                onPulsado: Juego.alternar()
+                            }
                             // VPN de WireGuard activa: escudo verde junto a internet.
                             BotonArriba {
                                 visible: cnx.vpn && barra.ver("vpn")
@@ -523,6 +530,7 @@ Scope {
                                         if (n === 0 || !a) return;
                                         // Lo amplificado (arriba del tope) no baja de golpe.
                                         const tope = Math.max(Preferencias.leer("volumenes.tope", 100) / 100, a.volume);
+                                        Paneles.volumenPuesto = Date.now();
                                         a.volume = Math.max(0, Math.min(tope, a.volume + Preferencias.leer("volumenes.paso", 5) / 100 * n));
                                         if (a.muted && n > 0) a.muted = false;
                                         Sonidos.mueve(a.volume);

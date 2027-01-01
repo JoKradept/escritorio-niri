@@ -32,6 +32,8 @@ Scope {
             readonly property string textoEntradas: JSON.stringify(entradas.map(n => ({ valor: n.id, texto: Util.nombre(n) })))
 
             PwObjectTracker { objects: menu.aparatos }
+            Component.onCompleted: Paneles.conVolumen++
+            Component.onDestruction: Paneles.conVolumen--
             Flujos { id: flujos }
 
             Apartado {

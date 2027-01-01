@@ -20,6 +20,7 @@ ColumnLayout {
     // En vivo el nivel cambia sin parar: con Ritmo, 30 por segundo.
     property real nivel: 0
     Ritmo {
+        adorno: false
         activo: medidor.enVivo && medidor.visible && (medidor.Window.window?.visible ?? false)
         onTChanged: {
             const d = Math.max(0, Math.min(1, medidor.fraccion)) - medidor.nivel;

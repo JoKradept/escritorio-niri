@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.nucleo
 import "util.js" as Util
+import "cuentas.js" as Cuentas
 
 // Menu de aplicaciones como la seleccion de canciones de osu!. Cada zona del juego es algo real:
 //   Barra de tareas (o Cabecera): modulos y categorias   FichaApp: la elegida y los procesos del equipo
@@ -86,7 +87,7 @@ Lanzador {
             }
             // La ficha conserva la ultima cuando no hay ninguna elegida (un grupo cerrado).
             property string claveVista: ""
-            onElegidaChanged: if (elegida !== "") claveVista = elegida
+            onElegidaChanged: if (elegida !== "" && elegida !== "=") claveVista = elegida
             readonly property var vista: datos.apps.find(a => a.id === claveVista) ?? null
             readonly property var niveles: [5.6, 6.9, 7.7, 3.4, 4.7, 2.2, 1.2]
             function tonoAccion(i) { return Tema.estrella(niveles[(i + 1) % niveles.length]); }
@@ -102,9 +103,14 @@ Lanzador {
             property string abierto: ""         // grupo desplegado (solo uno a la vez)
             property string foco: ""            // grupo al centro cuando no hay aplicacion elegida
             // `todas`: con los grupos desplegados. `filas`: lo que se ve.
-            readonly property var todas: Util.filas(datos.apps, filtros.texto, orden, agrupar, categoria, pasa)
+            readonly property bool modoEmojis: filtros.texto.startsWith(":")
+            // La cuenta va como un renglon mas, con clave "=", arriba de las aplicaciones.
+            readonly property var cuenta: modoEmojis ? null : Cuentas.calcular(filtros.texto)
+            readonly property var halladas: Util.filas(datos.apps, filtros.texto, orden, agrupar, categoria, pasa)
+            readonly property var todas: cuenta ? [{ clave: "=", grupo: "", de: "", n: 0, app: null, cuenta: true }].concat(halladas) : halladas
+            onCuentaChanged: if (cuenta && lista) Qt.callLater(() => elegir("="))
             readonly property var filas: todas.filter(f => f.de === "" || f.de === abierto)
-            readonly property bool conGrupos: todas.length > 0 && todas[0].app === null
+            readonly property bool conGrupos: halladas.length > 0 && halladas[0].app === null
             readonly property int cuantas: todas.filter(f => f.app !== null).length
             readonly property int indice: filas.findIndex(f => f.clave === (elegida !== "" ? elegida : "grupo:" + foco))
             readonly property var app: elegida !== "" && indice >= 0 ? filas[indice].app : null
@@ -115,11 +121,11 @@ Lanzador {
                 let y = 0;
                 filas.forEach((f, i) => {
                     // 72 la tarjeta, 45 cada accion y 3 entre ellas (BeatmapCarousel.SPACING).
-                    const h = f.app === null ? 45 : 72 + (i === indice ? (f.app.acciones.length + 1) * 48 : 0);
+                    const h = f.cuenta ? 72 : f.app === null ? 45 : 72 + (i === indice ? (f.app.acciones.length + 1) * 48 : 0);
                     if (i === indice && i > 0) y += 6;
                     pos.push(y); alto.push(h);
                     // Las cerradas se enciman 3 px, como en osu!; la elegida deja lugar.
-                    y += h + (f.app === null ? (f.grupo === abierto ? 6 : 3) : i === indice ? 6 : -3);
+                    y += h + (f.cuenta ? 6 : f.app === null ? (f.grupo === abierto ? 6 : 3) : i === indice ? 6 : -3);
                 });
                 return { pos: pos, alto: alto, total: y };
             }
@@ -153,7 +159,7 @@ Lanzador {
 
             // La mejor segun el orden elegido, este en el grupo que este.
             function primera() {
-                const mejor = Util.filas(datos.apps, filtros.texto, orden, "no", categoria, pasa)[0];
+                const mejor = cuenta ? todas[0] : Util.filas(datos.apps, filtros.texto, orden, "no", categoria, pasa)[0];
                 elegir(mejor ? mejor.clave : "");
             }
             function elegir(clave) {
@@ -185,7 +191,7 @@ Lanzador {
             function centrar() {
                 if (indice < 0) return;
                 // Lo que queda fijo es la accion elegida, como la dificultad en osu!.
-                carrusel.centrar(plano.pos[indice] + (filas[indice].app === null ? 22 : 97 + (accion + 1) * 48));
+                carrusel.centrar(plano.pos[indice] + (filas[indice].cuenta ? 36 : filas[indice].app === null ? 22 : 97 + (accion + 1) * 48));
             }
             // Recorre todas las aplicaciones: al pasar la orilla de un grupo abre el siguiente.
             function mover(n) {
@@ -194,7 +200,7 @@ Lanzador {
                 while (faltan > 0) {
                     i += paso;
                     if (i < 0 || i >= todas.length) break;
-                    if (todas[i].app !== null) { ultima = i; faltan--; }
+                    if (todas[i].app !== null || todas[i].cuenta) { ultima = i; faltan--; }
                 }
                 if (ultima >= 0) elegir(todas[ultima].clave);
             }
@@ -228,7 +234,21 @@ Lanzador {
                 ultimoClic = Date.now();
             }
             property bool abriendo: false
+            function copiar(t) {
+                abriendo = true;
+                Quickshell.execDetached(["wl-copy", "--", t]);
+                lanzador.cerrar();
+            }
+            function copiarEmoji() {
+                const e = emojis.item?.actual();
+                if (!e || abriendo) return;
+                const usos = datos.guardado.emojis ?? {};
+                datos.guardar({ emojis: Object.assign({}, usos, { [e]: (usos[e] ?? 0) + 1 }) });
+                copiar(e);
+            }
             function abrir() {
+                if (modoEmojis) { copiarEmoji(); return; }
+                if (elegida === "=") { if (cuenta && !abriendo) copiar(cuenta.copia); return; }
                 if (elegida === "" && foco !== "") { alternarGrupo(foco); return; }     // Enter en un grupo cerrado
                 if (!app || abriendo) return;
                 abriendo = true;
@@ -274,6 +294,8 @@ Lanzador {
                         const ctrl = e.modifiers & Qt.ControlModifier;
                         e.accepted = true;
                         if (e.key === Qt.Key_Escape) { if (pie.opciones) pie.opciones = false; else if (filtros.texto !== "") filtros.texto = ""; else lanzador.cerrar(); }
+                        else if (ventana.modoEmojis && [Qt.Key_Down, Qt.Key_Up, Qt.Key_PageDown, Qt.Key_PageUp].includes(e.key))
+                            emojis.item.mover((e.key === Qt.Key_Down || e.key === Qt.Key_PageDown ? 1 : -1) * emojis.item.columnas * (e.key === Qt.Key_Down || e.key === Qt.Key_Up ? 1 : 5));
                         else if (e.key === Qt.Key_Down || ctrl && e.key === Qt.Key_J) ventana.mover(1);
                         else if (e.key === Qt.Key_Up || ctrl && e.key === Qt.Key_K) ventana.mover(-1);
                         else if (e.key === Qt.Key_PageDown) ventana.mover(6);
@@ -290,8 +312,25 @@ Lanzador {
                     Item {
                         anchors.fill: parent
                         transform: Translate { x: ventana.saliendo ? 200 * (1 - presencia.valor) : 0 }
-                        Carrusel { id: carrusel; v: ventana; datos: lanzador.losDatos; anchors.right: parent.right; width: ventana.colDer; height: 810 }
-                        Filtros { id: filtros; v: ventana; width: parent.width; onAceptado: ventana.abrir() }
+                        Carrusel { id: carrusel; visible: !ventana.modoEmojis; v: ventana; datos: lanzador.losDatos; anchors.right: parent.right; width: ventana.colDer; height: 810 }
+                        Filtros { id: filtros; teclas: [lados]; v: ventana; width: parent.width; onAceptado: ventana.abrir() }
+                        // Izquierda y derecha las usaria el campo de texto: pasan antes por aqui.
+                        Item {
+                            id: lados
+                            Keys.onPressed: e => {
+                                const n = e.key === Qt.Key_Left ? -1 : e.key === Qt.Key_Right ? 1 : 0;
+                                e.accepted = n !== 0 && ventana.modoEmojis;
+                                if (e.accepted) emojis.item.mover(n);
+                            }
+                        }
+                        Loader {
+                            id: emojis
+                            active: ventana.modoEmojis
+                            x: parent.width - ventana.colDer + 20
+                            y: 190
+                            width: Math.min(600, ventana.colDer - 45)
+                            sourceComponent: Emojis { texto: filtros.texto; datos: lanzador.losDatos; onElegido: ventana.copiarEmoji() }
+                        }
                     }
                     FichaApp {
                         v: ventana

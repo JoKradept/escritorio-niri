@@ -8,14 +8,16 @@ QtObject {
     property bool activo: false
     property double t: 0
     property int cada: 1            // 2: la mitad de los pasos, todos a la vez, para que la ventana se dibuje menos
+    property bool adorno: true      // false: informa (un nivel, un texto que corre), no se para en modo juego
+    readonly property bool anda: activo && !(adorno && Juego.quieto)
     property bool contado: false
-    function cuadrar(si) { if (si !== contado) { contado = si; Pulso.usan += si ? 1 : -1; } }
-    onActivoChanged: cuadrar(activo)
-    Component.onCompleted: { t = Pulso.t; cuadrar(activo); }
+    function cuadrar(si) { if (si !== contado) { contado = si; Pulso.usan += si ? 1 : -1; if (!adorno) Pulso.informan += si ? 1 : -1; } }
+    onAndaChanged: cuadrar(anda)
+    Component.onCompleted: { t = Pulso.t; cuadrar(anda); }
     Component.onDestruction: cuadrar(false)
     readonly property Connections oye: Connections {
         target: Pulso
-        enabled: ritmo.activo
+        enabled: ritmo.anda
         function onTChanged() { if (Pulso.paso % ritmo.cada === 0) ritmo.t = Pulso.t; }
     }
 }

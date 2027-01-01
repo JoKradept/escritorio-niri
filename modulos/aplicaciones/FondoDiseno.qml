@@ -27,7 +27,7 @@ Item {
         onTriggered: fondo.turno++
     }
 
-    readonly property real desenfoque: Preferencias.leer("aplicaciones.disenoDesenfoque", 0)     // de todas las apps
+    readonly property real desenfoque: Juego.nitido ? 0 : Preferencias.leer("aplicaciones.disenoDesenfoque", 0)     // de todas las apps
 
     // Dos cuadros: el nuevo se carga en el que no se ve, y cuando esta listo se cruzan.
     property int cual: 0

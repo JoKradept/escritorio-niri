@@ -6,6 +6,7 @@ Item {
     id: filtros
     property var v
     property alias texto: buscador.texto
+    property alias teclas: buscador.antes
     signal aceptado
     function enfocar() { buscador.enfocar(); }
 
@@ -31,7 +32,7 @@ Item {
         height: 54
         conBorde: false
         pista: "buscar…"
-        detalle: filtros.v.cuantas === 1 ? "1 aplicación" : filtros.v.cuantas + " aplicaciones"
+        detalle: filtros.v.modoEmojis ? "emojis" : filtros.v.cuenta ? "cuenta" : filtros.v.cuantas === 1 ? "1 aplicación" : filtros.v.cuantas + " aplicaciones"
         onAceptado: filtros.aceptado()
     }
     Rango {

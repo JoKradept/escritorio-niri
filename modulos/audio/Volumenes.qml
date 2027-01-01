@@ -71,6 +71,14 @@ Lanzador {
             Apartado {
                 titulo: "Volumen y brillo"
                 icono: "󰕾"
+                AjusteInterruptor {
+                    etiqueta: "Aviso de volumen y brillo"
+                    detalle: "Un anillo a la derecha al cambiarlos con las teclas"
+                    palabras: "anillo teclas silencio micrófono osd volume brightness overlay popup"
+                    predeterminado: true
+                    activo: Preferencias.leer("volumenes.aviso", true) === true
+                    onCambiado: v => lanzador.poner("aviso", v, true)
+                }
                 AjusteSombra { clave: "volumenes.sombra" }
                 Ajuste {
                     Layout.fillWidth: true
@@ -107,6 +115,8 @@ Lanzador {
             id: ventana
             property bool saliendo: false       // lo pone Lanzador al cerrar
 
+            Component.onCompleted: { Paneles.conVolumen++; Paneles.conBrillo++; }
+            Component.onDestruction: { Paneles.conVolumen--; Paneles.conBrillo--; }
             PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource].filter(n => n) }
 
             screen: lanzador.pantalla

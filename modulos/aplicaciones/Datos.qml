@@ -10,7 +10,7 @@ Scope {
     id: datos
 
     // Se guarda en el estado de Quickshell (~/.local/state), no en el proyecto.
-    property var guardado: ({ usos: {}, ultimos: {}, acciones: {}, favoritas: [], privadas: [], orden: "usos", agrupar: "categoria" })
+    property var guardado: ({ usos: {}, ultimos: {}, acciones: {}, favoritas: [], privadas: [], emojis: {}, orden: "usos", agrupar: "categoria" })
     FileView {
         id: archivo
         path: Quickshell.statePath("aplicaciones.json")

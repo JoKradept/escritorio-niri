@@ -90,6 +90,19 @@ Cajon {
             onPulsada: panel.avisos.ponerPrivado(!panel.avisos.privado)
         }
     }
+    Rubro {
+        titulo: "Modo juego"
+        interruptor: true
+        prendido: Juego.activo
+        verbos: ["Apagar", "Encender", "Apagado"]
+        onAlternado: Juego.alternar()
+        Renglon {
+            icono: "󰊴"
+            texto: Juego.hayJuego && Juego.app ? Juego.app : Juego.activo ? "Prendido a mano" : "Apagado"
+            detalle: "Elige qué hace en Super+O"
+            onPulsada: Secciones.abrir("juego")
+        }
+    }
     // Las apps silenciadas: pulsar le quita el silencio.
     Rubro {
         visible: panel.avisos.silenciadas.length > 0

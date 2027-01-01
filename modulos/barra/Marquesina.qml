@@ -19,6 +19,7 @@ Item {
     }
     // Espera 1.5 s y corre a 40 px por segundo. Con Ritmo: una animacion infinita redibuja en cada refresco.
     Ritmo {
+        adorno: false
         id: corre
         property double inicio: 0
         readonly property real avance: Math.max(0, (t - inicio) % (1500 + (uno.implicitWidth + 40) * 25) - 1500) / 25

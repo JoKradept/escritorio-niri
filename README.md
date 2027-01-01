@@ -63,7 +63,7 @@ en el entorno: en reposo baja de unos 220 a unos 160 MB (medido con dos pantalla
 |---|---|---|
 | ajustes | barra lateral con buscador y las secciones de los demás módulos (Super+O) | — |
 | pantallas | sección de ajustes para acomodar monitores (Super+P) | servicio `pantallas` |
-| audio | perillas de volumen, micrófono, brillo y batería (Super+A); el engrane abre su sección en los ajustes | PipeWire |
+| audio | perillas de volumen, micrófono, brillo y batería (Super+A); el engrane abre su sección en los ajustes; anillo a la derecha al cambiar volumen o brillo con las teclas (`qs -c escritorio ipc call brillo subir\|bajar`) | PipeWire |
 | fondo | fondo de triángulos en cada pantalla | — |
 | permisos | contraseñas (administrador, rbw, llavero), qué pantalla compartir y elegir archivos (con yazi) | servicios D-Bus y portal, abajo |
 | entrada | pantalla de inicio de sesión; se instala aparte: `sudo modulos/entrada/sistema/instalar.sh` (y `quitar`) | greetd |
@@ -167,6 +167,8 @@ pasar el ratón, escribir y mover barras). Un control los usa con `Suena { targe
 - Medidas, colores y animaciones de [osu!](https://github.com/ppy/osu), MIT: `nucleo/LICENCIA-osu.txt`.
 - Sonidos de [osu-resources](https://github.com/ppy/osu-resources), **CC BY-NC 4.0** (sin uso comercial): `nucleo/sonidos/LICENCIA.txt`.
 - Letras Quicksand y Michroma, OFL: `nucleo/fuentes/`.
+- Nombres de emojis de [CLDR](https://github.com/unicode-org/cldr-json) y su orden de `emoji-test.txt`, © Unicode, Inc.,
+  [licencia Unicode](https://www.unicode.org/license.txt) (`modulos/aplicaciones/emojis.json`, lo genera `emojis.py`).
 
 ## Licencia
 

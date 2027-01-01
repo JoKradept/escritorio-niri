@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.nucleo
 
 // Espacios de trabajo de una pantalla, como el selector de modos de juego de osu!: el numero sobre
@@ -20,13 +21,15 @@ Item {
     Resorte { id: raya; meta: Math.max(0, espacios.activo) * espacios.ancho; tipo: "vivo" }
 
     Repeater {
-        model: espacios.lista
+        model: ScriptModel { values: espacios.lista; objectProp: "id" }
         Item {
             id: uno
             required property var modelData
             required property int index
-            readonly property bool esActivo: modelData.is_active
-            readonly property int cuantas: espacios.niri.ventanasDe(modelData.id).length
+            // ScriptModel no cambia modelData al mover una fila: el dato vivo esta en la lista.
+            readonly property var dato: espacios.lista.find(e => e.id === modelData.id) ?? modelData
+            readonly property bool esActivo: dato.is_active
+            readonly property int cuantas: espacios.niri.ventanasDe(dato.id).length
             x: 8 + index * espacios.ancho
             width: espacios.ancho
             height: espacios.height
@@ -40,7 +43,7 @@ Item {
             Letra {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: -3 + (zona.containsMouse && !uno.esActivo ? 2 : 0)
-                text: uno.modelData.name || String(uno.modelData.idx)
+                text: uno.dato.name || String(uno.dato.idx)
                 osu: 20
                 peso: uno.esActivo ? Font.Bold : Font.Medium
                 tono: uno.esActivo ? "#00ffaa" : "#ffffff"
@@ -63,7 +66,7 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: espacios.niri.enfocarEspacio(uno.modelData)
+                onClicked: espacios.niri.enfocarEspacio(uno.dato)
             }
         }
     }

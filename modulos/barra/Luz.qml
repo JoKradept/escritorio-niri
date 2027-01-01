@@ -6,7 +6,8 @@ import qs.nucleo
 Rubro {
     id: panel
     titulo: "Brillo"
-    Component.onCompleted: Brillo.leer()
+    Component.onCompleted: { Paneles.conBrillo++; Brillo.leer(); }
+    Component.onDestruction: Paneles.conBrillo--
 
     function nombre(p) { return p.startsWith("eDP") ? "Pantalla de la laptop" : "Monitor " + p; }
     component Aviso: Letra { Layout.fillWidth: true; wrapMode: Text.Wrap; osu: 14; peso: Font.Medium; tono: Tema.textoSuave }

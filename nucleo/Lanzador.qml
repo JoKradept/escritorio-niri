@@ -103,8 +103,11 @@ Scope {
         }
     }
 
+    // Lo que dejo el panel no se junta solo hasta que hace falta mas memoria.
+    Timer { id: barrido; interval: 1000; onTriggered: gc() }
     LazyLoader {
         id: cargador
+        onActiveChanged: if (active) barrido.stop(); else barrido.restart()
         active: (lanzador.abierto || lanzador.saliendo) && !rehacer.running
         component: lanzador.panel
     }

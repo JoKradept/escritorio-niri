@@ -9,6 +9,8 @@ import qs.nucleo
 Cajon {
     id: panel
     ancho: cols.dos ? 700 : 360
+    Component.onCompleted: Paneles.conVolumen++
+    Component.onDestruction: Paneles.conVolumen--
 
     readonly property var aparatos: Pipewire.nodes.values.filter(n => n.audio !== null && !n.isStream)
     readonly property var salidas: aparatos.filter(n => n.isSink)

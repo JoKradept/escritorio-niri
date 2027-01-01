@@ -32,6 +32,12 @@ Singleton {
     // El menu de apagar se llevo la galleta: la del menu de aplicaciones no se ve, para que sea la misma.
     property bool galletaFuera: false
 
+    // Para que el anillo de volumen y brillo no salga de mas: cuantas vistas abiertas ya muestran cada uno,
+    // y cuando un control de la UI sin panel (la rueda de la barra) cambio el volumen.
+    property int conVolumen: 0
+    property int conBrillo: 0
+    property double volumenPuesto: 0
+
     // Ventanas que salen encima de todo desde otra (p. ej. los detalles de una notificacion): mientras
     // haya alguna, quien se cierra al perder el cursor debe esperar.
     property int encimaDeTodo: 0

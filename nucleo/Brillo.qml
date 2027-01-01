@@ -32,7 +32,7 @@ Singleton {
                     // Lo que se movio mientras leia manda sobre lo leido.
                     brillo.monitores = d.monitores.map(m => brillo.pendiente[m.puerto] !== undefined ? Object.assign(m, { valor: brillo.pendiente[m.puerto] }) : m);
                     brillo.leido = true;
-                } catch (e) {}
+                } catch (e) { brillo.debe = 0; }
             }
         }
         onExited: brillo.escribir()
@@ -50,6 +50,10 @@ Singleton {
     readonly property real promedio: monitores.length ? monitores.reduce((n, m) => n + m.valor, 0) / monitores.length : 0
     // La rueda: la primera vez, sin haber leido, solo lee.
     function mover(d) { if (!leido) { leer(); return; } for (const m of monitores) poner(m.puerto, m.valor + d); }
+    // Las teclas: la primera vez lee y despues aplica todo lo pedido mientras tanto.
+    property real debe: 0
+    function tecla(d) { if (leido) mover(d); else { debe += d; leer(); } }
+    onLeidoChanged: if (leido && debe !== 0) { const d = debe; debe = 0; mover(d); }
     function escribir() {
         if (escritor.running || lector.running) return;
         const p = Object.keys(pendiente)[0];
@@ -60,5 +64,8 @@ Singleton {
         escritor.command = ["python3", "-I", guion, "poner", m.tipo, m.ref, String(m.maximo), String(v)];
         escritor.running = true;
     }
-    Process { id: escritor; onExited: brillo.escribir() }
+    Process {
+        id: escritor
+        onExited: { brillo.escribir(); if (brillo.debe !== 0) brillo.leer(); }      // teclas que llegaron mientras escribia
+    }
 }

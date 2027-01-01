@@ -36,7 +36,7 @@ Scope {
 
     Variants {
         id: vigias
-        model: raiz.noDormir ? [] : raiz.acciones.map(a => a.v).filter(a => raiz.minutos(a, raiz.enPila) > 0 && (raiz.conBloqueo || (a !== "bloquear" && a !== "suspender")))
+        model: raiz.noDormir || Juego.despierto ? [] : raiz.acciones.map(a => a.v).filter(a => raiz.minutos(a, raiz.enPila) > 0 && (raiz.conBloqueo || (a !== "bloquear" && a !== "suspender")))
         Scope {
             id: vigia
             required property string modelData

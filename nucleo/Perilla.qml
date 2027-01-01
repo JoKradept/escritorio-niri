@@ -7,6 +7,7 @@ import qs.nucleo
 // el valor (de abajo, por la izquierda, hasta la derecha: 270 grados), numero delgado al centro y la etiqueta
 // en una pildora oscura al lado. Con el raton encima (o `activa`) el circulo se tine del tono,
 // brilla alrededor y el arco toma el tono.
+// `anillo`: el aviso al cambiar volumen o brillo; anillo grueso y completo con riel, icono sobre el numero.
 // Rueda: +-5 %. Doble clic en el circulo: regresa al `predeterminado` (si tiene). Clic en el icono: `pulsada` (p. ej. silenciar).
 Item {
     id: perilla
@@ -21,6 +22,7 @@ Item {
     property string iconoApagada: "󰝟"
     property real tamano: 110
     property color tono: Tema.rosa
+    property bool anillo: false
     property bool activa: false         // forzar el estado resaltado
     property bool apagada: false        // silenciada: solo cambia el dibujo de la bocina, como en osu!
     property real paso: 0.05            // lo que sube o baja cada muesca de la rueda
@@ -31,7 +33,8 @@ Item {
     signal pulsada
 
     readonly property bool resaltada: activa || area.containsMouse || bocina.encima
-    property color colorArco: resaltada ? Qt.tint("#ffffff", Tema.alfa(tono, 0.2)) : Qt.rgba(0.85, 0.85, 0.87, 0.9)
+    property color colorArco: anillo ? (apagada ? Tema.gris("#8a979d") : tono)
+        : resaltada ? Qt.tint("#ffffff", Tema.alfa(tono, 0.2)) : Qt.rgba(0.85, 0.85, 0.87, 0.9)
     Behavior on colorArco { Tinte {} }
 
     implicitWidth: tamano + (etiqueta !== "" ? 12 + anchoPildora : 0)
@@ -55,7 +58,7 @@ Item {
         width: perilla.tamano
         height: width
         radius: width / 2
-        color: perilla.resaltada ? Qt.tint("#111111", Tema.alfa(perilla.tono, 0.14)) : "#111111"
+        color: perilla.anillo ? Tema.gris("#1b1e20") : perilla.resaltada ? Qt.tint("#111111", Tema.alfa(perilla.tono, 0.14)) : "#111111"
         Behavior on color { Tinte {} }
 
         // Debajo del icono: el doble clic ahi es silenciar dos veces, no restablecer.
@@ -77,19 +80,30 @@ Item {
             layer.enabled: true
             layer.samples: 4
             layer.effect: MultiEffect {
-                shadowEnabled: true; shadowColor: perilla.resaltada ? perilla.tono : Tema.girar("#cfe6ee"); shadowBlur: 0.6
+                shadowEnabled: !perilla.anillo; shadowColor: perilla.resaltada ? perilla.tono : Tema.girar("#cfe6ee"); shadowBlur: 0.6
                 shadowHorizontalOffset: 0; shadowVerticalOffset: 0; shadowOpacity: perilla.resaltada ? 1 : 0.45
+            }
+            ShapePath {     // riel, solo del anillo
+                fillColor: "transparent"
+                strokeColor: perilla.anillo ? Tema.gris("#394246") : "transparent"
+                strokeWidth: perilla.tamano * 0.08
+                PathAngleArc {
+                    centerX: circulo.width / 2; centerY: circulo.height / 2
+                    radiusX: circulo.width * 0.42; radiusY: radiusX
+                    startAngle: 0
+                    sweepAngle: 360
+                }
             }
             ShapePath {
                 fillColor: "transparent"
-                strokeColor: perilla.colorArco
-                strokeWidth: Math.max(2, perilla.tamano * 0.016)
-                capStyle: ShapePath.FlatCap
+                strokeColor: perilla.anillo && sigue.valor < 0.005 ? "transparent" : perilla.colorArco
+                strokeWidth: perilla.anillo ? perilla.tamano * 0.08 : Math.max(2, perilla.tamano * 0.016)
+                capStyle: perilla.anillo ? ShapePath.RoundCap : ShapePath.FlatCap
                 PathAngleArc {
                     centerX: circulo.width / 2; centerY: circulo.height / 2
-                    radiusX: circulo.width * 0.3825; radiusY: radiusX
-                    startAngle: 90
-                    sweepAngle: 270 * Math.max(0.001, Math.min(1, sigue.valor))
+                    radiusX: circulo.width * (perilla.anillo ? 0.42 : 0.3825); radiusY: radiusX
+                    startAngle: perilla.anillo ? -90 : 90
+                    sweepAngle: (perilla.anillo ? 360 : 270) * Math.max(0.001, Math.min(1, sigue.valor))
                 }
             }
         }
@@ -100,17 +114,28 @@ Item {
             anchors.centerIn: parent
             readonly property int ciento: Math.round(sigue.valor * 100)
             readonly property bool tope: ciento === Math.round(perilla.tope * 100) && !perilla.soloVer
-            text: tope ? "MAX" : ciento
-            font.family: Tema.fuenteRango
-            font.pixelSize: perilla.tamano * 0.15
+            anchors.verticalCenterOffset: perilla.anillo ? perilla.tamano * 0.09 : 0
+            text: tope ? "MAX" : perilla.anillo ? ciento + " %" : ciento
+            font.family: perilla.anillo ? Tema.fuente : Tema.fuenteRango
+            font.weight: perilla.anillo ? Font.Bold : Font.Normal
+            font.pixelSize: perilla.tamano * (perilla.anillo ? 0.2 : 0.15)
             color: "#ffffff"
             layer.enabled: tope
             layer.effect: MultiEffect { shadowEnabled: true; shadowColor: perilla.tono; shadowBlur: 0.7; shadowHorizontalOffset: 0; shadowVerticalOffset: 0; blurMax: 24 }
         }
+        Text {
+            visible: perilla.anillo
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: parent.height * 0.34 - height / 2
+            text: perilla.apagada ? perilla.iconoApagada : perilla.icono
+            color: perilla.colorArco
+            font.family: Tema.fuenteIconos
+            font.pixelSize: perilla.tamano * 0.19
+        }
         BotonRedondo {
             id: bocina
             // En osu! solo la general lo lleva; en las demas sale con el raton, o si estan calladas.
-            visible: perilla.icono !== "" && opacity > 0
+            visible: !perilla.anillo && perilla.icono !== "" && opacity > 0
             opacity: perilla.iconoFijo || perilla.apagada || perilla.resaltada ? 1 : 0
             Behavior on opacity { Fundido {} }
             anchors.horizontalCenter: parent.horizontalCenter

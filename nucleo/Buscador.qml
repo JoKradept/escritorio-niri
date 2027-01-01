@@ -14,6 +14,7 @@ Item {
     property bool sombra: false
     property bool plano: false           // sin cajas: para una franja que ya trae su fondo (Lateral)
     property bool conBorde: true         // orilla de color mientras se escribe
+    property var antes: []               // quien ve las teclas antes que el campo
     signal aceptado(string texto)
 
     function enfocar() { entrada.forceActiveFocus(); }
@@ -76,6 +77,7 @@ Item {
     TextInput {
         id: entrada
         activeFocusOnTab: true
+        Keys.forwardTo: buscador.antes
         anchors.left: parent.left
         anchors.right: tramoLupa.left
         anchors.leftMargin: 20

@@ -11,6 +11,32 @@ Scope {
 
     Component.onCompleted: Secciones.registrar("energia", 10, bloque, "sistema", "Energía", "󱐋")
     Component.onDestruction: Secciones.quitar("energia")
+    Scope {
+        Component.onCompleted: Secciones.registrar("juego", 11, bloqueJuego, "sistema", "Modo juego", "󰊴")
+        Component.onDestruction: Secciones.quitar("juego")
+    }
+
+    Component {
+        id: bloqueJuego
+        Bloque {
+            Apartado {
+                titulo: "Modo juego"
+                icono: "󰊴"
+                EfectoJuego {
+                    clave: "automatico"
+                    etiqueta: "Se prende solo"
+                    detalle: "Con un juego a pantalla completa. Se apaga al cerrarlo"
+                    palabras: "modo juego game mode gaming automatico"
+                }
+                Subtitulo { property string palabras: "modo juego game mode"; text: "Mientras está prendido" }
+                EfectoJuego { clave: "avisos"; etiqueta: "Silenciar notificaciones"; detalle: "Quedan guardadas para después. Las urgentes sí salen"; palabras: "modo juego game no molestar" }
+                EfectoJuego { clave: "animaciones"; etiqueta: "Quitar animaciones y triángulos"; detalle: "La barra y los menús dejan de moverse"; palabras: "modo juego game motion rendimiento" }
+                EfectoJuego { clave: "desenfoque"; etiqueta: "Quitar desenfoques"; detalle: "Los fondos de los menús se ven nítidos"; palabras: "modo juego game blur borroso" }
+                EfectoJuego { clave: "despierto"; etiqueta: "No dormir al jugar"; detalle: "Ni oscurecer, ni bloquear, ni apagar la pantalla"; palabras: "modo juego game suspender inactividad idle" }
+                AjusteNota { text: "También se prende a mano desde las notificaciones de la barra." }
+            }
+        }
+    }
 
     Inactividad { id: inactividad }
 

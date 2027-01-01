@@ -71,7 +71,7 @@ Scope {
     property bool compartiendo: false
     readonly property bool callarCompleta: Preferencias.leer("notificaciones.enCompleta", false) === true
     readonly property bool callarCompartiendo: Preferencias.leer("notificaciones.alCompartir", false) === true
-    readonly property bool callada: (callarCompleta && (ToplevelManager.activeToplevel?.fullscreen ?? false)) || (callarCompartiendo && compartiendo)
+    readonly property bool callada: Juego.callar || (callarCompleta && (ToplevelManager.activeToplevel?.fullscreen ?? false)) || (callarCompartiendo && compartiendo)
     onCalladaChanged: if (callada) nuevos = nuevos.filter(n => n.urgency === NotificationUrgency.Critical)
     // Se aplica al llegar otra: cambiar el ajuste no borra nada solo.
     function recortar() {
