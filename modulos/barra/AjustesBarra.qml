@@ -31,9 +31,8 @@ Scope {
         { clave: "internet", texto: "Internet", palabras: "conexiones wifi network vpn" },
         { clave: "bluetooth", texto: "Bluetooth", palabras: "audífonos aparatos devices" },
         { clave: "usb", texto: "Memorias USB", palabras: "pendrive drive" },
-        { clave: "musica", texto: "Reproductor de música", palabras: "canción pausa siguiente media player" },
         { clave: "microfono", texto: "Micrófono", palabras: "silenciar mute mic" },
-        { clave: "audio", texto: "Audio", palabras: "volumen sonido volume" },
+        { clave: "audio", texto: "Audio", palabras: "volumen sonido volume reproductor música canción media player" },
         { clave: "energia", texto: "Energía o brillo", palabras: "batería battery brightness power" },
         { clave: "avisos", texto: "Botón de notificaciones", palabras: "campana bell notifications" }
     ]
@@ -41,7 +40,6 @@ Scope {
     readonly property var piezas: [
         { clave: "compartiendo", texto: "Compartiendo pantalla" },
         { clave: "graficas", texto: "Gráficas de RAM, CPU y GPU" },
-        { clave: "musica", texto: "Música" },
         { clave: "avisos", texto: "Notificaciones sin ver" },
         { clave: "reloj", texto: "Reloj" }
     ]

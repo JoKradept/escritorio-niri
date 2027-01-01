@@ -1,6 +1,6 @@
 {
   "nombre": "barra",
-  "descripcion": "Barra de tareas de arriba al estilo de osu!: sale al dejar el cursor 0.75 s en la orilla de arriba; fijada, se queda en la pantalla principal y niri le deja su espacio. Espacios de trabajo, ventanas, musica (elige el reproductor), graficas de RAM/swap y CPU/GPU, bandeja, internet y Tailscale, Bluetooth, USB, audio y notificaciones (es el servidor de notificaciones: normal, discreto y no molestar).",
+  "descripcion": "Barra de tareas de arriba al estilo de osu!: sale al dejar el cursor 0.75 s en la orilla de arriba; fijada, se queda en la pantalla principal y niri le deja su espacio. Espacios de trabajo, ventanas, graficas de RAM/swap y CPU/GPU, bandeja, internet y Tailscale, Bluetooth, USB, audio con el reproductor y notificaciones (es el servidor de notificaciones: normal, discreto y no molestar).",
   "requiere": ["brightnessctl (brillo de la laptop)", "ddcutil (brillo de monitores externos)", "niri", "pantallas (opcional: pantalla principal)", "PipeWire", "BlueZ", "python-gobject (emparejar por Bluetooth)", "udisks2", "nvidia-smi (opcional)", "tailscale (opcional)", "wireguard-tools (opcional)"],
   "ipc": [
     { "target": "barra", "funciones": ["fijar", "soltar", "alternar"] },

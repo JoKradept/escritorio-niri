@@ -16,53 +16,8 @@ Lanzador {
     readonly property int paso: Preferencias.leer("volumenes.paso", 5)
     readonly property int tope: Preferencias.leer("volumenes.tope", 100)
     function poner(clave, v, fabrica) { Preferencias.poner("volumenes." + clave, v === fabrica ? undefined : v); }
-    Component.onCompleted: {
-        Secciones.registrar("volumenes", 60, bloque, "escritorio", "Volumen y brillo", "󰕾");
-        Secciones.registrar("sonidos", 55, bloqueSonidos, "escritorio", "Sonidos", "󰎈");
-    }
-    Component.onDestruction: { Secciones.quitar("volumenes"); Secciones.quitar("sonidos"); }
-    Component {
-        id: bloqueSonidos
-        Bloque {
-            Apartado {
-                titulo: "Sonidos"
-                icono: "󰎈"
-                Selector {
-                    Layout.fillWidth: true
-                    Layout.bottomMargin: empuje
-                    listaRecta: true
-                    etiqueta: "Perfil"
-                    palabras: "sonidos de la interfaz silencio mudo clic efectos osu sound effects mute"
-                    predeterminado: "suave"
-                    opciones: [
-                        { valor: "mudo", texto: "Mudo: nada" },
-                        { valor: "suave", texto: "Suave: clics, paneles y avisos" },
-                        { valor: "osu", texto: "osu!: todo, como en el juego" }
-                    ]
-                    valor: Sonidos.perfil
-                    onElegido: v => Preferencias.poner("sonidos.perfil", v === "suave" ? undefined : v)
-                }
-                Repeater {
-                    model: Sonidos.tipos
-                    Ajuste {
-                        required property var modelData
-                        property bool disponible: Sonidos.perfil !== "mudo"
-                        Layout.fillWidth: true
-                        etiqueta: modelData.texto
-                        palabras: "sonidos volumen " + modelData.palabras
-                        minimo: 0
-                        maximo: 100
-                        paso: 5
-                        predeterminado: 40
-                        valor: Sonidos.cuanto(modelData.clave) * 100
-                        textoValor: Sonidos.mudos.includes(modelData.clave) ? "en silencio" : Math.round(valor) + "%"
-                        onMovido: v => Sonidos.poner(modelData.clave, v / 100)
-                    }
-                }
-                AjusteNota { text: "Son los de osu!. Suave suena más bajito y se calla al pasar el ratón, escribir y mover barras. Mientras grabas la pantalla no suena nada. Los volúmenes también están en la barra, en Audio." }
-            }
-        }
-    }
+    Component.onCompleted: Secciones.registrar("volumenes", 60, bloque, "escritorio", "Volumen y brillo", "󰕾")
+    Component.onDestruction: Secciones.quitar("volumenes")
     Component {
         id: bloque
         Bloque {

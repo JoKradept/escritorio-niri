@@ -5,7 +5,7 @@ import Quickshell.Services.Pipewire
 import qs.nucleo
 import "util.js" as Util
 
-// Lo que el modulo de audio pone en los ajustes: volumen, salida, entrada y aplicaciones.
+// Lo que el modulo de audio pone en los ajustes: volumen, salida, entrada, aplicaciones y los sonidos del escritorio.
 Scope {
     Component.onCompleted: Secciones.registrar("audio", 10, bloque, "dispositivos", "Audio", "󰕾")
     Component.onDestruction: Secciones.quitar("audio")
@@ -97,6 +97,45 @@ Scope {
                         NombreApp { id: quien; nodo: renglon.nodo }
                     }
                 }
+            }
+
+            Apartado {
+                parte: true
+                titulo: "Sonidos del escritorio"
+                icono: "󰎈"
+                Selector {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: empuje
+                    listaRecta: true
+                    etiqueta: "Perfil"
+                    palabras: "sonidos de la interfaz silencio mudo clic efectos osu sound effects mute"
+                    predeterminado: "suave"
+                    opciones: [
+                        { valor: "mudo", texto: "Mudo: nada" },
+                        { valor: "suave", texto: "Suave: clics, paneles y avisos" },
+                        { valor: "osu", texto: "osu!: todo, como en el juego" }
+                    ]
+                    valor: Sonidos.perfil
+                    onElegido: v => Preferencias.poner("sonidos.perfil", v === "suave" ? undefined : v)
+                }
+                Repeater {
+                    model: Sonidos.tipos
+                    Ajuste {
+                        required property var modelData
+                        property bool disponible: Sonidos.perfil !== "mudo"
+                        Layout.fillWidth: true
+                        etiqueta: modelData.texto
+                        palabras: "sonidos volumen " + modelData.palabras
+                        minimo: 0
+                        maximo: 100
+                        paso: 5
+                        predeterminado: 40
+                        valor: Sonidos.cuanto(modelData.clave) * 100
+                        textoValor: Sonidos.mudos.includes(modelData.clave) ? "en silencio" : Math.round(valor) + "%"
+                        onMovido: v => Sonidos.poner(modelData.clave, v / 100)
+                    }
+                }
+                AjusteNota { text: "Son los de osu!. Suave suena más bajito y se calla al pasar el ratón, escribir y mover barras. Mientras grabas la pantalla no suena nada." }
             }
         }
     }

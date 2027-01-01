@@ -43,7 +43,7 @@ Scope {
     function ponerEspera(ms) { espera = ms; guardar(); }
     function fijar(si) { fija = si; guardar(); }
     // Lo que se ve siempre, aunque la barra este escondida (clic derecho en la barra para fijarlo):
-    // "compartiendo", "graficas", "musica", "avisos", "reloj".
+    // "compartiendo", "graficas", "avisos", "reloj".
     property var fijos: []
     function alternarFijo(clave) {
         fijos = fijos.includes(clave) ? fijos.filter(k => k !== clave) : [...fijos, clave];
@@ -64,7 +64,7 @@ Scope {
         function soltar(): void { barra.fijar(false); }
         function alternar(): void { barra.fijar(!barra.fija); }
         // Abrir una ventanita con el teclado (en la pantalla principal):
-        //   qs -c escritorio ipc call barra abrir internet      (bluetooth, musica, microfono, audio, usb, energia, avisos)
+        //   qs -c escritorio ipc call barra abrir internet      (bluetooth, microfono, audio, usb, energia, avisos)
         function abrir(que: string): void { barra.pedir(que); }
         // Meta sola: la barra sale 3 s en la pantalla con foco; otra vez, se va.
         function asomar(): void { barra.asomarse(wm.espacios.find(e => e.is_focused)?.output ?? barra.dondeFija); }
@@ -183,7 +183,7 @@ Scope {
                 if (!encima) irse.restart();        // cerrada con Esc y el raton en otro lado: la barra tambien se va
             }
 
-            // Ventanita abierta: "grabar", "internet", "bluetooth", "musica", "microfono", "audio", "usb", "energia", "avisos", "canasta" o "".
+            // Ventanita abierta: "grabar", "internet", "bluetooth", "microfono", "audio", "usb", "energia", "avisos", "canasta" o "".
             property string abierto: ""
             // La que se esta yendo: sigue viva un instante para salir hacia arriba.
             property string saliendo: ""
@@ -206,10 +206,9 @@ Scope {
                 target: barra
                 function onPedir(que) {
                     if (pantalla.nombre !== barra.dondeFija) return;
-                    if (que === "microfono" && !bMicrofono.visible) que = "audio";
-                    que = ({ musica: barra.reproductor ? "musica" : "audio", brillo: "energia", bateria: "energia" })[que] ?? que;
-                    const b = ({ grabar: bGrabar, canasta: bCanasta, internet: bInternet, bluetooth: bBluetooth, musica: bMusica, microfono: bMicrofono, audio: bAudio, usb: bUsb, energia: bEnergia, avisos: bAvisos })[que];
-                    if (!b) return;
+                    que = ({ musica: "audio", brillo: "energia", bateria: "energia" })[que] ?? que;
+                    const b = ({ grabar: bGrabar, canasta: bCanasta, internet: bInternet, bluetooth: bBluetooth, microfono: bMicrofono, audio: bAudio, usb: bUsb, energia: bEnergia, avisos: bAvisos })[que];
+                    if (!b?.visible) return;
                     pantalla.porTeclado = pantalla.abierto !== que;
                     if (pantalla.mostrar) { pantalla.alternar(que, b); return; }
                     // Escondida, los botones aun no tienen lugar: primero sale la barra y luego la ventanita.
@@ -479,17 +478,6 @@ Scope {
                             id: derecha
                             anchors.right: parent.right
                             height: 40
-                            // Lo que suena; el clic en el titulo abre su tarjeta, donde se elige el reproductor.
-                            Musica {
-                                id: bMusica
-                                readonly property bool hay: barra.reproductor !== null
-                                onHayChanged: if (!hay && pantalla.abierto === "musica") pantalla.ir("")
-                                abierta: pantalla.abierto === "musica"
-                                reproductor: barra.ver("musica") ? barra.reproductor : null
-                                cuantos: barra.reproductores.length
-                                onAbrir: pantalla.alternar("musica", bMusica)
-                                Fijar { clave: "musica"; duena: barra }
-                            }
                             // Lo de segundo plano, solo en el escritorio (el menu tiene lo suyo).
                             Bandeja {
                                 visible: barra.ver("bandeja") && !pantalla.conMenu && cuantos > 0
@@ -698,7 +686,6 @@ Scope {
                     Grafica { series: [rec.cpu, rec.gpu]; tonos: [Tema.azul, Tema.rosa]; implicitWidth: 48; implicitHeight: 22 }
                 }
             }
-            Component { id: cMusicaFija; Musica { reproductor: barra.reproductor; cuantos: barra.reproductores.length; implicitHeight: 40; onAbrir: barra.pedir("musica") } }
             Component {
                 id: cAvisosFijo
                 BotonBarra {
@@ -738,7 +725,7 @@ Scope {
                             required property string modelData
                             anchors.verticalCenter: parent?.verticalCenter
                             sourceComponent: ({ compartiendo: cCompartiendo, graficas: cGraficas,
-                                                musica: cMusicaFija, avisos: cAvisosFijo, reloj: cRelojFijo })[modelData] ?? null
+                                                avisos: cAvisosFijo, reloj: cRelojFijo })[modelData] ?? null
                         }
                     }
                 }
@@ -747,16 +734,15 @@ Scope {
             // ---- las ventanitas
             Component { id: cInternet; Internet { con: cnx; wifi: wf; onCerrar: { pantalla.ir(""); pantalla.llamada = false; } } }
             Component { id: cBluetooth; Dispositivos {} }
-            Component { id: cMusica; Reproduciendo { reproductores: barra.reproductores; reproductor: barra.reproductor; onElegir: d => barra.elegido = d } }
-            Component { id: cSonido; Sonido { parte: barra.ver("microfono") ? "sonido" : "todo" } }
-            Component { id: cMicrofono; Sonido { parte: "microfono" } }
+            Component { id: cAudio; Reproduciendo { reproductores: barra.reproductores; reproductor: barra.reproductor; onElegir: d => barra.elegido = d } }
+            Component { id: cMicrofono; Microfono {} }
             Component { id: cEnergia; Energia {} }
             Component { id: cUsb; Memorias { con: cnx } }
             Component { id: cAvisos; Notificaciones { avisos: avs; compartiendo: wm.compartiendo; onCerrar: { pantalla.ir(""); if (!pantalla.encima) pantalla.llamada = false; } } }
 
             LazyLoader {
                 id: normal
-                readonly property var suyas: ["musica", "microfono", "audio", "usb", "energia"]
+                readonly property var suyas: ["microfono", "audio", "usb", "energia"]
                 // No llamarla `dentro`: hay un Item con ese id, QML toma el Item y nunca se cerraba.
                 readonly property bool abierta: suyas.includes(pantalla.abierto)
                 active: abierta || suyas.includes(pantalla.saliendo)
@@ -764,7 +750,7 @@ Scope {
                     screen: pantalla.modelData
                     ancla: pantalla.ancla
                     arriba: pantalla.alto
-                    contenido: ({ musica: cMusica, microfono: cMicrofono, audio: cSonido, usb: cUsb, energia: cEnergia })[normal.abierta ? pantalla.abierto : pantalla.saliendo] ?? null
+                    contenido: ({ microfono: cMicrofono, audio: cAudio, usb: cUsb, energia: cEnergia })[normal.abierta ? pantalla.abierto : pantalla.saliendo] ?? null
                     saliendo: !normal.abierta
                     onCerrar: pantalla.ir("")
                 }

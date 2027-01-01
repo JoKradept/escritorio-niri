@@ -6,9 +6,9 @@ import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
 import qs.nucleo
 
-// Lo que suena: la tarjeta "Now playing" de osu! (400 x 130), suelta bajo el reproductor de la barra. La portada de
+// Lo que suena: la tarjeta "Now playing" de osu! (400 x 130), suelta bajo el boton de audio de la barra. La portada de
 // fondo oscurecida, titulo y artista al centro, los botones sobre una franja negra y la barra amarilla
-// de la cancion, que engorda con el raton. El boton de la lista abre los reproductores y el volumen.
+// de la cancion, que engorda con el raton. El boton de la lista abre los reproductores y el volumen; el engrane, los ajustes de audio.
 Cajon {
     id: panel
     forma: "suelta"
@@ -133,13 +133,17 @@ Cajon {
                         onPulsado: panel.reproductor.next()
                     }
                 }
-                BotonMusica {
+                Row {
                     anchors.right: parent.right
                     anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
-                    icono: "󰍜"; texto: "Reproductores y volumen"
-                    activo: panel.conLista
-                    onPulsado: panel.conLista = !panel.conLista
+                    spacing: 2
+                    BotonMusica { icono: "󰒓"; texto: "Más ajustes"; onPulsado: Secciones.abrir("audio") }
+                    BotonMusica {
+                        icono: "󰍜"; texto: "Reproductores y volumen"
+                        activo: panel.conLista
+                        onPulsado: panel.conLista = !panel.conLista
+                    }
                 }
             }
 
@@ -242,7 +246,6 @@ Cajon {
                 valor: (panel.telefono ? panel.flujo?.audio?.volume : panel.reproductor?.volume) ?? 0
                 onMovido: v => { if (!panel.telefono) panel.reproductor.volume = v; else if (panel.flujo?.audio) panel.flujo.audio.volume = v; }
             }
-            MasAjustes { Layout.topMargin: 6; Layout.leftMargin: 10; Layout.rightMargin: 10; seccion: "audio" }
         }
     }
 }
