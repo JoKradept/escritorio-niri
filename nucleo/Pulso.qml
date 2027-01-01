@@ -15,8 +15,9 @@ Singleton {
     property double ultimo: 0
     property int informan: 0        // de esos, los que no son adorno: con ellos no se frena
     readonly property bool ahorra: informan === 0 && UPower.onBattery && (UPower.displayDevice?.isLaptopBattery ?? false) && Preferencias.leer("aspecto.adornosBateria", true)
+    readonly property int cada: ahorra ? 66 : 33       // ms entre pasos
     Timer {
-        interval: pulso.ahorra ? 66 : 33
+        interval: pulso.cada
         repeat: true
         running: pulso.usan > 0
         onRunningChanged: pulso.ultimo = Date.now()
