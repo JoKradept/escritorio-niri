@@ -172,7 +172,7 @@ Lanzador {
                         anchors.verticalCenter: parent.verticalCenter
                         tamano: 34
                         icono: "󰒓"
-                        onPulsado: Secciones.abrir("audio", "audio")
+                        onPulsado: Secciones.abrir("audio")
                     }
                 }
                 PerillaNodo {

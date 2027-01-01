@@ -126,6 +126,14 @@ Scope {
                     onCambiado: v => ajustes.conNiri("aspecto.animaciones", v, true)
                 }
                 AjusteInterruptor {
+                    etiqueta: "Barras de música en la galleta"
+                    detalle: "Bailan con lo que suena en el equipo. No usa el micrófono ni guarda nada"
+                    palabras: "espectro visualizador audio sonido logo arch visualizer"
+                    predeterminado: true
+                    activo: Preferencias.leer("aspecto.barrasMusica", true)
+                    onCambiado: v => Preferencias.poner("aspecto.barrasMusica", v ? undefined : false)
+                }
+                AjusteInterruptor {
                     property bool disponible: UPower.displayDevice?.isLaptopBattery ?? false
                     etiqueta: "Adornos más lentos con batería"
                     detalle: "Triángulos y destellos gastan menos"

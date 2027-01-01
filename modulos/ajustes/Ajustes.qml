@@ -13,7 +13,7 @@ Lanzador {
     encima: true
     property string bloque: ""          // y en que bloque
     property real sitio: -1             // donde iba el desplazamiento al mudarse de pantalla
-    onAbiertoChanged: if (!abierto) { sitio = -1; Secciones.destino = ""; Secciones.regreso = ""; }
+    onAbiertoChanged: if (!abierto) { sitio = -1; Secciones.destino = ""; }
 
     // ---- Modulos: prender y apagar cada uno (modulos.json, que shell.qml vigila y recarga solo).
     // "entrada" no va aqui: se instala aparte. "ajustes" no se puede apagar desde si mismo.
@@ -96,10 +96,8 @@ Lanzador {
             pantalla: lanzador.pantalla
             titulo: "Ajustes"
             subtitulo: "cambia el escritorio a tu gusto"
-            conVolver: true
             onCerrar: lanzador.cerrar()
             onSaliendoChanged: Paneles.bajoBarra = !saliendo || Paneles.debajo !== ""
-            onVolver: Secciones.regreso !== "" ? Paneles.abrir(Secciones.regreso) : lanzador.cerrar()
 
             // Solo se carga el grupo que se ve; al escribir en el buscador, todos, de a poco. Cargar
             // siempre todo costaba 1.2 s de procesador y 180 MB en cada apertura.

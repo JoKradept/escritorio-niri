@@ -9,7 +9,7 @@ import qs.nucleo
 //   Lateral { pantalla: lanzador.pantalla; titulo: "Audio"; onCerrar: lanzador.cerrar(); Apartado { ... } }
 // A la izquierda lleva el indice de sus Apartados (los `parte: true` van metidos): un clic va a la seccion. La activa es
 // la que queda arriba al desplazarse (SectionsContainer de osu!). Si sus Bloques traen `grupo`, cada grupo lleva su letrero y las subsecciones solo salen en la activa.
-// Arriba, un buscador que filtra los controles por su etiqueta. Con `conVolver` lleva abajo el boton Atras (senal `volver`). Si no cabe, se desplaza.
+// Arriba, un buscador que filtra los controles por su etiqueta. Si no cabe, se desplaza.
 PanelWindow {
     id: lateral
 
@@ -78,12 +78,10 @@ PanelWindow {
         seccion = a.soloTitulo ? apartados.slice(i + 1).find(b => !b.soloTitulo) ?? seccion : a;
         clicado = seccion;
     }
-    property bool conVolver: false
     property bool saliendo: false       // lo pone Lanzador al cerrar
     readonly property bool desborda: rec.maximo > 0
     default property alias contenido: cuerpo.data
     signal cerrar
-    signal volver
 
     screen: pantalla
     anchors { top: true; bottom: true; left: true; right: true }
@@ -245,7 +243,7 @@ PanelWindow {
                 id: vistaIndice
                 y: 1
                 width: parent.width
-                height: parent.height - y - (lateral.conVolver ? 130 : 8)
+                height: parent.height - y - 8
                 contentHeight: lista.height
                 contentY: recIndice.valor
                 interactive: false
@@ -342,38 +340,6 @@ PanelWindow {
                     }
                 }
             }
-            }
-            // BackButton de SettingsSidebar
-            Item {
-                id: volver
-                visible: lateral.conVolver
-                readonly property real inclinacion: 0   // para Enfoque
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 30
-                width: 90
-                height: 90
-                property color color: atras.containsMouse ? Tema.panel.textoSuave : Tema.panel.luz3
-                Behavior on color { ColorAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 5
-                    color: Tema.panel.orilla
-                    opacity: atras.containsMouse ? 0.1 : 0
-                    Behavior on opacity { NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
-                }
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 3
-                    Icono { anchors.horizontalCenter: parent.horizontalCenter; text: "󰅁"; font.pixelSize: 62; height: 36; tono: volver.color }
-                    Letra { anchors.horizontalCenter: parent.horizontalCenter; text: "atrás"; osu: 16; peso: Font.Medium; tono: volver.color }
-                }
-                Apriete { baja: 4000; objetivo: volver; presionado: atras.pressed }
-                Suena { target: atras }
-                MouseArea { id: atras; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lateral.volver() }
-                activeFocusOnTab: true
-                Keys.onPressed: e => Tema.tecla(e, volver, () => lateral.volver())
-                Enfoque {}
             }
         }
     }

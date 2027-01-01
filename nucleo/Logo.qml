@@ -34,6 +34,11 @@ Item {
         return ritmo.t + 540 * (n + (t < 60 ? 0 : (1 - Math.exp((60 - t) / 200)) / (1 - Math.exp(-4.7))));
     }
 
+    Loader {
+        anchors.centerIn: parent
+        active: ritmo.anda && logo.lado >= 60 && Preferencias.leer("aspecto.barrasMusica", true) === true
+        sourceComponent: BarrasLogo { galleta: logo.lado; paso: ritmo.t; opacity: 0.5 + 0.4 * logo.latido }
+    }
     // Onda que sale con cada latido.
     Rectangle {
         anchors.centerIn: parent

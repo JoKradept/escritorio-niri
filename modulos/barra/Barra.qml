@@ -63,8 +63,11 @@ Scope {
         // Abrir una ventanita con el teclado (en la pantalla principal):
         //   qs -c escritorio ipc call barra abrir internet      (musica, audio, usb, energia, avisos)
         function abrir(que: string): void { barra.pedir(que); }
+        // Meta sola: la barra sale 3 s en la pantalla con foco; otra vez, se va.
+        function asomar(): void { barra.asomarse(wm.espacios.find(e => e.is_focused)?.output ?? barra.dondeFija); }
     }
     signal pedir(string que)
+    signal asomarse(string donde)
 
     // ---- la pantalla principal, del servicio pantallas (sin el, la primera)
     Socket {
@@ -210,6 +213,15 @@ Scope {
                     pedida.que = que; pedida.boton = b; pedida.restart();
                 }
             }
+            Connections {
+                target: barra
+                function onAsomarse(donde) {
+                    if (donde !== pantalla.nombre || pantalla.fijaAqui || pantalla.conMenu || pantalla.abierto !== "") return;
+                    pantalla.llamada = !pantalla.llamada;
+                    if (pantalla.llamada) asomada.restart();
+                }
+            }
+            Timer { id: asomada; interval: 3000; onTriggered: if (!pantalla.encima && pantalla.abierto === "") pantalla.llamada = false }
             Timer { id: pedida; property string que: ""; property var boton: null; interval: 120; onTriggered: pantalla.alternar(que, boton) }
             function alternar(que, boton) {
                 if (conMenu) Paneles.activo = "";      // la ventanita sale en lugar del menu

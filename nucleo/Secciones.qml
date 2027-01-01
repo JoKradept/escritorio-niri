@@ -17,7 +17,6 @@ Singleton {
     ]
     property var lista: []              // [{ nombre, orden, componente, grupo, titulo, icono }]
     property string destino: ""         // donde abrir ("" = arriba)
-    property string regreso: ""         // panel al que regresa Atras ("" = cerrar)
     property string actual: ""          // bloque activo, mientras el panel esta abierto
     property string retenida: ""        // bloque que sigue cargado aunque se vea otro grupo (p. ej. tiene algo por confirmar)
     signal saltar
@@ -28,9 +27,8 @@ Singleton {
                      .sort((a, b) => va(a.grupo) - va(b.grupo) || a.orden - b.orden);
     }
     function quitar(nombre) { lista = lista.filter(s => s.nombre !== nombre); }
-    function abrir(nombre, desde) {
+    function abrir(nombre) {
         destino = nombre;
-        regreso = desde ?? "";
         if (Paneles.activo === "ajustes") saltar();
         else Paneles.abrir("ajustes");
     }

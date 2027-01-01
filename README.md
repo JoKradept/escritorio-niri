@@ -41,6 +41,7 @@ modulos/<nombre>/  un módulo; no importa a otros módulos, solo qs.nucleo
    binds {
        Mod+O { spawn "qs" "-c" "escritorio" "ipc" "call" "ajustes" "alternar"; }
        Mod+Space { spawn "qs" "-c" "escritorio" "ipc" "call" "aplicaciones" "alternar"; }
+       Mod { release { spawn "qs" "-c" "escritorio" "ipc" "call" "barra" "asomar"; }; }   // Super sola: la barra, 3 s
    }
    ```
 5. El menú y el portapapeles difuminan lo de atrás. Para que incluya las ventanas, y no solo el fondo de pantalla, agrega también:
