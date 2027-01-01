@@ -35,12 +35,18 @@ Scope {
                 if (typeof d.espera === "number") barra.espera = d.espera;
                 barra.ultimoBt = d.ultimoBt ?? ""; barra.ultimaVpn = d.ultimaVpn ?? "";
             } catch (e) {}
+            barra.yaLeido();
         }
+        onLoadFailed: barra.yaLeido()
     }
     function guardar() { archivo.setText(JSON.stringify({ fija: fija, fijos: fijos, espera: espera, mostrarInternet: mostrarInternet, ultimoBt: ultimoBt, ultimaVpn: ultimaVpn }) + "\n"); }
     property string ultimoBt: ""                // direccion; los usan los clics de la barra (Acciones)
     property string ultimaVpn: ""
-    function recordar(d) { let va = false; for (const k in d) if (barra[k] !== d[k]) { barra[k] = d[k]; va = true; } if (va) guardar(); }
+    // Al recargar, el Bluetooth contesta antes de que se lea el archivo: guardar ahi borraria lo demas.
+    property bool leido: false
+    property var porRecordar: ({})
+    function yaLeido() { leido = true; recordar(porRecordar); }
+    function recordar(d) { if (!leido) { porRecordar = Object.assign({}, porRecordar, d); return; } let va = false; for (const k in d) if (barra[k] !== d[k]) { barra[k] = d[k]; va = true; } if (va) guardar(); }
     property bool mostrarInternet: false        // que salga en lo que se graba o comparte
     readonly property bool internetPrivada: !mostrarInternet || wf.compartiendo !== ""
     function ponerMostrarInternet(si) { mostrarInternet = si; guardar(); }
