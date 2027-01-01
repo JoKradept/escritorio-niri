@@ -95,11 +95,10 @@ Row {
         }
     }
 
-    Contador {
-        visible: tira.sobran > 0
+    Loader {
+        active: tira.sobran > 0
+        visible: active
         anchors.verticalCenter: parent.verticalCenter
-        texto: "+" + tira.sobran
-        tipo: "mini"
-        tono: Tema.textoSuave
+        sourceComponent: Contador { texto: "+" + tira.sobran; tipo: "mini"; tono: Tema.textoSuave }
     }
 }

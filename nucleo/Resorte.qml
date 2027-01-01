@@ -14,6 +14,7 @@ FrameAnimation {
     property real dura: Movimiento.tipos[tipo]  // ms
     property real rebote: 0                     // periodo de OutElastic: 0.6 es OutElasticHalf; 0: OutQuint
     property real decae: 0                      // mas de 0: se acerca a la meta esa parte por ms (el desplazamiento de osu!)
+    property bool completo: false               // true: alguien lee `avance`; no termina antes
     property bool fisico: false
     property real respuesta: 0.3                // segundos que tarda en ir y volver una vez
     property real freno: 1                      // 1: llega sin pasarse; menos: rebota
@@ -76,6 +77,8 @@ FrameAnimation {
             if (avance >= 1) { saltar(meta); return; }
             const f = rebote > 0 ? Math.pow(2, -10 * avance) * Math.cos(2 * Math.PI * avance / rebote) : Math.pow(1 - avance, 5);
             valor = meta + (salida - meta) * f;
+            // El ultimo quinto de OutQuint ya no se nota, y cada cuadro redibuja la ventana.
+            if (rebote <= 0 && !completo && Math.abs(valor - meta) < Math.max(minimo, 0.0004 * Math.abs(salida - meta))) saltar(meta);
             return;
         }
         const w = 2 * Math.PI / respuesta, x = valor - meta, v = velocidad;

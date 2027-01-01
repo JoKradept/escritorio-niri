@@ -95,7 +95,7 @@ PanelCarrusel {
     LetraSombra {
         x: elTitulo.x
         y: 35.25 - height / 2
-        width: tarjeta.anchoTexto
+        width: Math.min(implicitWidth, tarjeta.anchoTexto)      // si cabe, no se vuelve a acomodar al rodar
         textFormat: Text.PlainText
         text: tarjeta.subtitulo
         osu: 16

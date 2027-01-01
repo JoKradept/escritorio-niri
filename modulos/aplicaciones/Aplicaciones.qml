@@ -65,8 +65,9 @@ Lanzador {
             }
             WlrLayershell.namespace: "escritorio-aplicaciones"
 
-            property string orden: "usos"
-            property string agrupar: "categoria"
+            // Desde el principio con lo guardado: si cambia despues, la lista se arma dos veces.
+            property string orden: datos.guardado.orden
+            property string agrupar: datos.guardado.agrupar
             property string categoria: ""
             property string elegida: ""         // clave de la aplicacion al centro
             property int accion: -1             // -1: la aplicacion; 0..: una de sus acciones

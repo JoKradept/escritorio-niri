@@ -325,10 +325,11 @@ Scope {
                 WlrLayershell.layer: WlrLayer.Top
                 WlrLayershell.namespace: "escritorio-barra-velo"
                 mask: Region {}
-                Resorte { id: velo; inicio: 0; meta: pantalla.velado ? 1 : 0; dura: pantalla.velado ? 2500 : 200 }
+                Resorte { id: velo; inicio: 0; meta: pantalla.velado ? 1 : 0; dura: pantalla.velado ? 2500 : 200; minimo: 0.002 }
                 Rectangle {
                     anchors.fill: parent
-                    opacity: Math.max(0, Math.min(1, velo.valor))
+                    // En pasos de un tono: al final de la curva casi ningun cuadro cambia nada, y cada uno pinta toda la pantalla.
+                    opacity: Math.round(Math.max(0, Math.min(1, velo.valor)) * 220) / 220
                     gradient: Gradient {
                         GradientStop { position: 0; color: Tema.velar(0.85, "barra.sombra") }
                         GradientStop { position: 1; color: "transparent" }

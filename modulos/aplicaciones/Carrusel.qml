@@ -10,7 +10,8 @@ Item {
     property var v
     property var datos
 
-    Component.onCompleted: { v.centrar(); Qt.callLater(() => v.lista = true); }     // al abrir, sin animacion
+    property bool colocado: false       // antes de centrarse se ven otras tarjetas: esas no se arman
+    Component.onCompleted: { v.centrar(); colocado = true; Qt.callLater(() => v.lista = true); }     // al abrir, sin animacion
     // Donde queda la elegida, medido en las capturas del juego (0.525 de la altura).
     function centrar(y) { rec.meta = y - height * 0.525; }
 
@@ -20,7 +21,8 @@ Item {
     readonly property real desde: -height * 0.66
     readonly property real hasta: Math.max(desde + 1, v.plano.total - height * 0.34)
     // Cuanto se mete a la derecha lo que tiene su centro a esa altura.
-    function curvaEn(y) { return Util.curva(Math.max(0, Math.min(height, y)), height); }
+    // De medio en medio punto: el ancho de la tarjeta depende de esto, y cada cambio la vuelve a medir toda.
+    function curvaEn(y) { return Math.round(Util.curva(Math.max(0, Math.min(height, y)), height) * 2) / 2; }
 
     Recorrido {
         id: rec
@@ -69,13 +71,14 @@ Item {
             visible: y + height > 60 && y < carrusel.height - 30
             // Se arma hasta que se va a ver, y ya no se desarma.
             property bool vista: false
-            onVisibleChanged: if (visible) vista = true
+            readonly property bool seVe: visible && carrusel.colocado
+            onSeVeChanged: if (seVe) vista = true
             // Como en osu! (Carousel.cs): los grupos al frente y, entre tarjetas, la mas cercana a la elegida.
             z: viaje.fuera ? -1000 : (esGrupo ? 2 : 1) - Math.abs((carrusel.v.plano.pos[index] ?? 0) - (carrusel.v.plano.pos[carrusel.v.indice] ?? 0)) / carrusel.height
 
             Component.onCompleted: {
                 viva = true;
-                if (visible) vista = true;
+                if (seVe) vista = true;
                 const arriba = carrusel.v.lista ? tarjetas.itemAt(index - 1) : null;
                 viaje.nacer(arriba ? arriba.sitio - lugar : 0);
             }

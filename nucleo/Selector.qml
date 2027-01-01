@@ -50,6 +50,7 @@ Item {
             if (o.valor === valor) return o.texto;
         return "—";
     }
+    property bool usado: false              // las opciones se crean la primera vez que se abre
     property bool abierto: false            // desde que empieza a abrirse hasta que empieza a cerrarse
     function abrir() { lista.open(); }
 
@@ -221,7 +222,7 @@ Item {
         height: altoFinal * crece
         NumberAnimation { id: abrirse; target: lista; property: "crece"; to: 1; duration: Movimiento.ms(300); easing.type: Easing.OutQuint }
         NumberAnimation { id: recogerse; target: lista; property: "crece"; to: 0; duration: Movimiento.ms(300); easing.type: Easing.OutQuint }
-        onAboutToShow: { selector.busca = ""; selector.marcada = -1; selector.porTeclas = false; recogerse.stop(); abrirse.start(); selector.abierto = true; Sonidos.toca("dropdown-open"); }
+        onAboutToShow: { vista.preparar(); selector.busca = ""; selector.marcada = -1; selector.porTeclas = false; recogerse.stop(); abrirse.start(); selector.abierto = true; Sonidos.toca("dropdown-open"); }
         onAboutToHide: { abrirse.stop(); recogerse.start(); selector.abierto = false; Sonidos.toca("dropdown-close"); }
         // Como osu!: renglones casi al ras de la orilla. La lista sin fondo conserva su hueco.
         readonly property real orilla: selector.listaSinFondo ? Tema.hueco : 2
@@ -290,7 +291,7 @@ Item {
                 clip: true
                 topMargin: lista.colchon
                 bottomMargin: lista.colchon
-                model: selector.vistas
+                model: selector.usado ? selector.vistas : []
                 boundsBehavior: Flickable.StopAtBounds
                 spacing: selector.listaSinFondo ? Tema.hueco : 0
 
@@ -387,7 +388,10 @@ Item {
                 }
 
                 // Al abrir, que se vea la opcion actual.
-                Component.onCompleted: {
+                function preparar() {
+                    if (selector.usado) return;
+                    selector.usado = true;
+                    forceLayout();
                     for (let i = 0; i < selector.opciones.length; i++)
                         if (selector.opciones[i].valor === selector.valor) positionViewAtIndex(i, ListView.Center);
                 }

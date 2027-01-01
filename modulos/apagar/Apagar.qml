@@ -53,7 +53,7 @@ Lanzador {
 
             property bool llego: false
             Timer { interval: Movimiento.ms(200); running: true; onTriggered: ventana.llego = true }
-            Resorte { id: velo; inicio: 0; meta: ventana.saliendo ? 0 : 1; dura: 500 }
+            Resorte { id: velo; inicio: 0; meta: ventana.saliendo ? 0 : 1; dura: 500; completo: true }
             QtObject {
                 id: viaje
                 property real valor: 0

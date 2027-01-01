@@ -65,7 +65,8 @@ Item {
         Behavior on tinte { ColorAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
         Behavior on triTono { ColorAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
         Behavior on orilla { ColorAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
-        readonly property vector4d tri: Qt.vector4d(Math.floor(panel.triCuantos * (panel.width - panel.pestana) / 100), panel.triEscala, panel.triGrosor, panel.triVelocidad)
+        // Lo que no se ve no mira el ancho: al rodar cambia en cada cuadro.
+        readonly property vector4d tri: panel.triCuantos <= 0 ? Qt.vector4d(0, 1, 0, 0) : Qt.vector4d(Math.floor(panel.triCuantos * (panel.width - panel.pestana) / 100), panel.triEscala, panel.triGrosor, panel.triVelocidad)
         readonly property real triVertical: panel.triVertical ? 1 : 0
         readonly property real semilla: { let s = 7; for (const c of panel.semilla) s = (s * 31 + c.charCodeAt(0)) % 6007; return s / 1000; }
         readonly property real t: ritmo.t / 1000 % 3600
@@ -87,7 +88,7 @@ Item {
         anchors.fill: parent
         visible: raton.a > 0 || prendida > 0 || destello > 0
         fragmentShader: Qt.resolvedUrl("sombras/luces.frag.qsb")
-        readonly property vector2d tamano: Qt.vector2d(width, height)
+        readonly property vector2d tamano: visible ? Qt.vector2d(width, height) : Qt.vector2d(1, 1)
         property color raton: Tema.alfa(Tema.azul, panel.encima ? 0.1 : 0)
         Behavior on raton { ColorAnimation { duration: Movimiento.ms(panel.encima ? 100 : 1000); easing.type: Easing.OutQuint } }
         readonly property color brillo: panel.brillo
