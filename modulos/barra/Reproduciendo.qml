@@ -1,7 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Bluetooth
 import Quickshell.Services.Mpris
+import Quickshell.Services.Pipewire
 import qs.nucleo
 
 // Lo que suena: la tarjeta "Now playing" de osu! (400 x 130), suelta bajo el reproductor de la barra. La portada de
@@ -20,6 +22,14 @@ Cajon {
     Component.onCompleted: conLista = reproductores.length > 1
     readonly property bool varios: reproductores.length > 1
     onVariosChanged: conLista = varios
+
+    // El telefono: mpris-proxy no deja cambiar su volumen y siempre dice 100 %. El de verdad es el de su sonido en PipeWire.
+    readonly property var telefono: {
+        const n = reproductor?.dbusName.split(".").pop() ?? "";
+        return Bluetooth.devices.values.find(d => d.connected && [d.name, d.deviceName].some(x => (x || "").replace(/[^A-Za-z0-9]/g, "_") === n)) ?? null;
+    }
+    readonly property var flujo: telefono ? Pipewire.nodes.values.find(n => n.isStream && n.isSink && n.name.startsWith("bluez_input." + telefono.address.replace(/:/g, "_"))) ?? null : null
+    PwObjectTracker { objects: panel.flujo ? [panel.flujo] : [] }
 
     // La posicion no avisa sola: se pregunta seguido mientras la ventanita esta abierta.
     Timer {
@@ -223,14 +233,14 @@ Cajon {
                 }
             }
             RenglonBarra {
-                visible: panel.reproductor?.volumeSupported ?? false
+                visible: panel.telefono ? panel.flujo?.ready ?? false : panel.reproductor?.volumeSupported ?? false
                 Layout.topMargin: 6
                 Layout.leftMargin: 10
                 Layout.rightMargin: 10
                 texto: "Volumen"
                 predeterminado: 1
-                valor: panel.reproductor?.volume ?? 0
-                onMovido: v => { if (panel.reproductor) panel.reproductor.volume = v; }
+                valor: (panel.telefono ? panel.flujo?.audio?.volume : panel.reproductor?.volume) ?? 0
+                onMovido: v => { if (!panel.telefono) panel.reproductor.volume = v; else if (panel.flujo?.audio) panel.flujo.audio.volume = v; }
             }
         }
     }
