@@ -77,7 +77,7 @@ Item {
 
         // Solo la imagen se recorta redonda: ClippingRectangle pasa lo que lleva dentro por una imagen
         // y las letras se ven borrosas con escala 1.2.
-        ClippingRectangle {
+        Recorte {
             anchors.fill: parent
             radius: 10
             color: Qt.tint(Tema.superficie, Tema.alfa(tarjeta.tono, 0.2))

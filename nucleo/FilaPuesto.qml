@@ -40,7 +40,7 @@ Item {
     implicitHeight: 50
 
     // Un solo recorte inclinado para todo el fondo: el icono, los degradados y la letra.
-    ClippingRectangle {
+    Recorte {
         id: fondo
         anchors.fill: parent
         radius: 10
@@ -107,7 +107,6 @@ Item {
             height: parent.height
             color: fila.tonoRango
             clip: true
-            Triangulos { anchors.fill: parent; semilla: fila.nombre; relleno: false; cantidad: 4; tono: Tema.alfa(Qt.darker(fila.tonoRango, 1.35), 0.8); mover: false }
         }
         Rectangle {
             x: parent.width - fila.anchoNumero
@@ -127,6 +126,20 @@ Item {
             border.width: fila.elegida && !fila.propia ? 2 : 0
             border.color: Tema.azul
         }
+    }
+
+    // Fuera del recorte: adentro, moviendose, la ventana se dibujaria dos veces por paso.
+    Triangulos {
+        anchors.right: parent.right
+        width: fila.anchoRango
+        height: parent.height
+        radio: 10
+        semilla: fila.nombre
+        relleno: false
+        cantidad: 4
+        mover: true
+        tono: Tema.alfa(Qt.darker(fila.tonoRango, 1.35), 0.8)
+        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -fila.k, 0, fila.k * fila.height / 2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
     }
 
     // El icono va fuera del recorte: adentro pasa por una imagen y se ve borroso.

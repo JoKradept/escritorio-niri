@@ -1,8 +1,6 @@
 //@ pragma UseQApplication
 // DefaultEnv: si nucleo/reiniciar.sh ya puso otra escala (ajustes > Tamaño), gana esa.
 //@ pragma DefaultEnv QT_SCALE_FACTOR = 1.2
-// Qt no guarda en memoria una copia de cada imagen que ya esta en la grafica.
-//@ pragma DefaultEnv QSG_TRANSIENT_IMAGES = 1
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -126,4 +124,3 @@ ShellRoot {
         AjustesSistema {}
     }
 }
-

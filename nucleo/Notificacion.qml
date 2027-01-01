@@ -56,10 +56,15 @@ Item {
         const ruta = i.startsWith("file://") ? i : i.startsWith("/") ? "file://" + i : "";
         return /\.(png|jpe?g|webp|gif|bmp)$/i.test(ruta) ? ruta : "";
     }
-    readonly property string imagen: aviso?.image || iconoArchivo
+    // Lo que llega como foto puede ser el nombre de un icono (notify-send -i) o una ruta; Quickshell los da
+    // como "image://icon/...". Una ruta es foto, salvo que salga de las carpetas de iconos.
+    readonly property string deIcono: (aviso?.image || "").startsWith("image://icon/") ? aviso.image.slice(13) : ""
+    readonly property bool esFoto: deIcono.startsWith("/") && !/\/(icons|pixmaps)\//.test(deIcono)
+    readonly property string imagen: esFoto ? "file://" + deIcono : deIcono !== "" ? iconoArchivo : aviso?.image || iconoArchivo
     readonly property bool conImagen: imagen !== ""
     readonly property string icono: {
         const i = iconoArchivo !== "" ? "" : (aviso?.appIcon || "");
+        if (i === "" && deIcono !== "" && !esFoto) return aviso.image;
         return i === "" ? "" : i.startsWith("/") ? "file://" + i : i.startsWith("file:") ? i : Quickshell.iconPath(i, true);
     }
 
