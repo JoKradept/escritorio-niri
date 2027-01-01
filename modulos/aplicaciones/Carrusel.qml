@@ -45,11 +45,11 @@ Item {
             readonly property bool esGrupo: app === null && !esCuenta
             readonly property bool abierta: esGrupo && modelData.grupo === carrusel.v.abierto
             readonly property bool elegida: !esGrupo && modelData.clave === carrusel.v.elegida
-            readonly property real lugar: cambia.valor
-            Resorte { id: cambia; meta: carrusel.v.plano.pos[fila.index] ?? 0; animar: fila.viva; respuesta: 0.42; freno: 0.95; minimo: 0.3 }
-            readonly property real adentro: asoma.valor
-            Resorte { id: asoma; meta: fila.abierta ? 40 : fila.esGrupo ? 90 : fila.elegida ? 55 : fila.tocada ? 142 : 155; respuesta: 0.42; freno: 0.9 }
-            property bool tocada: false                 // con el raton encima se asoma un poco
+            // Las curvas de osu!: el lugar se acerca a la mitad cada 50 ms (Carousel), la sangria en 400 ms (Panel).
+            property real lugar: carrusel.v.plano.pos[fila.index] ?? 0
+            Behavior on lugar { enabled: fila.viva; NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutExpo } }
+            property real adentro: fila.abierta ? 35 : fila.esGrupo ? 135 : fila.elegida ? 55 : 155
+            Behavior on adentro { enabled: fila.viva; NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
             Llegada { id: llegada; distancia: 640; escalon: 42; respuesta: 0.55; freno: 0.95 }
             property bool viva: false
 
@@ -82,7 +82,6 @@ Item {
                     abierta: fila.abierta
                     margenDerecho: 44
                     activeFocusOnTab: false
-                    onEncimaChanged: fila.tocada = encima
                     onPulsada: if (!carrusel.v.segundoClic()) carrusel.v.alternarGrupo(fila.modelData.grupo)
                 }
             }
@@ -97,7 +96,6 @@ Item {
                     glifo: "󰃬"
                     tono: Tema.morado
                     elegida: fila.elegida
-                    onEncimaChanged: fila.tocada = encima
                     onPulsada: carrusel.v.tocar("=")
                 }
             }
@@ -120,7 +118,6 @@ Item {
                         insignia: fila.app.categoria
                         tono: Tema[fila.app.tono]
                         elegida: fila.elegida
-                        onEncimaChanged: fila.tocada = encima
                         // Una pildora por accion, como las dificultades; las huecas son sus ventanas
                         // abiertas y un clic va a ellas.
                         readonly property int nAcciones: fila.app.acciones.length + 1
@@ -148,9 +145,10 @@ Item {
                             Llegada { id: sale; distancia: 180; respuesta: 0.4; freno: 0.95 }
                             Component.onCompleted: { if (!carrusel.v.lista) { sale.escalon = 16; sale.respuesta = 0.3; } sale.entrar(index + 1); }
                             // La elegida sobresale (70); las otras quedan mas adentro (145).
-                            Resorte { id: sobresale; meta: (sub.elegida ? 70 : sub.encima ? 133 : 145) - 55; respuesta: 0.42; freno: 0.9 }
+                            property real sobresale: (elegida ? 70 : 145) - 55
+                            Behavior on sobresale { NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
                             // La curva a su propia altura; la de su tarjeta ya viene en `fila.x`.
-                            x: sobresale.valor + sale.corrida + carrusel.curvaEn(fila.y + y + height / 2) - carrusel.curvaEn(fila.y + 36)
+                            x: sobresale + sale.corrida + carrusel.curvaEn(fila.y + y + height / 2) - carrusel.curvaEn(fila.y + 36)
                             width: parent.width - x
                             texto: carrusel.v.nombreAccion(cual)
                             detalle: "con " + carrusel.v.programa(fila.app)

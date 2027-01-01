@@ -65,6 +65,7 @@ Singleton {
     FontLoader { source: "fuentes/Redonda-Medium.ttf" }
     FontLoader { source: "fuentes/Redonda-SemiBold.ttf" }
     FontLoader { source: "fuentes/Redonda-Bold.ttf" }
+    FontLoader { source: "fuentes/Redonda-Black.ttf" }
     FontLoader { id: letraCifras; source: "fuentes/Redonda-Cifras.ttf" }
     FontLoader { id: letraRango; source: "fuentes/Michroma.ttf" }
     // Tamano de Quicksand que se ve igual que uno de Torus en el codigo de osu!.

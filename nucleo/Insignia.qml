@@ -13,7 +13,9 @@ Item {
     property bool recta: false              // pildora sin inclinar, como las del carrusel de osu!
     property color tonoTexto: Tema.textoSobreColor
 
-    implicitWidth: fila.implicitWidth + (height < 16 ? 12 : 16)
+    // Rectas: las de estado (BeatmapSetOnlineStatusPill) y las de estrellas (StarRatingDisplay).
+    readonly property real k: height / 15.9
+    implicitWidth: fila.implicitWidth + (!recta ? 16 : mayusculas ? 8 : 14 * k)
     implicitHeight: 20
 
     Forma {
@@ -25,22 +27,30 @@ Item {
     Row {
         id: fila
         anchors.centerIn: parent
-        spacing: 4
-        Icono {
+        spacing: insignia.recta ? 3 * insignia.k : 4
+        Item {
             visible: insignia.icono !== ""
             anchors.verticalCenter: parent.verticalCenter
-            text: insignia.icono
-            tam: "chico"
-            scale: Math.min(1, insignia.height / 18)
-            tono: insignia.tonoTexto
+            width: insignia.recta ? 8 * insignia.k : elIcono.width
+            height: elIcono.height
+            Icono {
+                id: elIcono
+                anchors.centerIn: parent
+                text: insignia.icono
+                tam: "chico"
+                scale: insignia.recta ? 0.85 * insignia.k : Math.min(1, insignia.height / 18)      // el dibujo llena 6 decimos de su letra
+                tono: insignia.tonoTexto
+            }
         }
         Texto {
             anchors.verticalCenter: parent.verticalCenter
             text: insignia.mayusculas ? insignia.texto.toUpperCase() : insignia.texto
             tipo: "mini"
+            width: insignia.recta && !insignia.mayusculas ? Math.max(25 * insignia.k, implicitWidth) : implicitWidth
+            horizontalAlignment: Text.AlignHCenter
             font.weight: Font.Black
-            font.pixelSize: insignia.height < 16 ? insignia.height * 0.8 : Tema.tipos.mini.tam
-            font.letterSpacing: insignia.mayusculas ? 0.3 : 0
+            font.pixelSize: !insignia.recta ? Tema.tipos.mini.tam : Tema.letraOsu(insignia.mayusculas ? insignia.height - 1 : 14.4 * insignia.k)
+            font.letterSpacing: insignia.recta ? -0.45 : insignia.mayusculas ? 0.3 : 0
             tono: insignia.tonoTexto
         }
     }

@@ -1,10 +1,9 @@
 import QtQuick
 import qs.nucleo
 
-// Encabezado plegable del carrusel de osu! (los grupos A, B, C...): oscuro, con triangulos,
-// franja de color a la izquierda y cuantos hay en una pildora negra. `abierta`: la franja se
-// ensancha con una flecha y el fondo toma el tono.
-Item {
+// Encabezado de grupo del carrusel, como PanelGroup de osu!: orilla de color a la izquierda que se abre
+// con una flecha, nombre y cuantos lleva.
+PanelCarrusel {
     id: grupo
 
     property string titulo: ""
@@ -12,87 +11,49 @@ Item {
     property color tono: Tema.azul
     property bool abierta: false
     property real margenDerecho: 20         // lugar libre a la derecha de la pildora
-    readonly property bool encima: area.containsMouse
-    signal pulsada
 
-    implicitWidth: 420
-    implicitHeight: 45
+    implicitHeight: 54
+    activa: abierta
+    pestana: abierta ? 20 : 5
+    Behavior on pestana { NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
+    lomo: tono
+    orilla: tono
+    brillo: tono
+    compas: 2
+    desde: Tema.fondo
+    hasta: Tema.fondo
+    tinte: Tema.alfa(tono, abierta ? 0.4 : 0)
+    tinteAncho: 0.5
+    semilla: titulo
+    triCuantos: 1.2
+    triTono: abierta ? Tema.alfa(tono, 0.25) : Tema.fondoAlto
 
-    Rectangle {
-        anchors.fill: parent
-        radius: 10
-        color: grupo.tono
-        Icono {
-            x: (franja.ancho - width) / 2
-            anchors.verticalCenter: parent.verticalCenter
-            text: "󰅀"
-            tono: Tema.textoSobreColor
-            opacity: grupo.abierta ? 1 : 0
-            rotation: gira.valor
-            Resorte { id: gira; meta: grupo.abierta ? 0 : -90; tipo: "vivo" }
-            Behavior on opacity { Fundido {} }
-        }
+    Icono {
+        x: (grupo.pestana - width) / 2
+        anchors.verticalCenter: parent.verticalCenter
+        text: "󰅀"
+        tono: Tema.superficie
+        opacity: grupo.abierta ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
+    }
+    LetraSombra {
+        x: grupo.pestana + 10
+        anchors.verticalCenter: parent.verticalCenter
+        width: pildora.x - x - 10
+        text: grupo.titulo
+        osu: 18
+        peso: Font.Bold
+        font.letterSpacing: -0.5
     }
     Rectangle {
-        id: franja
-        readonly property real ancho: Math.max(3, abre.valor)
-        Resorte { id: abre; meta: grupo.abierta ? 26 : area.pressed ? 14 : area.containsMouse ? 10 : 6; tipo: "vivo" }
-        x: ancho
-        width: parent.width - x
-        height: parent.height
-        radius: 10
-        color: Tema.fondo
-
-        Rectangle {
-            anchors.fill: parent
-            radius: parent.radius
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: Tema.alfa(grupo.tono, 0.5) }
-                GradientStop { position: 1; color: Tema.alfa(grupo.tono, 0.15) }
-            }
-            opacity: grupo.abierta ? 1 : area.containsMouse ? 0.35 : 0
-            Behavior on opacity { Fundido {} }
-        }
-        Triangulos {
-            anchors.fill: parent
-            radio: parent.radius
-            semilla: grupo.titulo
-            relleno: false
-            tono: Tema.alfa(grupo.abierta ? grupo.tono : Tema.texto, grupo.abierta ? 0.4 : 0.1)
-            mover: true                 // siempre, como en osu!; fuera de la vista se detienen
-        }
-        Letra {
-            x: 12
-            anchors.verticalCenter: parent.verticalCenter
-            width: pildora.x - x - 10
-            text: grupo.titulo
-            osu: 18
-            peso: Font.Bold
-        }
-        Rectangle {
-            id: pildora
-            anchors.right: parent.right
-            anchors.rightMargin: grupo.margenDerecho
-            anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(50, numero.implicitWidth + 24)
-            height: 15
-            radius: 7.5
-            color: Qt.rgba(0, 0, 0, 0.7)
-            Texto { id: numero; anchors.centerIn: parent; text: grupo.cuantos; tipo: "mini"; font.weight: Font.Black; tono: "#ffffff" }
-        }
-        Suena { target: area }
-        MouseArea {
-            id: area
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: grupo.pulsada()
-        }
+        id: pildora
+        anchors.right: parent.right
+        anchors.rightMargin: grupo.margenDerecho
+        anchors.verticalCenter: parent.verticalCenter
+        width: 50
+        height: 14
+        radius: 7
+        color: Qt.rgba(0, 0, 0, 0.7)
+        LetraSombra { anchors.centerIn: parent; text: grupo.cuantos; osu: 14; peso: Font.Black; tono: "#ffffff" }
     }
-
-    // Teclado: Tab llega aqui; Enter o Espacio lo pulsa (ver Enfoque).
-    activeFocusOnTab: true
-    Keys.onPressed: e => Tema.tecla(e, grupo, () => { grupo.pulsada(); })
-    Enfoque {}
 }

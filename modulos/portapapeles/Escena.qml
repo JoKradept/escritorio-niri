@@ -159,12 +159,13 @@ PanelWindow {
                     readonly property bool elegida: modelData.clave === ventana.elegida
                     readonly property var clase: Clases.de(modelData)
                     property bool viva: false
-                    property bool tocada: false
-                    Resorte { id: cambia; meta: fila.index * carrusel.paso; animar: fila.viva; respuesta: 0.42; freno: 0.95 }
-                    Resorte { id: asoma; meta: fila.elegida ? 55 : fila.tocada ? 100 : 113; respuesta: 0.42; freno: 0.9 }
+                    property real lugar: fila.index * carrusel.paso
+                    Behavior on lugar { enabled: fila.viva; NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutExpo } }
+                    property real adentro: fila.elegida ? 55 : 155
+                    Behavior on adentro { enabled: fila.viva; NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
                     Llegada { id: llegada; distancia: 640; escalon: 42; respuesta: 0.55; freno: 0.95 }
-                    y: cambia.valor - rec.valor
-                    x: asoma.valor + llegada.corrida + Clases.curva(Math.max(0, Math.min(carrusel.height, y + 36)), carrusel.height)
+                    y: lugar - rec.valor
+                    x: adentro + llegada.corrida + Clases.curva(Math.max(0, Math.min(carrusel.height, y + 36)), carrusel.height)
                     width: carrusel.width - x + 12
                     height: 72
                     visible: y + height > 60 && y < carrusel.height - 30
@@ -198,7 +199,6 @@ PanelWindow {
                             // Un color copiado se muestra con su propio color.
                             tono: fila.modelData.clase === "color" ? fila.modelData.texto.trim() : Tema[fila.clase.tono]
                             elegida: fila.elegida
-                            onEncimaChanged: fila.tocada = encima
                             onPulsada: ventana.tocar(fila.modelData)
                         }
                     }

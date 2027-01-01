@@ -120,12 +120,12 @@ Lanzador {
                 const pos = [], alto = [];
                 let y = 0;
                 filas.forEach((f, i) => {
-                    // 72 la tarjeta, 45 cada accion y 3 entre ellas (BeatmapCarousel.SPACING).
-                    const h = f.cuenta ? 72 : f.app === null ? 45 : 72 + (i === indice ? (f.app.acciones.length + 1) * 48 : 0);
-                    if (i === indice && i > 0) y += 6;
+                    // 54 el grupo, 72 la tarjeta, 45 cada accion y 3 entre ellas (BeatmapCarousel.SPACING).
+                    const h = f.cuenta ? 72 : f.app === null ? 54 : 72 + (i === indice ? (f.app.acciones.length + 1) * 48 : 0);
                     pos.push(y); alto.push(h);
-                    // Las cerradas se enciman 3 px, como en osu!; la elegida deja lugar.
-                    y += h + (f.cuenta ? 6 : f.app === null ? (f.grupo === abierto ? 6 : 3) : i === indice ? 6 : -3);
+                    // GetSpacingBetweenPanels de osu!: las cerradas se enciman 3 px; un grupo y la elegida dejan 6.
+                    const sig = filas[i + 1];
+                    y += h + (!sig ? 0 : (f.app === null && !f.cuenta) !== (sig.app === null && !sig.cuenta) || i === indice || i + 1 === indice ? 6 : -3);
                 });
                 return { pos: pos, alto: alto, total: y };
             }

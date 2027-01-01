@@ -13,7 +13,7 @@ Row {
     property int maximo: 8
     property string icono: ""               // circulo de la izquierda (opcional)
     property bool pulsable: true
-    property bool chica: false              // las del carrusel: 5 x 10
+    property bool chica: false              // las del carrusel: 7 x 12, y las vacias 5 x 10 a media luz
     signal pulsado(int indice)
 
     readonly property int visibles: Math.min(maximo, elementos.length)
@@ -62,21 +62,22 @@ Row {
                 readonly property bool esActual: indice === tira.actual
                 readonly property color tono: dato.tono ?? Tema.azul
                 // El hueco entre pildoras es parte de la zona de clic: no hay puntos muertos.
-                width: pildora.width + (tira.chica ? 2 : 4)
+                width: pildora.width + (tira.chica ? 1 : 4)
                 height: parent.height
 
                 Rectangle {
                     id: pildora
+                    readonly property bool hueca: pieza.dato.vacio === true && !tira.chica
                     anchors.centerIn: parent
-                    width: Math.max(4, ancho.valor)
-                    height: alto.valor
-                    Resorte { id: ancho; meta: tira.chica ? (area.containsMouse ? 7 : 5) : pieza.esActual ? 20 : 8; tipo: "vivo" }
-                    Resorte { id: alto; meta: tira.chica ? (area.containsMouse ? 13 : 10) : area.pressed ? 12 : area.containsMouse ? 20 : 15; tipo: "vivo" }
-                    radius: 4
-                    color: pieza.dato.vacio ? Tema.alfa(pieza.tono, 0.12) : pieza.tono
-                    border.width: pieza.dato.vacio ? 1.5 : 0
+                    width: tira.chica ? (pieza.dato.vacio ? 5 : 7) : Math.max(4, ancho.valor)
+                    height: tira.chica ? (pieza.dato.vacio ? 10 : 12) : alto.valor
+                    Resorte { id: ancho; meta: pieza.esActual ? 20 : 8; tipo: "vivo" }
+                    Resorte { id: alto; meta: area.pressed ? 12 : area.containsMouse ? 20 : 15; tipo: "vivo" }
+                    radius: Math.min(4, width / 2)
+                    color: hueca ? Tema.alfa(pieza.tono, 0.12) : pieza.tono
+                    border.width: hueca ? 1.5 : 0
                     border.color: pieza.tono
-                    opacity: tira.actual < 0 || pieza.esActual || area.containsMouse ? 1 : 0.7
+                    opacity: tira.chica ? (pieza.dato.vacio ? 0.5 : 1) : tira.actual < 0 || pieza.esActual || area.containsMouse ? 1 : 0.7
                     Behavior on color { Tinte {} }
                     Behavior on opacity { Fundido {} }
                 }
