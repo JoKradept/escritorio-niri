@@ -133,7 +133,7 @@ Scope {
     readonly property bool hayPila: UPower.displayDevice?.isLaptopBattery ?? false
     readonly property real carga: UPower.displayDevice?.percentage ?? 0
 
-    function abrirModulo(nombre) { if (Paneles.activo === nombre) Paneles.activo = ""; else Paneles.abrir(nombre); }
+    function abrirModulo(nombre) { if (Paneles.activo === nombre) Paneles.quitar(nombre); else Paneles.abrir(nombre); }
     Component.onCompleted: Paneles.hayBarra = true
     Component.onDestruction: Paneles.hayBarra = false
     function gib(v) { return v.toFixed(v < 10 ? 1 : 0) + " GiB"; }

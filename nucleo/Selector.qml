@@ -150,7 +150,7 @@ Item {
     Rotulo { id: letrero; visible: selector.tarjeta; x: 9; y: 9; width: flecha.x - 14; texto: selector.etiqueta; tono: selector.habilitado ? Tema.panel.contenido : Tema.panel.borde }
     Row {
         id: cursorTexto
-        visible: selector.abierto && (selector.buscable || selector.busca !== "")
+        visible: selector.abierto && (selector.buscable && !selector.tarjeta || selector.busca !== "")
         anchors.left: tramoTitulo.right
         anchors.leftMargin: selector.tarjeta ? 9 : 16
         y: selector.tarjeta ? selector.height - 10 - height : (selector.height - height) / 2
@@ -205,7 +205,7 @@ Item {
         // Su borde derecho sigue la diagonal del borde derecho de la pildora; es justo del ancho de
         // toda la pildora (titulo y valor): su orilla de arriba coincide con la de abajo de la pildora.
         // Recta: cae justo debajo del borde de abajo de la pildora.
-        x: selector.width - width - (selector.listaRecta ? Tema.inclinacion * selector.height / 2 : k * (height / 2 + selector.height / 2 + 2))
+        x: selector.width - width - (selector.listaRecta ? selector.inclinacion * selector.height / 2 : k * (height / 2 + selector.height / 2 + 2))
         // Un clic en la pildora no cuenta como "afuera": lo maneja su MouseArea (abre/cierra).
         focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
@@ -215,7 +215,8 @@ Item {
         // Al abrir crece hacia abajo (`crece` 0 -> 1) mientras aparece, como en osu!; al cerrar se
         // recoge. El contenido ya tiene su alto final: solo se va destapando.
         readonly property real altoFinal: ajusta.valor
-        Resorte { id: ajusta; tipo: "agil"; animar: lista.opened; meta: Math.min(Math.max(30, vista.contentHeight) + lista.topPadding + lista.bottomPadding, 268) }
+        Resorte { id: ajusta; tipo: "agil"; animar: lista.opened; meta: Math.min(Math.max(30, vista.contentHeight) + 2 * lista.colchon + lista.topPadding + lista.bottomPadding, lista.tope) }
+        readonly property real tope: selector.tarjeta ? 200 : 268
         property real crece: 0
         height: altoFinal * crece
         NumberAnimation { id: abrirse; target: lista; property: "crece"; to: 1; duration: Movimiento.ms(300); easing.type: Easing.OutQuint }
@@ -225,11 +226,14 @@ Item {
         // Como osu!: renglones casi al ras de la orilla. La lista sin fondo conserva su hueco.
         readonly property real orilla: selector.listaSinFondo ? Tema.hueco : 2
         padding: selector.tarjeta ? 9 : orilla
+        topPadding: selector.tarjeta ? 2.5 : orilla
+        readonly property real colchon: selector.tarjeta ? 5.5 : 0     // se va con las opciones al desplazarlas
+        bottomPadding: topPadding
 
         readonly property real k: selector.listaRecta ? 0 : Tema.inclinacion
         // Recorrido horizontal a la altura `y` de la lista (medida desde arriba del popup).
         function recorrido(y) { return -k * (y - height / 2); }
-        readonly property bool desborda: vista.contentHeight + topPadding + bottomPadding > 269
+        readonly property bool desborda: vista.contentHeight + 2 * colchon + topPadding + bottomPadding > tope + 1
 
         enter: Transition {
             NumberAnimation { property: "opacity"; to: 1; duration: Movimiento.ms(300); easing.type: Easing.OutQuint }
@@ -284,6 +288,8 @@ Item {
                 width: recorte.width
                 height: Math.max(0, lista.altoFinal - lista.topPadding - lista.bottomPadding)
                 clip: true
+                topMargin: lista.colchon
+                bottomMargin: lista.colchon
                 model: selector.vistas
                 boundsBehavior: Flickable.StopAtBounds
                 spacing: selector.listaSinFondo ? Tema.hueco : 0
@@ -305,12 +311,12 @@ Item {
                     NumberAnimation { id: apagar; target: fila; property: "luz"; to: 0; duration: Movimiento.ms(600); easing.type: Easing.OutQuint }
 
                     width: vista.width
-                    height: selector.listaSinFondo ? 30 : 28
+                    height: selector.listaSinFondo ? 30 : selector.tarjeta ? 20 : 28
 
                   Item {
                     id: dentro
                     x: vista.holgura
-                    width: contenidoLista.width - (lista.desborda ? barraLista.reserva : 0)
+                    width: contenidoLista.width - (lista.desborda && !selector.tarjeta ? barraLista.reserva : 0)
                     height: parent.height
                     transform: Translate {
                         x: lista.recorrido(lista.topPadding + fila.y - vista.contentY + fila.height / 2)
@@ -349,7 +355,7 @@ Item {
                     Texto {
                         anchors.left: parent.left
                         anchors.right: marca.left
-                        anchors.leftMargin: 15
+                        anchors.leftMargin: selector.tarjeta ? 17 : 15
                         anchors.verticalCenter: parent.verticalCenter
                         text: fila.modelData.texto
                         font.pixelSize: selector.tarjeta ? Tema.letraOsu(16) : Tema.tipos.control.tam
@@ -394,19 +400,19 @@ Item {
                 visible: lista.desborda
                 opacity: Math.pow(Math.min(1, lista.crece), 5)      // llega con las opciones, no antes
                 x: recorte.holgura
-                width: contenidoLista.width
+                width: contenidoLista.width + (selector.tarjeta ? 5.5 : 0)
                 height: vista.height
                 readonly property real reserva: pulgar.grosor + 3
                 BarraScroll {
                     id: pulgar
                     anchors.fill: parent
-                    grosor: 7
+                    grosor: selector.tarjeta ? 9 : 7
                     minimoPulgar: 24
                     inclinacion: lista.k
                     conRiel: false          // osu! no dibuja el riel
                     recorrido: y => lista.recorrido(lista.topPadding + y)
-                    parte: vista.height / Math.max(1, vista.contentHeight)
-                    avance: vista.contentY / Math.max(1, vista.contentHeight - vista.height)
+                    parte: vista.height / Math.max(1, vista.contentHeight + 2 * lista.colchon)
+                    avance: (vista.contentY + lista.colchon) / Math.max(1, vista.contentHeight + 2 * lista.colchon - vista.height)
                     activa: vista.moving
                 }
             }

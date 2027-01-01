@@ -18,9 +18,14 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: saliendo ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: saliendo || tapada ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "escritorio-portapapeles"
     property bool saliendo: false       // lo pone Lanzador al cerrar
+    // Con los ajustes encima se corre un poco (SIDE_OVERLAY_OFFSET_RATIO).
+    readonly property bool tapada: Paneles.tapado("portapapeles")
+    onTapadaChanged: if (!tapada) enfocar()
+    property real corre: tapada ? 28.5 * u : 0
+    Behavior on corre { NumberAnimation { duration: Movimiento.ms(1000); easing.type: Easing.OutExpo } }
     mask: saliendo ? sinRaton : null
     Region { id: sinRaton }
     // Lo de atras, borroso como el fondo de la seleccion de canciones de osu!. Lo hace niri.
@@ -111,6 +116,7 @@ PanelWindow {
         width: ventana.anchoU
         height: 810
         y: ventana.franja > 0 ? -40 * ventana.u : 0
+        x: ventana.corre
         scale: ventana.u
         transformOrigin: Item.TopLeft
         focus: true

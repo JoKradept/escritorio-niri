@@ -76,7 +76,8 @@ Singleton {
         target: Paneles
         function onActivoChanged() {
             const a = Paneles.activo;
-            if (a !== "") sonidos.toca(a === "ajustes" ? "settings-pop-in" : sonidos.panel(a) + "-in");
+            if (a !== "" && a === Paneles.debajo) sonidos.toca(sonidos.panel(sonidos.antes) + "-out");
+            else if (a !== "") sonidos.toca(a === "ajustes" ? "settings-pop-in" : sonidos.panel(a) + "-in");
             else if (sonidos.antes !== "") sonidos.toca(sonidos.panel(sonidos.antes) + "-out");
             sonidos.antes = a;
         }

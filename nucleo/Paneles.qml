@@ -6,6 +6,11 @@ import Quickshell
 // Que panel esta abierto. Solo uno a la vez: abrir otro cierra el anterior.
 Singleton {
     property string activo: ""
+    // El menu o el portapapeles cuando los ajustes se abren encima: se queda a la vista, sin teclado, y vuelve al cerrarlos.
+    property string debajo: ""
+    onActivoChanged: if (activo !== "ajustes" && activo !== debajo) debajo = ""
+    function tapado(nombre) { return debajo === nombre && activo !== nombre; }
+    function quitar(nombre) { if (activo === nombre) activo = debajo === nombre ? "" : debajo; else if (debajo === nombre) activo = ""; }
     // Pedir que se abra otro panel (p. ej. desde un boton): lo atiende su Lanzador.
     signal pedido(string nombre)
     function abrir(nombre) { pedido(nombre); }

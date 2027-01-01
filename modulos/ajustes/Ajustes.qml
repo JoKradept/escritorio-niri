@@ -10,6 +10,7 @@ Lanzador {
     id: lanzador
     nombre: "ajustes"
     tarda: Movimiento.ms(600)
+    encima: true
     property string bloque: ""          // y en que bloque
     property real sitio: -1             // donde iba el desplazamiento al mudarse de pantalla
     onAbiertoChanged: if (!abierto) { sitio = -1; Secciones.destino = ""; Secciones.regreso = ""; }
@@ -97,6 +98,7 @@ Lanzador {
             subtitulo: "cambia el escritorio a tu gusto"
             conVolver: true
             onCerrar: lanzador.cerrar()
+            onSaliendoChanged: Paneles.bajoBarra = !saliendo || Paneles.debajo !== ""
             onVolver: Secciones.regreso !== "" ? Paneles.abrir(Secciones.regreso) : lanzador.cerrar()
 
             // Solo se carga el grupo que se ve; al escribir en el buscador, todos, de a poco. Cargar
@@ -134,7 +136,7 @@ Lanzador {
                 if (lanzador.sitio >= 0) lateral.irASitio(lanzador.sitio);
                 lanzador.sitio = -1;
             } }
-            Component.onCompleted: { NiriAjustes.releer(); llevar(lanzador.sitio < 0 ? Secciones.destino : lanzador.bloque); }
+            Component.onCompleted: { if (Paneles.debajo === "") { Paneles.modos = []; Paneles.bajoBarra = true; } NiriAjustes.releer(); llevar(lanzador.sitio < 0 ? Secciones.destino : lanzador.bloque); }
             Connections { target: Secciones; function onSaltar() { lateral.llevar(Secciones.destino); } }
             Connections { target: lanzador; function onMudando() { lanzador.sitio = lateral.sitio; lanzador.bloque = Secciones.actual; } }
             Connections { target: lanzador; function onAbiertoChanged() { if (lanzador.abierto) lateral.llevar(lanzador.sitio < 0 ? Secciones.destino : lanzador.bloque); } }

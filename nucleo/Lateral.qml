@@ -87,6 +87,7 @@ PanelWindow {
 
     screen: pantalla
     anchors { top: true; bottom: true; left: true; right: true }
+    margins.top: Paneles.hayBarra ? Tema.altoBarra(pantalla) : 0        // la barra se queda a la vista, como en osu!
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay

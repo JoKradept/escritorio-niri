@@ -14,6 +14,7 @@ Scope {
     property var pantalla: null
     // Si es true, el atajo con el panel ya abierto no lo cierra: emite `repetido`.
     property bool repite: false
+    property bool encima: false         // sobre el menu o el portapapeles abierto, sin cerrarlo
     signal repetido
 
     // Al cerrar, el panel sigue vivo un instante para irse con su animacion. Si se vuelve a
@@ -32,7 +33,7 @@ Scope {
     }
     function cerrar() {
         abierto = false;
-        if (Paneles.activo === nombre) Paneles.activo = "";
+        Paneles.quitar(nombre);
     }
     function alternar() {
         if (abierto && repite) repetido();
@@ -70,7 +71,9 @@ Scope {
                 lanzador.pantalla = lista.length ? lista[0] : null;
                 for (let i = 0; i < lista.length; i++)
                     if (lista[i].name === nombre) lanzador.pantalla = lista[i];
-                Paneles.pantalla = lanzador.pantalla ? lanzador.pantalla.name : "";
+                const aqui = lanzador.pantalla?.name ?? "";
+                Paneles.debajo = lanzador.encima && Paneles.bajoBarra && Paneles.pantalla === aqui ? Paneles.activo : "";
+                Paneles.pantalla = aqui;
                 Paneles.activo = lanzador.nombre;
                 lanzador.abierto = true;
             }
@@ -81,7 +84,7 @@ Scope {
     Connections {
         target: Paneles
         function onActivoChanged() {
-            if (Paneles.activo !== lanzador.nombre) lanzador.abierto = false;
+            if (Paneles.activo !== lanzador.nombre && Paneles.debajo !== lanzador.nombre) lanzador.abierto = false;
         }
         function onPedido(nombre) {
             if (nombre === lanzador.nombre) lanzador.abrir();

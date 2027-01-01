@@ -19,7 +19,7 @@ Scope {
     IpcHandler {
         target: "pantallas"
         function alternar(): void {
-            if (Paneles.activo === "ajustes" && Secciones.destino === "pantallas") Paneles.activo = "";
+            if (Paneles.activo === "ajustes" && Secciones.destino === "pantallas") Paneles.quitar("ajustes");
             else Secciones.abrir("pantallas");
         }
         function abrir(): void { Secciones.abrir("pantallas"); }
