@@ -47,6 +47,8 @@ Singleton {
     // haya alguna, quien se cierra al perder el cursor debe esperar.
     property int encimaDeTodo: 0
 
+    property bool arrastra: false       // se arrastra algo del panel abierto (el portapapeles): no se cierra
+
     property string pantalla: ""        // puerto donde esta el panel abierto
     property string preferida: ""       // a donde irse si su pantalla desaparece ("" = la primera)
     signal mudar(string puerto)         // pasar el panel abierto a otra pantalla

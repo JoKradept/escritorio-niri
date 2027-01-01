@@ -3,7 +3,8 @@ import Quickshell
 import Quickshell.Io
 
 // Lo que hay en la canasta: cosas que se arrastran o se pegan aqui para soltarlas luego en otra app. Se queda hasta quitarlo,
-// tambien al reiniciar. De un archivo solo se recuerda donde esta, salvo los de /tmp: esos se copian, porque se borran.
+// tambien al reiniciar. De un archivo solo se recuerda donde esta, salvo los de /tmp y los del portapapeles: esos se
+// copian, porque se borran.
 Scope {
     id: canasta
 
@@ -46,20 +47,22 @@ Scope {
         }
         e.accept(Qt.CopyAction);
         llego();
-        meter(urls, e.text);
+        meter(urls, e.text, e.getDataAsString("application/x-escritorio-nombre"));
     }
-    function meter(urls, texto) {
+    // `nombre`: el que tendra la copia (en el portapapeles los archivos se llaman por su md5).
+    function meter(urls, texto, nombre) {
         const copiar = [], suelto = texto.trim();
         const nuevas = urls.length > 0 ? urls.map(u => ({ tipo: u.startsWith("file:") ? "archivo" : "enlace", valor: u }))
                      : /^https?:\/\/\S+$/.test(suelto) ? [{ tipo: "enlace", valor: suelto }]
                      : suelto !== "" ? [{ tipo: "texto", valor: texto }] : [];
         const van = nuevas.filter(n => !cosas.some(c => c.valor === n.valor)).map((n, i) => {
             const id = Date.now() + "-" + i, de = n.tipo === "archivo" ? ruta(n.valor) : "";
-            if (!/^\/(var\/)?tmp\//.test(de)) return { id: id, tipo: n.tipo, valor: n.valor, propia: false };
-            copiar.push(de, carpeta + "/" + id);
-            return { id: id, tipo: "archivo", valor: aUrl(carpeta + "/" + id + "/" + de.replace(/\/+$/, "").split("/").pop()), propia: true };
+            if (de === "" || !nombre && !/^\/(var\/)?tmp\//.test(de)) return { id: id, tipo: n.tipo, valor: n.valor, propia: false };
+            const queda = (nombre || de.replace(/\/+$/, "")).split("/").pop();
+            copiar.push(de, carpeta + "/" + id, queda);
+            return { id: id, tipo: "archivo", valor: aUrl(carpeta + "/" + id + "/" + queda), propia: true };
         });
-        if (copiar.length > 0) copia.createObject(canasta, { van: van, command: ["sh", "-c", 'while [ $# -gt 0 ]; do mkdir -p "$2" && cp -r -- "$1" "$2/"; shift 2; done', "sh", ...copiar] });
+        if (copiar.length > 0) copia.createObject(canasta, { van: van, command: ["sh", "-c", 'while [ $# -gt 0 ]; do mkdir -p "$2" && cp -r -- "$1" "$2/$3"; shift 3; done', "sh", ...copiar] });
         else if (van.length > 0) poner([...van, ...cosas]);
     }
     // Lo copiado. Primero archivos, luego imagen (una copiada de una pagina trae tambien su enlace), y al final texto.

@@ -70,6 +70,17 @@ Lanzador {
             : ["sh", "-c", 'wl-copy < "$1"', "sh", cosa.archivo]);
         cerrar();
     }
+    // Lo que se lleva al arrastrarla (a la canasta: el portapapeles tapa lo demas). El texto de la lista puede venir cortado.
+    function paraLlevar(cosa) {
+        if (cosa.tipo === "imagen") return {
+            "text/uri-list": "file://" + cosa.archivo.split("/").map(encodeURIComponent).join("/") + "\r\n",
+            "application/x-escritorio-nombre": "imagen " + Qt.formatDateTime(new Date(cosa.cuando), "yyyy-MM-dd hh.mm.ss") + "." + cosa.ext
+        };
+        if (cosa.bytes === cosa.texto.length) return { "text/plain": cosa.texto };
+        entero.path = cosa.archivo;
+        return { "text/plain": entero.text() };
+    }
+    FileView { id: entero; blockAllReads: true; printErrors: false }
     function abrirEnlace(cosa) { Paneles.lanzar(["xdg-open", cosa.texto.trim()]); cerrar(); }
     function ponerFijas(lista) { fijas = lista; archivo.setText(JSON.stringify({ fijas: lista }) + "\n"); }
     function fijar(cosa) { ponerFijas(fijas.includes(cosa.clave) ? fijas.filter(k => k !== cosa.clave) : [...fijas, cosa.clave]); }

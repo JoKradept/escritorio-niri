@@ -20,12 +20,14 @@ with tempfile.TemporaryDirectory() as d:
         for i, t in enumerate(textos):
             esperado[f"{clase}{i}.txt"] = clase
             open(os.path.join(d, f"{clase}{i}.txt"), "w").write(t)
-    esperado["copiado.img"], esperado["foto.img"] = "svg", "imagen"
+    esperado["copiado.img"], esperado["foto.img"], esperado["foto2.img"] = "svg", "imagen", "imagen"
     open(os.path.join(d, "copiado.img"), "w").write(CASOS["svg"][1])
     open(os.path.join(d, "foto.img"), "wb").write(b"\x89PNG\r\n\x1a\n" + bytes(16))
+    open(os.path.join(d, "foto2.img"), "wb").write(b"\xff\xd8\xff" + bytes(16))
     leer = os.path.join(os.path.dirname(os.path.abspath(__file__)), "leer.py")
     for c in json.loads(subprocess.check_output([sys.executable, "-I", leer, d])):
         assert c["clase"] == esperado[c["clave"]], (c["clase"], esperado[c["clave"]], c["texto"])
+        assert c.get("ext") == {"foto.img": "png", "foto2.img": "jpg"}.get(c["clave"]), c["clave"]
         if c["clase"] == "json":
             assert json.loads(c["bonito"]) == json.loads(c["texto"]), c["bonito"]
         if c["clave"] == "html0.txt":

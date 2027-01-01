@@ -61,7 +61,7 @@ Cajon {
                 texto: "Todo junto"
                 detalle: "Arrastra las " + panel.vivas.length + " cosas a la vez"
                 pulsable: false
-                Asa { canasta: panel.canasta; cosas: panel.vivas }
+                Asa { dueno: panel.canasta; datos: () => panel.canasta.datos(panel.vivas) }
             }
         }
         Vivos {
@@ -85,7 +85,7 @@ Cajon {
                     sourceSize.width: 96
                     radio: 4
                 }
-                Asa { canasta: panel.canasta; cosas: fila.falta ? [] : [fila.modelData] }
+                Asa { enabled: !fila.falta; dueno: panel.canasta; datos: () => panel.canasta.datos([fila.modelData]) }
             }
         }
     }

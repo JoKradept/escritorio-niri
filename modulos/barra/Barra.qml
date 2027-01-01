@@ -228,7 +228,7 @@ Scope {
             Timer { id: asomada; interval: 3000; onTriggered: if (!pantalla.encima && pantalla.abierto === "") pantalla.llamada = false }
             Timer { id: pedida; property string que: ""; property var boton: null; interval: 120; onTriggered: pantalla.alternar(que, boton) }
             function alternar(que, boton) {
-                if (conMenu) Paneles.activo = "";      // la ventanita sale en lugar del menu
+                if (conMenu && !Paneles.arrastra) Paneles.activo = "";      // la ventanita sale en lugar del menu
                 if (abierto === que) { ir(""); return; }
                 // Un boton quitado en los ajustes no tiene lugar: la ventanita sale a la derecha.
                 ancla = boton.visible ? boton.mapToItem(null, boton.width / 2, 0).x : modelData.width;
@@ -782,13 +782,14 @@ Scope {
                 target: canasta
                 function onArrastraChanged() {
                     pantalla.sacando = canasta.arrastra && pantalla.abierto === "canasta";
-                    if (pantalla.sacando) { pantalla.ir(""); pantalla.llamada = false; }
+                    // El portapapeles abierto taparia la otra app.
+                    if (pantalla.sacando) { pantalla.ir(""); if (pantalla.conMenu) Paneles.activo = ""; pantalla.llamada = false; }
                 }
             }
             LazyLoader {
                 id: cesta
                 active: pantalla.abierto === "canasta" || pantalla.saliendo === "canasta" || pantalla.sacando
-                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: true; contenido: cCanasta; saliendo: pantalla.abierto !== "canasta" }
+                Tablero { onCerrar: pantalla.ir(""); screen: pantalla.modelData; ancla: pantalla.ancla; arriba: pantalla.alto; privada: true; sinTeclado: pantalla.conMenu; contenido: cCanasta; saliendo: pantalla.abierto !== "canasta" }
             }
             Component { id: cCanasta; Guardado { canasta: barra.cesto } }
             Component { id: cGrabando; Grabando { niri: wm; onCerrar: { pantalla.ir(""); pantalla.llamada = false; } } }

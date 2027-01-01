@@ -216,6 +216,7 @@ PanelWindow {
                             tono: fila.modelData.clase === "color" ? fila.modelData.texto.trim() : Tema[fila.clase.tono]
                             elegida: fila.elegida
                             onPulsada: ventana.tocar(fila.modelData)
+                            Asa { dueno: Paneles; datos: () => ventana.datos.paraLlevar(fila.modelData); foto: 0.6 }
                         }
                     }
                     MouseArea { anchors.fill: parent; acceptedButtons: Qt.MiddleButton; onClicked: ventana.borrar(fila.modelData) }

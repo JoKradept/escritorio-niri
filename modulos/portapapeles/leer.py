@@ -167,6 +167,16 @@ def medidas(ruta):
     return [0, 0]
 
 
+def extension(ruta):
+    """La de la imagen, por sus primeros bytes: aqui se guardan todas como .img."""
+    with open(ruta, "rb") as f:
+        c = f.read(12)
+    for inicio, ext in ((b"\xff\xd8", "jpg"), (b"GIF8", "gif"), (b"BM", "bmp"), (b"RIFF", "webp")):
+        if c.startswith(inicio):
+            return ext
+    return "avif" if c[4:12] == b"ftypavif" else "png"
+
+
 salida = []
 try:
     nombres = [n for n in os.listdir(carpeta) if not n.startswith(".")]
@@ -180,6 +190,7 @@ for n in nombres:
         if n.endswith(".img") and not svg_en_imagen(ruta, s.st_size):
             cosa["tipo"] = cosa["clase"] = "imagen"
             cosa["medidas"] = medidas(ruta)
+            cosa["ext"] = extension(ruta)
         else:
             with open(ruta, "rb") as f:
                 crudo = f.read()

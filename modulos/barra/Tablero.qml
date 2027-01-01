@@ -18,6 +18,7 @@ PanelWindow {
     property bool privada: false
     property Component contenido: null
     property bool saliendo: false
+    property bool sinTeclado: false         // lo sigue usando el panel de abajo
     readonly property bool encima: (zona.hovered || (item?.recibe ?? false)) && !saliendo      // `recibe`: le arrastran algo encima
     signal cerrar
 
@@ -36,7 +37,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "escritorio-barra-panel" + (privada ? "-privado" : "")
     // Toma el teclado mientras esta abierta: Tab recorre los controles, Esc la cierra.
-    WlrLayershell.keyboardFocus: saliendo ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: saliendo || sinTeclado ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
     mask: Region { item: tablero.saliendo ? null : marco }
 
     // Entrar y salir como los de osu! (PopIn y PopOut de NotificationOverlay, LoginOverlay y NowPlayingOverlay).
