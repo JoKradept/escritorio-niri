@@ -69,7 +69,7 @@ ShellRoot {
     }
     LazyLoader {
         active: raiz.activos.audio === true
-        Anillos {}
+        AvisoVolumen {}
     }
     LazyLoader {
         active: raiz.activos.paleta === true
