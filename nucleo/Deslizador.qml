@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import qs.nucleo
 
 // Barra para valores de 0 a `maximo` (volumen, brillo...), estilo osu!:
@@ -306,15 +305,15 @@ Item {
             }
         }
 
-        layer.enabled: !deslizador.pildora
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: deslizador.tono
-            shadowBlur: 0.6
-            shadowHorizontalOffset: 0
-            shadowVerticalOffset: 0
-            shadowOpacity: deslizador.activo && !deslizador.apagado ? 0.9 : 0
-            Behavior on shadowOpacity { Fundido {} }
+        Sombra {
+            z: -1
+            anchors.fill: parent
+            visible: !deslizador.pildora && opacity > 0
+            radio: parent.radius
+            difuso: 19.2
+            tono: deslizador.tono
+            opacity: deslizador.activo && !deslizador.apagado ? 0.9 : 0
+            Behavior on opacity { Fundido {} }
         }
     }
 

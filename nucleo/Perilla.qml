@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Shapes
 import QtQuick.Effects
 import qs.nucleo
 
@@ -41,16 +40,15 @@ Item {
     implicitHeight: tamano
 
     // Brillo alrededor cuando esta resaltada
-    Rectangle {
+    Sombra {
         anchors.fill: circulo
-        radius: width / 2
-        color: "transparent"
-        border.width: Math.max(6, perilla.tamano * 0.06)
-        border.color: perilla.tono
+        radio: width / 2
+        grosor: Math.max(6, perilla.tamano * 0.06)
+        difuso: 32
+        tono: perilla.tono
         opacity: perilla.resaltada ? 0.6 : 0
+        visible: opacity > 0
         Behavior on opacity { Fundido {} }
-        layer.enabled: true
-        layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 32 }
     }
 
     Rectangle {
@@ -72,40 +70,24 @@ Item {
         }
         Apriete { id: brinco; objetivo: circulo }
 
-        // Arco del valor (sin riel, como osu!)
-        Shape {
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-            // Brillo del arco: suave en reposo, del tono y mas fuerte con el raton encima.
-            layer.enabled: true
-            layer.samples: 4
-            layer.effect: MultiEffect {
-                shadowEnabled: !perilla.anillo; shadowColor: perilla.resaltada ? perilla.tono : Tema.girar("#cfe6ee"); shadowBlur: 0.6
-                shadowHorizontalOffset: 0; shadowVerticalOffset: 0; shadowOpacity: perilla.resaltada ? 1 : 0.45
-            }
-            ShapePath {     // riel, solo del anillo
-                fillColor: "transparent"
-                strokeColor: perilla.anillo ? Tema.gris("#394246") : "transparent"
-                strokeWidth: perilla.tamano * 0.08
-                PathAngleArc {
-                    centerX: circulo.width / 2; centerY: circulo.height / 2
-                    radiusX: circulo.width * 0.42; radiusY: radiusX
-                    startAngle: 0
-                    sweepAngle: 360
-                }
-            }
-            ShapePath {
-                fillColor: "transparent"
-                strokeColor: perilla.anillo && sigue.valor < 0.005 ? "transparent" : perilla.colorArco
-                strokeWidth: perilla.anillo ? perilla.tamano * 0.08 : Math.max(2, perilla.tamano * 0.016)
-                capStyle: perilla.anillo ? ShapePath.RoundCap : ShapePath.FlatCap
-                PathAngleArc {
-                    centerX: circulo.width / 2; centerY: circulo.height / 2
-                    radiusX: circulo.width * (perilla.anillo ? 0.42 : 0.3825); radiusY: radiusX
-                    startAngle: perilla.anillo ? -90 : 90
-                    sweepAngle: (perilla.anillo ? 360 : 270) * Math.max(0.001, Math.min(1, sigue.valor))
-                }
-            }
+        // Arco del valor (sin riel, como osu!), con brillo: suave en reposo, del tono y mas fuerte con el raton encima.
+        ShaderEffect {
+            x: -margen
+            y: -margen
+            width: lado + 2 * margen
+            height: width
+            fragmentShader: Qt.resolvedUrl("sombras/arco.frag.qsb")
+            readonly property real lado: perilla.tamano
+            readonly property real margen: 12
+            readonly property real radio: lado * (perilla.anillo ? 0.42 : 0.3825)
+            readonly property real grosor: perilla.anillo ? lado * 0.08 : Math.max(2, lado * 0.016)
+            readonly property real inicio: (perilla.anillo ? -90 : 90) * Math.PI / 180
+            readonly property real giro: (perilla.anillo ? 2 : 1.5) * Math.PI * Math.max(0.001, Math.min(1, sigue.valor))
+            readonly property real redondo: perilla.anillo ? 1 : 0
+            readonly property real difuso: 19.2
+            readonly property color tono: perilla.anillo && sigue.valor < 0.005 ? "transparent" : perilla.colorArco
+            readonly property color riel: perilla.anillo ? Tema.gris("#394246") : "transparent"
+            readonly property color brillo: perilla.anillo ? "transparent" : Tema.alfa(perilla.resaltada ? perilla.tono : Tema.girar("#cfe6ee"), perilla.resaltada ? 1 : 0.45)
         }
 
         Resorte { id: sigue; meta: perilla.valor; tipo: "seco"; respuesta: 0.28 }

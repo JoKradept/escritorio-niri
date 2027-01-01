@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import qs.nucleo
 
 // Tarjeta con imagen, como las canciones del carrusel de osu! (PanelBeatmapSet): la imagen de fondo
@@ -36,18 +35,16 @@ Item {
     implicitHeight: 72
 
     // Orilla: sombra normal, o brillo si es la elegida.
-    Rectangle {
+    Sombra {
         anchors.fill: marco
         anchors.margins: -1.5
-        radius: marco.radius + 1.5
-        color: "transparent"
-        border.width: 4
-        border.color: tarjeta.contorno
+        radio: marco.radius + 1.5
+        grosor: 4
+        difuso: 6
+        tono: tarjeta.contorno
         opacity: tarjeta.elegida ? 0.8 : 0
         visible: opacity > 0
         Behavior on opacity { Fundido {} }
-        layer.enabled: visible
-        layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 6 }
     }
 
     Rectangle {

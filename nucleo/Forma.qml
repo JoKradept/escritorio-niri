@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import qs.nucleo
 
 // Fondo inclinado a la derecha (paralelogramo, estilo osu!). Lo usan todos los controles.
@@ -14,14 +13,13 @@ Rectangle {
     // Sombra oscura debajo (controles que flotan sobre una imagen, como en osu!).
     property bool sombra: false
 
-    layer.enabled: sombra
-    layer.effect: MultiEffect {
-        shadowEnabled: true
-        shadowColor: "#000000"
-        shadowOpacity: 0.55
-        shadowBlur: 0.55
-        shadowHorizontalOffset: 0
-        shadowVerticalOffset: 3
+    Loader {
+        active: forma.sombra
+        z: -1
+        y: 3
+        width: parent.width
+        height: parent.height
+        sourceComponent: Sombra { radio: forma.radius; difuso: 17.6; tono: Qt.rgba(0, 0, 0, 0.55) }
     }
 
     radius: Tema.radioForma

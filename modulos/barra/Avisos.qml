@@ -84,7 +84,7 @@ Scope {
         retenidos = si ? [...retenidos.filter(x => x !== n.id), n.id] : retenidos.filter(x => x !== n.id);
         if (!si) llegadas[n.id] = Date.now();
     }
-    function cerrar(n) { quitar(n); n.dismiss(); }
+    function cerrar(n) { quitar(n); if (lista.includes(n)) n.dismiss(); }     // su app pudo retirarla antes
     function cerrarGrupo(app) { for (const n of lista.filter(x => (x.appName || "Sistema").replace(/ \(deleted\)$/, "") === app)) n.dismiss(); }
     // Borrarlas despues de `ms`, cuando ya se fueron de la vista. Vive aqui y no en el panel: si el
     // panel se cierra antes, igual se borran. Solo esas: las que lleguen mientras tanto se quedan.

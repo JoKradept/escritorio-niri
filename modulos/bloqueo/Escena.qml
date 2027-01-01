@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
-import Quickshell.Widgets
 import qs.nucleo
 
 // Lo que se ve bloqueado: la galleta con la hora encima, la musica abajo y, arriba, solo las
@@ -152,15 +151,16 @@ FocusScope {
             height: 108
             radius: 14
             color: Tema.alfa(Tema.gris("#2b2f31"), 0.94)
-            ClippingRectangle {
+            Foto {
                 x: 14
                 anchors.verticalCenter: parent.verticalCenter
                 width: 80
                 height: 80
-                radius: 10
+                radio: 10
                 color: Tema.superficie
-                Icono { anchors.centerIn: parent; text: "󰝚"; tono: Tema.rosa; font.pixelSize: 40 }
-                Image { anchors.fill: parent; source: musica.suena?.trackArtUrl ?? ""; fillMode: Image.PreserveAspectCrop; sourceSize.height: 160; asynchronous: true }
+                source: musica.suena?.trackArtUrl ?? ""
+                sourceSize.height: 160
+                Icono { visible: parent.status !== Image.Ready; anchors.centerIn: parent; text: "󰝚"; tono: Tema.rosa; font.pixelSize: 40 }
             }
             Column {
                 x: 190

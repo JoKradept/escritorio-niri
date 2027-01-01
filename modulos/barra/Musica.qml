@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Widgets
 import Quickshell.Services.Mpris
 import qs.nucleo
 
@@ -25,19 +24,16 @@ Item {
         Behavior on color { Tinte {} }
     }
 
-    ClippingRectangle {
+    Foto {
         id: portada
         x: 6
         anchors.verticalCenter: parent.verticalCenter
         width: 30
         height: 30
-        radius: 5
+        radio: 5
         color: Tema.superficie
-        IconImage {
-            anchors.fill: parent
-            source: musica.reproductor?.trackArtUrl ?? ""
-            visible: source != ""
-        }
+        source: musica.reproductor?.trackArtUrl ?? ""
+        sourceSize: Qt.size(30, 30)
         Icono {
             anchors.centerIn: parent
             visible: !(musica.reproductor?.trackArtUrl)

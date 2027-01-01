@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Widgets
 import Quickshell.Services.Mpris
 import qs.nucleo
 
@@ -49,24 +48,18 @@ Cajon {
             }
             Triangulos { anchors.fill: parent; radio: 5; semilla: panel.reproductor?.trackTitle ?? "musica"; cantidad: 12; tono: Qt.rgba(1, 1, 1, 0.09); mover: true }
         }
-        ClippingRectangle {
+        Foto {
+            id: portada
             anchors.fill: parent
-            radius: 5
-            color: "transparent"
-            Image {
-                id: portada
-                anchors.fill: parent
-                source: panel.reproductor?.trackArtUrl ?? ""
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                sourceSize.width: 800
-                opacity: status === Image.Ready ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 400 } }
-                Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.42) }
-            }
-            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 55; color: Qt.rgba(0, 0, 0, 0.5) }
+            radio: 5
+            source: panel.reproductor?.trackArtUrl ?? ""
+            sourceSize.width: 800
+            opacity: status === Image.Ready ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 400 } }
+            Rectangle { anchors.fill: parent; radius: 5; color: Qt.rgba(0, 0, 0, 0.42) }
         }
-        Item {      // fuera del recorte: lo que se mueve ahi dentro se dibuja dos veces
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 55; bottomLeftRadius: 5; bottomRightRadius: 5; color: Qt.rgba(0, 0, 0, 0.5) }
+        Item {
             anchors.fill: parent
 
             Marquesina {

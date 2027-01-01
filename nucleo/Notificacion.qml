@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
@@ -284,20 +283,15 @@ Item {
                 elide: Text.ElideRight
             }
             // La imagen, recortada; clic: a pantalla completa.
-            ClippingRectangle {
+            Foto {
                 visible: tarjeta.conImagen && !tarjeta.plegada
                 Layout.fillWidth: true
                 Layout.preferredHeight: 84
                 Layout.topMargin: 2
-                radius: 5
+                radio: 5
                 color: Tema.fondo
-                Image {
-                    anchors.fill: parent
-                    source: tarjeta.conImagen ? tarjeta.imagen : ""
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    sourceSize.width: 600
-                }
+                source: tarjeta.conImagen ? tarjeta.imagen : ""
+                sourceSize.width: 600
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -449,12 +443,20 @@ Item {
                 readonly property real derecha: width - 30
                 MouseArea { anchors.fill: parent }       // que el clic adentro no cierre
 
-                // Fondo, con sombra.
+                // Fondo, con sombra. Solo la de la orilla inclinada se ve: lo demas queda fuera de la pantalla.
+                readonly property real cae: sesgo / Math.max(1, height)
+                Sombra {
+                    x: -6
+                    y: -60
+                    width: detalle.width + 200
+                    height: detalle.height + 120
+                    difuso: 32
+                    tono: Qt.rgba(0, 0, 0, 0.6)
+                    transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -detalle.cae, 0, detalle.sesgo + 60 * detalle.cae, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                }
                 Shape {
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer
-                    layer.enabled: true
-                    layer.effect: MultiEffect { shadowEnabled: true; shadowColor: "#000000"; shadowOpacity: 0.6; shadowBlur: 1; shadowHorizontalOffset: -6 }
                     ShapePath {
                         strokeWidth: -1
                         fillColor: Tema.fondoGrupo
@@ -468,60 +470,32 @@ Item {
 
                 // ---- cabecera: color de la app (y la imagen, si trae), recortada a la diagonal
                 Item {
-                    id: fondoCabecera
                     width: detalle.width
                     height: detalle.altoCabecera
-                    visible: false
-                    layer.enabled: true
-                    Rectangle {
+                    clip: true
+                    Foto { id: fotoCabecera; visible: false; source: tarjeta.conImagen ? tarjeta.imagen : ""; sourceSize.width: 900 }
+                    ShaderEffect {
                         anchors.fill: parent
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0; color: Qt.darker(tarjeta.tono, 1.6) }
-                            GradientStop { position: 1; color: Qt.darker(tarjeta.tono, 2.6) }
-                        }
+                        fragmentShader: Qt.resolvedUrl("sombras/cabecera.frag.qsb")
+                        readonly property vector2d tamano: Qt.vector2d(width, height)
+                        readonly property vector2d recorte: fotoCabecera.parte(width, height)
+                        readonly property real sesgo: detalle.sesgo
+                        readonly property real cae: detalle.cae
+                        readonly property color tono0: Qt.darker(tarjeta.tono, 1.6)
+                        readonly property color tono1: Qt.darker(tarjeta.tono, 2.6)
+                        readonly property var foto: fotoCabecera.imagen
                     }
-                    Triangulos { anchors.fill: parent; semilla: tarjeta.app; tono: Tema.alfa(tarjeta.tono, 0.22); mover: true; cantidad: 10 }
-                    Image {
-                        anchors.fill: parent
-                        visible: tarjeta.conImagen
-                        source: tarjeta.conImagen ? tarjeta.imagen : ""
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        sourceSize.width: 900
-                        opacity: 0.35
+                    Triangulos {
+                        x: detalle.sesgo
+                        width: detalle.width
+                        height: parent.height
+                        sesgo: detalle.cae
+                        semilla: tarjeta.app
+                        tono: Tema.alfa(tarjeta.tono, tarjeta.conImagen ? 0.14 : 0.22)
+                        mover: true
+                        cantidad: 10
+                        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -detalle.cae, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                     }
-                    Rectangle {
-                        anchors.fill: parent
-                        gradient: Gradient {
-                            GradientStop { position: 0.35; color: "transparent" }
-                            GradientStop { position: 1; color: Tema.alfa("#000000", 0.45) }
-                        }
-                    }
-                }
-                Shape {
-                    id: mascaraCabecera
-                    width: detalle.width
-                    height: detalle.altoCabecera
-                    visible: false
-                    layer.enabled: true
-                    preferredRendererType: Shape.CurveRenderer
-                    ShapePath {
-                        strokeWidth: -1
-                        fillColor: "white"
-                        startX: detalle.sesgo; startY: 0
-                        PathLine { x: detalle.width; y: 0 }
-                        PathLine { x: detalle.width; y: detalle.altoCabecera }
-                        PathLine { x: detalle.orilla(detalle.altoCabecera); y: detalle.altoCabecera }
-                        PathLine { x: detalle.sesgo; y: 0 }
-                    }
-                }
-                MultiEffect {
-                    width: detalle.width
-                    height: detalle.altoCabecera
-                    source: fondoCabecera
-                    maskEnabled: true
-                    maskSource: mascaraCabecera
                 }
                 // Raya de color en la base de la cabecera.
                 Shape {
@@ -590,7 +564,8 @@ Item {
                     id: tituloDetalle
                     x: detalle.orilla(y + height / 2) + 28
                     y: detalle.altoCabecera - height - 18
-                    width: detalle.derecha - x - (avatarDetalle.visible ? avatarDetalle.width + 16 : 0)
+                    // Con la x de dos renglones: si usara la suya, el ancho y el alto se pedirian uno al otro.
+                    width: detalle.derecha - detalle.orilla(detalle.altoCabecera - 18 - font.pixelSize * 1.4) - 28 - (avatarDetalle.visible ? avatarDetalle.width + 16 : 0)
                     text: tarjeta.aviso?.summary || tarjeta.app
                     font.pixelSize: capa.width < 700 ? 22 : 28
                     font.weight: Font.Black
@@ -642,19 +617,14 @@ Item {
                             visible: tarjeta.conImagen
                             x: detalle.orilla(vistaDetalle.y + y + 120) + 28
                             width: detalle.derecha - x
-                            height: Math.min(340, width * (fotoDetalle.implicitWidth > 0 ? fotoDetalle.implicitHeight / fotoDetalle.implicitWidth : 0.56))
-                            ClippingRectangle {
+                            height: Math.min(340, width * (fotoDetalle.medida.width > 0 ? fotoDetalle.medida.height / fotoDetalle.medida.width : 0.56))
+                            Foto {
+                                id: fotoDetalle
                                 anchors.fill: parent
-                                radius: Tema.radio
+                                radio: Tema.radio
                                 color: Tema.fondoAlto
-                                Image {
-                                    id: fotoDetalle
-                                    anchors.fill: parent
-                                    source: tarjeta.conImagen ? tarjeta.imagen : ""
-                                    fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
-                                    mipmap: true
-                                }
+                                source: tarjeta.conImagen ? tarjeta.imagen : ""
+                                mipmap: true
                             }
                             Rectangle {
                                 anchors.right: parent.right
@@ -720,7 +690,7 @@ Item {
                         spacing: 8
                         AccionNota { texto: tarjeta.principal?.text && tarjeta.principal.text !== "Activate" ? tarjeta.principal.text : "Abrir"
                                      icono: "󰏌"; fuerte: true; tono: tarjeta.tono; implicitHeight: 40
-                                     implicitWidth: Math.max(130, implicitWidth)
+                                     width: Math.max(130, implicitWidth)
                                      onPulsado: { ventana.active = false; tarjeta.abrir(); } }
                         Repeater {
                             model: tarjeta.acciones
