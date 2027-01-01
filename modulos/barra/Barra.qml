@@ -457,7 +457,6 @@ Scope {
                             BotonArriba {
                                 visible: barra.ver("fijar") && pantalla.nombre === barra.dondeFija
                                 icono: barra.fija ? "󰐃" : "󰤱"
-                                escala: 0.8
                                 texto: barra.fija ? "soltar la barra" : "fijar la barra"
                                 detalle: barra.fija ? "se esconderá al quitar el ratón" : "se queda siempre a la vista"
                                 tonoReposo: barra.fija ? Tema.acento : "#ffffff"

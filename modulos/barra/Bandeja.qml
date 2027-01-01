@@ -61,6 +61,7 @@ Row {
     // Al final, para que no se mueva de debajo del cursor al abrirse.
     BotonArriba {
         implicitWidth: 28
+        escala: 1                           // la flechita, chica
         icono: bandeja.abierta ? "󰅂" : "󰅁"
         texto: bandeja.abierta ? "ocultar" : "segundo plano"
         detalle: iconos.count + (iconos.count === 1 ? " app abierta" : " apps abiertas")

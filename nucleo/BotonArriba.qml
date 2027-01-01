@@ -9,7 +9,11 @@ Item {
     id: boton
 
     property string icono: ""
-    property real escala: 1                 // del icono: los hay que llenan mas su cuadro
+    // La letra de iconos dibuja unos mas grandes que otros: se mide el dibujo y todos quedan con 18 en su lado mayor.
+    property real escala: 18 / Math.max(1, dibujo.width, dibujo.height)
+    readonly property rect dibujo: medida.tightBoundingRect
+    TextMetrics { id: medida; text: boton.icono; font: pinta.font }
+    FontMetrics { id: renglon; font: pinta.font }
     property string texto: ""
     property string detalle: ""
     property string atajo: ""
@@ -64,6 +68,12 @@ Item {
         Icono {
             anchors.verticalCenter: parent.verticalCenter
             text: boton.icono
+            id: pinta
+            // Centrado por su dibujo, no por su renglon.
+            transform: Translate {
+                x: (medida.advanceWidth / 2 - boton.dibujo.x - boton.dibujo.width / 2) * boton.escala
+                y: (renglon.height / 2 - renglon.ascent - boton.dibujo.y - boton.dibujo.height / 2) * boton.escala
+            }
             scale: boton.escala
             tam: "grande"
             tono: boton.activo ? boton.tono : boton.tonoReposo
