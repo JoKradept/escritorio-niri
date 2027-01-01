@@ -55,6 +55,7 @@ Item {
                                    : b[orden] - a[orden] || b.ram - a.ram).slice(0, 60);
     }
     readonly property var mapa: { const m = {}; for (const p of filas) m[p.id] = p; return m; }
+    readonly property var lugares: { const m = {}; filas.forEach((p, i) => m[p.id] = i); return m; }
     function nombreDe(p) { return p.app ? appDe(p)?.nombre ?? p.app : ambito === "apps" ? appDe(p)?.nombre ?? p.nombre : p.nombre; }
 
     // Como calificacion: mientras menos gasta, mejor letra (y color).
@@ -107,45 +108,72 @@ Item {
         readonly property int alcanza: Math.ceil((Math.max(rueda.valor, rueda.meta) + height) / 54) + 2
         // Entran como en osu!: 20 px y 300 ms, una cada 30 ms. Las que se crean al bajar ya estan en su lugar.
         property double desde: 0
+        property bool vacia: true           // los datos tardan: la tanda cuenta desde el primer renglon
+        property int antes: 0               // los que habia antes de bajar
+        signal entrar
         function renovar() { desde = Date.now(); }
-        Connections { target: vista; function onAmbitoChanged() { tabla.renovar(); } }
-        onAlcanzaChanged: hechos = Math.max(hechos, alcanza)
-        Component.onCompleted: { renovar(); hechos = Math.max(hechos, alcanza); }
+        Connections {
+            target: vista
+            function onAmbitoChanged() { tabla.renovar(); }
+            function onActivaChanged() { if (vista.activa) { tabla.renovar(); tabla.entrar(); } }
+            function onFilasChanged() { if (vista.filas.length === 0) tabla.vacia = true; }
+        }
+        onAlcanzaChanged: { antes = hechos; hechos = Math.max(hechos, alcanza); }
+        Component.onCompleted: hechos = Math.max(hechos, alcanza)
+        Salientes { id: salientes; lista: vista.filas.slice(0, tabla.hechos).map(p => ({ clave: p.id })) }
         Recorrido { id: rueda; porMuesca: 108; maximo: Math.max(0, vista.filas.length * 54 + 155 - tabla.height); onMaximoChanged: if (meta > maximo) meta = maximo }
         Item {
             anchors.fill: parent
             clip: true
             Repeater {
                 // Solo los nombres: con los datos, cada muestra crearia de nuevo los renglones.
-                model: ScriptModel { values: vista.filas.slice(0, tabla.hechos).map(p => p.id) }
+                model: ScriptModel { values: salientes.mostradas; objectProp: "clave" }
                 Puesto {
                     id: uno
-                    required property string modelData
+                    required property var modelData
                     required property int index
-                    readonly property var actual: vista.mapa[modelData] ?? null
+                    readonly property string clave: modelData.clave
+                    readonly property var actual: vista.mapa[clave] ?? null
+                    // Se termino o ya no cabe: se va desde donde estaba, con su numero.
+                    readonly property bool fuera: actual === null
+                    property int ultimo: 0
+                    readonly property int renglon: vista.lugares[clave] ?? ultimo     // `index` pasa por otros lugares al reordenar
+                    onRenglonChanged: ultimo = renglon
+                    property real sale: fuera ? 1 : 0
+                    Behavior on sale { NumberAnimation { duration: Movimiento.ms(120); easing.type: Easing.OutQuad } }
+                    enabled: !fuera
                     onActualChanged: if (actual) p = actual
                     // Los que no se ven cambian de lugar sin animarse.
-                    readonly property bool cerca: Math.abs(uno.index * 54 - rueda.meta - tabla.height / 2) < tabla.height / 2 + 54
-                    property real lugar: 5 + index * 54
+                    readonly property bool cerca: Math.abs(uno.renglon * 54 - rueda.meta - tabla.height / 2) < tabla.height / 2 + 54
+                    property real lugar: 5 + renglon * 54
                     Behavior on lugar { enabled: uno.visible || uno.cerca; NumberAnimation { duration: Movimiento.ms(300); easing.type: Easing.OutQuint } }
                     y: lugar - rueda.valor
-                    x: vista.derecha + 2 - width - vista.k * (vista.arriba + tabla.y + y + height / 2) - 20 * (1 - entra)
+                    x: vista.derecha + 2 - width - vista.k * (vista.arriba + tabla.y + y + height / 2) - 20 * (1 - entra) - 10 * sale
                     visible: y > -height && y < tabla.height
                     // Se desvanece de arriba abajo al tocar una orilla de la lista; arriba, mas mientras mas se ha bajado.
                     readonly property real orilla: Math.min(50, Math.log10(Math.max(rueda.valor, 0) + 1) * 50)
                     velo: y + 50 >= tabla.height ? Qt.vector2d(Math.min(1, 1 - (y - tabla.height) / 50), 1 - (y + 50 - tabla.height) / 50)
                         : y < orilla ? Qt.vector2d(1 - (orilla - y) / 50, Math.min(1, 1 - (orilla - y - 50) / 50)) : Qt.vector2d(1, 1)
                     property real entra: 1
-                    opacity: entra
+                    opacity: entra * (1 - sale)
+                    property int espera: 0
+                    function llegar(ms) { if (!Movimiento.anima) return; espera = ms; entra = 0; entrada.restart(); }
+                    Connections { target: tabla; function onEntrar() { uno.llegar(200 + 30 * Math.max(0, uno.index - Math.floor(rueda.valor / 54))); } }
                     SequentialAnimation {
                         id: entrada
-                        PauseAnimation { duration: Movimiento.ms(200 + 30 * uno.index) }
+                        PauseAnimation { duration: Movimiento.ms(uno.espera) }
                         NumberAnimation { target: uno; property: "entra"; to: 1; duration: Movimiento.ms(300); easing.type: Easing.OutQuint }
                     }
-                    Component.onCompleted: { p = actual; if (Date.now() - tabla.desde < 500 && Movimiento.anima) { entra = 0; entrada.start(); } }
-                    puesto: "#" + (index + 1)
-                    propia: modelData === vista.elegido
-                    onPulsada: vista.elegido = propia ? "" : modelData
+                    Component.onCompleted: {
+                        p = actual;
+                        ultimo = renglon;
+                        if (tabla.vacia) { tabla.vacia = false; tabla.renovar(); }
+                        if (Date.now() - tabla.desde < 500) llegar(200 + 30 * index);
+                        else if (index < tabla.antes) llegar(0);        // un proceso nuevo
+                    }
+                    puesto: "#" + (renglon + 1)
+                    propia: clave === vista.elegido
+                    onPulsada: vista.elegido = propia ? "" : clave
                 }
             }
         }

@@ -185,13 +185,21 @@ Item {
             arriba: abajo.y + y
             width: parent.width
             height: parent.height - y
-            visible: ficha.pestana === "procesos"
-            activa: visible && !ficha.v.saliendo
+            // Como la clasificacion de osu! (BeatmapLeaderboardWedge): se funde; los renglones entran por su cuenta.
+            enabled: ficha.pestana === "procesos"
+            opacity: enabled ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Movimiento.ms(300); easing.type: Easing.OutQuint } }
+            activa: enabled && !ficha.v.saliendo
         }
 
         // -- detalles, como la hoja de la cancion (BeatmapMetadataWedge)
         Item {
-            visible: ficha.pestana === "detalles"
+            enabled: ficha.pestana === "detalles"
+            opacity: enabled ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Movimiento.ms(300); easing.type: Easing.OutQuint } }
+            transform: Translate { x: -100 * (1 - hoja.parent.opacity) }
             y: 40
             width: parent.width
             height: 174
