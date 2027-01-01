@@ -21,10 +21,10 @@ PanelWindow {
     readonly property bool izquierda: esquina.endsWith("i")
     readonly property bool abajo: esquina.startsWith("b")
     anchors { top: true; right: !globos.izquierda; left: globos.izquierda }
-    // La ventana no se mueve (moverla salta de golpe): lo de adentro baja con resorte cuando la barra
+    // La ventana no se mueve (moverla salta de golpe): lo de adentro baja cuando la barra
     // se asoma y sube cuando se va. Pegadas a la orilla derecha.
     margins { top: 8; right: 0 }
-    Resorte { id: baja; meta: globos.arriba - 8; tipo: "agil" }
+    Resorte { id: baja; meta: globos.arriba - 8; dura: 500 }
     // A la izquierda sobra lugar (sin raton, ver mask) para arrastrar la tarjeta sin que se corte.
     readonly property int holgura: 260
     // Las de osu!: 320 de sus unidades (con 20 de margen a cada lado), a tamano 1 (agrandadas se ven borrosas).

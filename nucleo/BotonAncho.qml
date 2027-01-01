@@ -18,7 +18,7 @@ Item {
     opacity: habilitado ? 1 : 0.4
     Behavior on opacity { Fundido {} }
 
-    Apriete { objetivo: boton; presionado: area.pressed }
+    Apriete { baja: 4000; objetivo: boton; presionado: area.pressed }
     Lamina {
         anchors.fill: parent
         semilla: boton.texto

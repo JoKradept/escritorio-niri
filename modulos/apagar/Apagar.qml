@@ -11,6 +11,7 @@ import qs.nucleo
 Lanzador {
     id: lanzador
     nombre: "apagar"
+    tarda: Movimiento.ms(500)
 
     // Todo lo que puede salir. `defecto: false`: no sale hasta que se elige. Apagar siempre queda: el menu nunca esta vacio.
     readonly property var todas: [
@@ -51,16 +52,25 @@ Lanzador {
             property int elegida: lanzador.conSalir ? 1 : 0
 
             property bool llego: false
-            Timer { interval: 210; running: true; onTriggered: ventana.llego = true }
-            Resorte { id: velo; inicio: 0; meta: ventana.saliendo ? 0 : 1; dura: 300 }
-            Resorte { id: viaje; inicio: 0; meta: 1; dura: 600; onValorChanged: if (valor > 0) Paneles.galletaFuera = true }
+            Timer { interval: Movimiento.ms(200); running: true; onTriggered: ventana.llego = true }
+            Resorte { id: velo; inicio: 0; meta: ventana.saliendo ? 0 : 1; dura: 500 }
+            QtObject {
+                id: viaje
+                property real valor: 0
+                onValorChanged: if (valor > 0) Paneles.galletaFuera = true
+                readonly property NumberAnimation va: NumberAnimation { target: viaje; property: "valor"; to: 1; duration: Movimiento.ms(200); easing.type: Easing.InQuad; running: true }
+            }
             Component.onDestruction: Paneles.galletaFuera = false
-            Resorte { id: abre; inicio: 0; meta: ventana.llego ? 1 : 0; dura: 600 }
+            QtObject {
+                id: abre
+                property real valor: ventana.llego && !ventana.saliendo ? 1 : 0
+                Behavior on valor { NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutExpo } }
+            }
 
             Item {
                 anchors.fill: parent
                 focus: true
-                opacity: ventana.saliendo ? Math.max(0, velo.valor) : 1
+                opacity: ventana.saliendo ? 1 - velo.avance : 1
                 Keys.onPressed: e => {
                     e.accepted = true;
                     const n = lanzador.acciones.length;

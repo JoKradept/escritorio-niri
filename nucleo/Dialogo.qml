@@ -26,7 +26,7 @@ PanelWindow {
 
     Component.onCompleted: { entra.start(); Sonidos.toca("dialog-pop-in"); }
     onSaliendoChanged: if (saliendo) { entra.stop(); sale.restart(); Sonidos.toca("dialog-pop-out"); } else { sale.stop(); entra.restart(); }
-    function sacudir() { golpe.empujar(1400); }
+    function sacudir() { golpe.sacudir(); }
 
     screen: pantalla
     anchors { top: true; bottom: true; left: true; right: true }
@@ -58,7 +58,7 @@ PanelWindow {
         NumberAnimation { target: dialogo; property: "ve"; to: 0; duration: Movimiento.ms(500); easing.type: Easing.OutQuint }
         NumberAnimation { target: dialogo; property: "talla"; to: 0.7; duration: Movimiento.ms(500); easing.type: Easing.OutQuad }
     }
-    Resorte { id: golpe; meta: 0; fisico: true; respuesta: 0.16; freno: 0.28 }
+    Sacudida { id: golpe }
 
     Rectangle {
         anchors.fill: parent

@@ -26,7 +26,7 @@ Item {
 
     // Al aparecer suben en ola. Con el raton se resalta la barra y sale su dato.
     function repetir() { ola.repetir(); }
-    Ola { id: ola; cantidad: hist.datos.length }
+    Ola { id: ola }
     readonly property int casilla: {
         if (!zona.containsMouse) return -1;
         const i = Math.floor(zona.mouseX / (anchoBarra + separacion));
@@ -41,7 +41,7 @@ Item {
             Item {
                 required property int index
                 readonly property var modelData: hist.datos[index] ?? [0, 0]
-                readonly property real sube: ola.en(index)
+                readonly property real sube: ola.avance
                 readonly property real a: (modelData[0] || 0) / hist.maximo * sube
                 readonly property real b: (modelData[1] || 0) / hist.maximo * sube
                 opacity: hist.casilla < 0 || hist.casilla === index ? 1 : 0.4

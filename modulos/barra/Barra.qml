@@ -413,7 +413,7 @@ Scope {
                         }
 
                         // ---- centro: el escritorio, o las categorias mientras el menu esta abierto
-                        Resorte { id: cambio; meta: pantalla.conMenu ? 1 : 0; dura: 400 }
+                        Resorte { id: cambio; meta: pantalla.conMenu ? 1 : 0; dura: 500 }
                         Item {
                             id: centro
                             anchors.left: izquierda.right

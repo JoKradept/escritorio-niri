@@ -101,7 +101,7 @@ mismos nombres que salen debajo de cada muestra en la paleta (Super + Shift + C)
 | Tira (pildoritas de color) | normal · con icono (`icono`) |
 | Entrada (envuelve a cualquiera: `Entrada { Boton {} }`) | derecha · izquierda (`desde: "izquierda"`) |
 
-Opcion y Selector ya entran desde la derecha; `conEntrada: false` lo apaga.
+Opcion ya entra desde la derecha; `conEntrada: false` lo apaga.
 
 Sin tipos: Logo (la galleta de osu! con Arch), FondoTriangulos, Dialogo (pregunta al centro con dos `BotonDialogo`), CampoClave (contraseña con ojo), Tarjeta con imagen (`TarjetaImagen`), Tarjeta de grupo (`TarjetaGrupo`), Triangulos (rellenos; `relleno: false` = solo la orilla, para lo de la seleccion de canciones), Subtarjeta (el renglon que sale debajo, como una dificultad), Cuña (`Cuna`, fondo inclinado pegado a una orilla), Dato de cuña (`DatoCuna`, icono y valor), Estadística (`Estadistica`, rayita, nombre y valor), Fila de puesto (`FilaPuesto`, renglon de la clasificacion), Letra (`Letra`, texto con los tamaños de osu!), Boton de barra (`BotonBarra`), Boton de arriba (`BotonArriba`), Modos (`Modos`), Usuario (`Usuario`) y Fondo de barra (`FondoBarra`): las piezas de la barra superior de osu!, 42 de alto en unidades del juego (`Tema.altoBarra`); con el menu de aplicaciones abierto la barra de tareas se queda arriba y muestra las categorias (`Paneles.bajoBarra`, `modos`, `modo`), Boton de pie (`BotonPie`; `orilla: "arriba"` lo voltea para un panel superior), Boton volver (`BotonVolver`), Grafica (historial de lineas chiquito, hasta dos series), Insignia, Globo, Pestanas, Buscador, Rango (dos agarraderas sobre un degradado), Ajuste (la barra morada), Tramo (sección en paralelogramo con la orilla de arriba fija), Cascada (pila de Tramos por una sola diagonal, se destapan al abrir), Notificacion (como las de osu!: icono en su cuadro, texto y botones, y la franja que la borra con un anillo que es el tiempo; clic la despliega o la pliega, y la flecha de salir va a la app; Detalles abre un panel lateral; `flotante` = la de la esquina), AccionNota (botón de una notificación), BotonChico (botón redondo de 24 px, con anillo opcional), BotonAviso (acción de una notificación), Cajon (contenido de una ventanita de la barra, como los paneles de la barra de osu!: `forma` panel, lateral o suelta), Rubro (sección de un Cajon: título, cuenta y acciones de texto), Renglon (fila con icono, lucecita de elegida o interruptor), RenglonBarra (la barra de los ajustes de osu!, con silenciar), FondoRenglon (el fondo de esas dos), Enfoque (el marco del control que tiene el foco del teclado; con `Tema.tecla` Tab, flechas, Enter y Espacio), Asomo (el ↺ que restablece), Perilla, Campo, Opcion (la fila
 grande con icono), Hexagono, Info, Dato, Medidor, Contador, Texto, Seccion (columna), Panel (ventana).
@@ -129,7 +129,11 @@ caracter de **toda** la UI (las duraciones de osu!) se edita solo `Movimiento.qm
 | `Orillas` | Indicador que cambia de lugar y de ancho (Segmentos, Pestanas) |
 | `Recorrido` | Scroll con rueda o touchpad (Seccion, aplicaciones) |
 | `Menu` | Menu contextual de osu! (`OsuContextMenu`), para los menus del sistema (bandeja); los submenus se abren a un lado |
-| `Ola` | Barras que suben una tras otra |
+| `Ola` | Barras que suben juntas |
+| `Salientes` · `Traslado` | Tarjetas de un carrusel que nacen de la de arriba y se van de lado |
+| `Sacudida` | Negacion: 8 px a cada lado |
+| `Senalado` | Luz bajo el raton en la barra |
+| `Portada` | Imagen que al cambiar entra de lado (reproductor) |
 | `Relieve` | Capa de afuera del relieve |
 | `BarraScroll` | Barra de scroll inclinada (Seccion, Selector) |
 | `Lateral` | Barra lateral de alto completo desde la izquierda, como la configuracion de osu! (va en un Lanzador, igual que Panel) |
@@ -142,8 +146,8 @@ caracter de **toda** la UI (las duraciones de osu!) se edita solo `Movimiento.qm
 | `Apartado` | Seccion de un Lateral: raya, titulo y controles; la activa se aclara y las demas se atenuan. `parte: true` = subseccion |
 | `BotonRedondo` | Boton redondo con anillo (silenciar en Perilla) |
 
-Excepciones a proposito: la apertura del Selector (curva elegida a mano; opaca desde el inicio), la estela de sus
-renglones, y pulsos y destellos de una sola vez.
+Excepciones a proposito: la apertura del Selector y la estela de sus
+renglones (tiempos de `OsuDropdown`), y pulsos y destellos de una sola vez.
 Dentro de un `Resorte`, `meta` y `valor` son los suyos: para leer los del componente usar su id.
 
 ## Aplicaciones y audio, copiados de osu!

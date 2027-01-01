@@ -31,19 +31,21 @@ PanelWindow {
     mask: saliendo ? sinRaton : null
     Region { id: sinRaton }
 
-    // 0 = fuera, 1 = en su lugar. Llega creciendo; se va mas rapido.
+    // 0 = fuera, 1 = en su lugar. Como NowPlayingOverlay: llega con rebote y se va encogiendo.
     Resorte {
         id: presencia
         inicio: 0
         meta: panel.saliendo ? 0 : 1
-        dura: panel.saliendo ? 300 : 500
+        dura: 500
+        rebote: panel.saliendo ? 0 : 0.6
+        readonly property real vista: { const f = Math.pow(1 - avance, 5); return panel.saliendo ? f : 1 - f; }
     }
     WlrLayershell.namespace: "escritorio-" + titulo.toLowerCase()
 
     Rectangle {
         anchors.fill: parent
         color: Tema.velo
-        opacity: Math.max(0, Math.min(1, presencia.valor))
+        opacity: presencia.vista
 
         MouseArea {
             anchors.fill: parent
@@ -68,9 +70,8 @@ PanelWindow {
         // Recorrido horizontal de un punto a la altura `y` de la tarjeta.
         function recorrido(y) { return -k * (y - height / 2); }
 
-        scale: (0.93 + 0.07 * presencia.valor) * encaje
-        anchors.verticalCenterOffset: 34 * (1 - presencia.valor)
-        opacity: Math.max(0, Math.min(1, presencia.valor * 1.5))
+        scale: (0.9 + 0.1 * presencia.valor) * encaje
+        opacity: presencia.vista
         Component.onCompleted: forceActiveFocus()
         // Mientras se desvanece se dibuja como una sola capa: si no, lo que esta encimado
         // (p. ej. el encabezado detras del cuerpo de una columna) se transparenta.

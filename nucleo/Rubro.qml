@@ -39,7 +39,6 @@ Item {
         Sonidos.interruptor(!prendido);
         alternado();
     }
-    onAbiertoChanged: brinca.brincar()
     Timer { id: duda; interval: 4000; onTriggered: rubro.seguro = false }
 
     property int cuenta: -1                 // -1: sin numero
@@ -85,7 +84,6 @@ Item {
                 opacity: rubro.ocupado ? 0.5 : 1
                 Behavior on color { Tinte {} }
                 Behavior on border.color { Tinte {} }
-                Apriete { id: brinca; objetivo: pastilla; presionado: area.pressed; minimo: 0.8 }
             }
             Letra {
                 id: letrero
@@ -185,8 +183,7 @@ Item {
         visible: abre.valor > 0.004
         enabled: rubro.abierto
         clip: abre.valor < 0.999
-        opacity: Math.min(1, abre.valor * 1.3)
-        Resorte { id: abre; meta: rubro.abierto ? 1 : 0; dura: 500 }
+        Resorte { id: abre; meta: rubro.abierto ? 1 : 0; dura: 250 }
         ColumnLayout {
             id: cuerpo
             x: rubro.izquierda

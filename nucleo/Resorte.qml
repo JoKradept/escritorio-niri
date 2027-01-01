@@ -5,7 +5,7 @@ import qs.nucleo
 //   Resorte { id: ancho; meta: activo ? 24 : 0; tipo: "vivo" }      width: ancho.valor
 // Va en OutQuint durante `dura` (con `rebote`, en OutElastic); si la meta cambia a medio camino, sale de donde iba.
 // Con `fisico` si es un resorte (respuesta y freno): conserva la velocidad. Es para lo que sigue a la mano o a la
-// rueda (Recorrido) y para los empujones.
+// mano y para los empujones.
 FrameAnimation {
     id: resorte
 
@@ -13,6 +13,7 @@ FrameAnimation {
     property string tipo: "suave"               // ver Movimiento.tipos
     property real dura: Movimiento.tipos[tipo]  // ms
     property real rebote: 0                     // periodo de OutElastic: 0.6 es OutElasticHalf; 0: OutQuint
+    property real decae: 0                      // mas de 0: se acerca a la meta esa parte por ms (el desplazamiento de osu!)
     property bool fisico: false
     property real respuesta: 0.3                // segundos que tarda en ir y volver una vez
     property real freno: 1                      // 1: llega sin pasarse; menos: rebota
@@ -64,6 +65,11 @@ FrameAnimation {
             if (retraso >= 0) return;
             t = -retraso;               // lo que sobro de este cuadro ya cuenta
             retraso = 0;
+        }
+        if (decae > 0) {
+            valor = meta + (valor - meta) * Math.exp(-decae * t * 1000);
+            if (Math.abs(valor - meta) < 0.1) saltar(meta);
+            return;
         }
         if (!fisico && !empujado) {
             avance = Math.min(1, avance + t * 1000 / Math.max(1, dura));

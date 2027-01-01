@@ -34,10 +34,13 @@ Item {
         x: 556
         width: 230
         height: lista.height + 20
-        y: -26 - height + 14 * (1 - sale.valor)
-        opacity: Math.max(0, Math.min(1, sale.valor))
+        y: -26 - height
+        scale: 0.7 + 0.3 * sale.valor
+        transformOrigin: Item.Bottom
+        opacity: pie.opciones && pie.v.app ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Movimiento.ms(250); easing.type: Easing.OutQuint } }
         visible: opacity > 0.01
-        Resorte { id: sale; meta: pie.opciones && pie.v.app ? 1 : 0; dura: 500 }
+        Resorte { id: sale; meta: pie.opciones && pie.v.app ? 1 : 0; rebote: meta > 0 ? 0.6 : 0; dura: 500 }
         Rectangle { anchors.fill: parent; radius: 10; color: Tema.fondo; border.width: 2; border.color: "#8c66ff" }
         MouseArea { anchors.fill: parent }
         Column {

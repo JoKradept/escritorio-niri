@@ -44,24 +44,21 @@ Item {
         width: buscador.plano ? 40 : 50
         // Vacio: lupa (un clic enfoca). Con texto: ✕ que lo borra.
         readonly property bool conTexto: entrada.text !== ""
-        Resorte { id: cambia; meta: tramoLupa.conTexto ? 1 : 0; dura: 500 }
-        Resorte { id: toca; meta: zonaLupa.pressed ? 0.8 : zonaLupa.containsMouse ? 1.14 : 1; tipo: "vivo" }
         Icono {
             anchors.centerIn: parent
             text: "󰍉"
             tam: "grande"
             tono: Tema.texto
-            // Se cambian girando: una se va mientras la otra llega.
-            scale: Math.max(0, 1 - cambia.valor) * toca.valor
-            rotation: 90 * cambia.valor
+            opacity: tramoLupa.conTexto ? 0 : 1
+            Behavior on opacity { Fundido {} }
         }
         Icono {
             anchors.centerIn: parent
             text: "󰅖"
             tam: "grande"
             tono: zonaLupa.containsMouse ? Tema.peligro : Tema.texto
-            scale: Math.max(0, cambia.valor) * toca.valor
-            rotation: 90 * (cambia.valor - 1)
+            opacity: tramoLupa.conTexto ? 1 : 0
+            Behavior on opacity { Fundido {} }
             Behavior on tono { Tinte {} }
         }
         Suena { target: zonaLupa }

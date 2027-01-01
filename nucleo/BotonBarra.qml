@@ -18,33 +18,29 @@ Item {
     implicitWidth: 44
     implicitHeight: 44
 
-    onActivoChanged: if (activo) efecto.brincar()
-
     Rectangle {
         anchors.fill: parent
         radius: Tema.radioForma
-        color: Tema.alfa(Tema.texto, area.pressed ? 0.16 : area.containsMouse ? 0.1 : boton.activo ? 0.05 : 0)
-        Behavior on color { Tinte {} }
+        color: Tema.alfa(Tema.texto, area.containsMouse ? 0.1 : boton.activo ? 0.05 : 0)
+        Behavior on color { ColorAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
     }
 
     Item {
         id: dibujo
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: -subida.valor
-        Resorte { id: subida; meta: area.containsMouse && !area.pressed ? 2 : 0; tipo: "vivo" }
         width: glifo.width
         height: glifo.height
-        Apriete { id: efecto; objetivo: dibujo; presionado: area.pressed; minimo: 0.82 }
+        Apriete { id: efecto; objetivo: dibujo; presionado: area.pressed; minimo: 0.75 }
         Icono {
             id: glifo
             text: boton.icono
             tam: "grande"
             tono: boton.activo ? boton.tono : area.containsMouse ? Tema.texto : boton.tonoReposo
-            Behavior on tono { Tinte {} }
+            Behavior on tono { ColorAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutQuint } }
         }
     }
 
-    // Rayita: crece desde el centro. Con el raton encima asoma un pedacito.
+    // Rayita de la activa: crece desde el centro.
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
@@ -53,10 +49,8 @@ Item {
         height: 3
         radius: 1.5
         color: Tema.texto
-        opacity: boton.activo ? 1 : 0.5
         visible: width > 0.5
-        Behavior on opacity { Fundido {} }
-        Resorte { id: raya; meta: boton.activo ? 24 : area.containsMouse ? 8 : 0; tipo: "vivo" }
+        Resorte { id: raya; meta: boton.activo ? 24 : 0; tipo: "vivo" }
     }
 
     Numerito { cuenta: boton.cuenta }

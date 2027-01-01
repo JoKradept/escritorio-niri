@@ -33,7 +33,7 @@ Row {
                 radius: 6
                 color: Qt.rgba(1, 1, 1, 0.24)
                 opacity: zona.containsMouse ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Movimiento.ms(200); easing.type: Easing.OutQuint } }
+                Behavior on opacity { Senalado { encima: zona.containsMouse } }
             }
             IconImage {
                 anchors.centerIn: parent

@@ -38,7 +38,6 @@ ColumnLayout {
             border.color: plegable.abierto || area.containsMouse ? vivo : Qt.darker(plegable.tono, 1.3)
             Behavior on color { Tinte {} }
             Behavior on border.color { Tinte {} }
-            Apriete { id: brinca; objetivo: pastilla; presionado: area.pressed; minimo: 0.8 }
         }
         Texto {
             id: letrero
@@ -60,7 +59,6 @@ ColumnLayout {
             onClicked: { plegable.abierto = !plegable.abierto; Sonidos.toca(plegable.abierto ? "dropdown-open" : "dropdown-close"); }
         }
     }
-    onAbiertoChanged: brinca.brincar()
 
     // Los controles se pliegan. Solo se recorta mientras se mueve: abiertos, lo que sale de sus
     // orillas (inclinacion, el boton que se asoma) debe verse.
@@ -69,13 +67,12 @@ ColumnLayout {
         implicitHeight: (cuerpo.implicitHeight + 10) * Math.max(0, abre.valor)
         visible: abre.valor > 0.004
         enabled: plegable.abierto
-        Resorte { id: abre; meta: plegable.abierto ? 1 : 0; dura: 500 }
+        Resorte { id: abre; meta: plegable.abierto ? 1 : 0; dura: 250 }
         Item {
             x: -20
             width: parent.width + 60
             height: parent.height
             clip: abre.valor < 0.999
-            opacity: Math.min(1, abre.valor * 1.3)
             ColumnLayout {
                 id: cuerpo
                 x: 20

@@ -11,11 +11,12 @@ QtObject {
     property Item objetivo
     property bool presionado: false
     property real minimo: 0.9
+    property int baja: 2000               // ms; los botones rectos (OsuButton), 4000
     property real valor: 1
 
     function ir(a, ms, curva) { anima.stop(); anima.to = a; anima.duration = Movimiento.ms(ms); anima.easing.type = curva; anima.start(); }
     function brincar() { valor = 1 + (1 - minimo) * 0.6; ir(1, 1000, Easing.OutElastic); }
-    onPresionadoChanged: presionado ? ir(minimo, 2000, Easing.OutQuint) : ir(1, 1000, Easing.OutElastic)
+    onPresionadoChanged: presionado ? ir(minimo, baja, Easing.OutQuint) : ir(1, 1000, Easing.OutElastic)
     onValorChanged: if (objetivo) objetivo.scale = valor
     readonly property NumberAnimation anima: NumberAnimation { target: apriete; property: "valor" }
 }

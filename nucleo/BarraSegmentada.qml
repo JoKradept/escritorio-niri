@@ -27,9 +27,9 @@ Item {
         for (let i = 0; i < valores.length; i++) m = Math.max(m, valores[i] || 0);
         return m || 1;
     }
-    // Al aparecer suben en ola, de izquierda a derecha. `repetir()` la repite.
+    // Al aparecer suben juntas. `repetir()` la repite.
     function repetir() { ola.repetir(); }
-    Ola { id: ola; cantidad: barra.cantidad }
+    Ola { id: ola }
 
     // Dato bajo el raton. `etiquetas` (opcional): nombre de cada casilla.
     property var etiquetas: []
@@ -50,12 +50,12 @@ Item {
                 readonly property real t: barra.cantidad > 1 ? index / (barra.cantidad - 1) : 1
                 anchors.bottom: parent.bottom
                 width: (barra.width - barra.separacion * (barra.cantidad - 1)) / barra.cantidad
-                height: Math.max(barra.grosor, alza.valor * barra.height * ola.en(index))
+                height: Math.max(barra.grosor, alza.valor * barra.height * ola.avance)
                 radius: Math.min(width, barra.grosor) / 2
                 color: barra.mezcla(barra.desde, barra.hasta, t)
                 opacity: barra.casilla < 0 || barra.casilla === index ? 1 : 0.45
                 Behavior on opacity { Fundido {} }
-                Resorte { id: alza; meta: Math.min(1, columna.valor); tipo: "suave"; animar: barra.animar }
+                Resorte { id: alza; meta: Math.min(1, columna.valor); tipo: "agil"; animar: barra.animar }
             }
         }
     }

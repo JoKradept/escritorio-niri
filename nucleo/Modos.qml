@@ -29,7 +29,7 @@ Item {
                 width: 40 * Math.max(0, ancho.valor)
                 height: 40
                 visible: width > 1
-                Resorte { id: ancho; meta: modos.seVe(lugar.modelData) ? 1 : 0; dura: 400 }
+                Resorte { id: ancho; meta: modos.seVe(lugar.modelData) ? 1 : 0; dura: 500 }
                 BotonArriba {
                     opacity: Math.max(0, Math.min(1, ancho.valor))
                     icono: lugar.modelData.i

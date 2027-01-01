@@ -171,7 +171,7 @@ Item {
         visible: asoma.valor < 0.98
         opacity: 1 - asoma.valor
         transform: Translate { x: -100 * asoma.valor }
-        Resorte { id: asoma; inicio: 1; meta: abajo.p ? 0 : 1; dura: 800 }
+        Resorte { id: asoma; inicio: 1; meta: abajo.p ? 0 : 1; dura: abajo.p ? 600 : 300 }
         Cuna { borde: vista.derecha; enY: vista.arriba + abajo.y; parte: 1.055; height: 100 }
         MouseArea { width: vista.derecha - 130; height: 100; acceptedButtons: Qt.AllButtons }
         Letra {

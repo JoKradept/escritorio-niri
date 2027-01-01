@@ -31,7 +31,7 @@ PanelCarrusel {
     activa: elegida
     compas: 2
     pestana: elegida ? 18 : 0
-    Behavior on pestana { NumberAnimation { duration: Movimiento.ms(tarjeta.elegida ? 600 : 400); easing.type: tarjeta.elegida ? Easing.OutBack : Easing.OutQuint; easing.overshoot: 0.9 } }
+    Behavior on pestana { NumberAnimation { duration: Movimiento.ms(tarjeta.elegida ? 600 : 400); easing.type: tarjeta.elegida ? Easing.OutElastic : Easing.OutQuint; easing.period: 1.2 } }
     velada: true
     foto: laFoto
     acerca: difuminar ? 1.35 : 1            // los iconos traen orilla vacia: agrandado, el color llega hasta los lados

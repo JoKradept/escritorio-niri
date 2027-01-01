@@ -9,6 +9,7 @@ import qs.nucleo
 Lanzador {
     id: lanzador
     nombre: "animaciones"
+    tarda: Movimiento.ms(500)
 
     panel: Component {
         Panel {

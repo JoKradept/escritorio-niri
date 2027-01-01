@@ -36,7 +36,6 @@ Item {
     // Lista recta: la pildora sigue inclinada, pero las opciones bajan alineadas en vez de seguir
     // la diagonal. Para listas largas o cerca de la orilla izquierda de la pantalla.
     property bool listaRecta: tarjeta
-    property bool conEntrada: !tarjeta       // false: las opciones aparecen quietas
     // Como se marca la opcion elegida: "suave" (gris, como osu!) o "llena" (azul con palomita).
     // Se combina con cualquier lista.
     property string seleccion: listaSinFondo ? "llena" : "suave"
@@ -51,7 +50,7 @@ Item {
             if (o.valor === valor) return o.texto;
         return "—";
     }
-    readonly property bool abierto: lista.opened
+    property bool abierto: false            // desde que empieza a abrirse hasta que empieza a cerrarse
     function abrir() { lista.open(); }
 
     // ---- buscar y moverse con el teclado
@@ -191,15 +190,13 @@ Item {
         hoverEnabled: true
         enabled: selector.habilitado
         cursorShape: Qt.PointingHandCursor
-        onClicked: lista.opened ? lista.close() : lista.open()
+        onClicked: selector.abierto ? lista.close() : lista.open()
     }
 
     // Lista: sale debajo de toda la pildora, titulo incluido (como en osu!). Sigue la diagonal; si no caben todas las
     // opciones se desplaza, con riel y pulgar inclinados (igual que Seccion).
     Popup {
         id: lista
-        onOpened: Sonidos.toca("dropdown-open")
-        onClosed: Sonidos.toca("dropdown-close")
         scale: selector.escala
         transformOrigin: Popup.TopLeft
         // La lista continua la diagonal de la pildora: se corre a la izquierda lo que la
@@ -218,15 +215,13 @@ Item {
         // Al abrir crece hacia abajo (`crece` 0 -> 1) mientras aparece, como en osu!; al cerrar se
         // recoge. El contenido ya tiene su alto final: solo se va destapando.
         readonly property real altoFinal: ajusta.valor
-        Resorte { id: ajusta; tipo: "agil"; animar: selector.abierto; meta: Math.min(Math.max(30, vista.contentHeight) + lista.topPadding + lista.bottomPadding, 268) }
+        Resorte { id: ajusta; tipo: "agil"; animar: lista.opened; meta: Math.min(Math.max(30, vista.contentHeight) + lista.topPadding + lista.bottomPadding, 268) }
         property real crece: 0
-        // Arranca de golpe (la mitad en 25 ms) y se asienta despacio.
-        readonly property var curvaAbrir: [0, 0.75, 0.2, 1, 1, 1]
         height: altoFinal * crece
-        NumberAnimation { id: abrirse; target: lista; property: "crece"; to: 1; duration: Movimiento.ms(selector.tarjeta ? 300 : 500); easing.type: selector.tarjeta ? Easing.OutQuint : Easing.BezierSpline; easing.bezierCurve: lista.curvaAbrir }
-        NumberAnimation { id: recogerse; target: lista; property: "crece"; to: 0; duration: Movimiento.ms(selector.tarjeta ? 300 : 180); easing.type: selector.tarjeta ? Easing.OutQuint : Easing.OutCubic }
-        onAboutToShow: { selector.busca = ""; selector.marcada = -1; selector.porTeclas = false; recogerse.stop(); abrirse.start(); }
-        onAboutToHide: { abrirse.stop(); recogerse.start(); }
+        NumberAnimation { id: abrirse; target: lista; property: "crece"; to: 1; duration: Movimiento.ms(300); easing.type: Easing.OutQuint }
+        NumberAnimation { id: recogerse; target: lista; property: "crece"; to: 0; duration: Movimiento.ms(300); easing.type: Easing.OutQuint }
+        onAboutToShow: { selector.busca = ""; selector.marcada = -1; selector.porTeclas = false; recogerse.stop(); abrirse.start(); selector.abierto = true; Sonidos.toca("dropdown-open"); }
+        onAboutToHide: { abrirse.stop(); recogerse.start(); selector.abierto = false; Sonidos.toca("dropdown-close"); }
         // Como osu!: renglones casi al ras de la orilla. La lista sin fondo conserva su hueco.
         readonly property real orilla: selector.listaSinFondo ? Tema.hueco : 2
         padding: selector.tarjeta ? 9 : orilla
@@ -236,13 +231,11 @@ Item {
         function recorrido(y) { return -k * (y - height / 2); }
         readonly property bool desborda: vista.contentHeight + topPadding + bottomPadding > 269
 
-        // La caja se vuelve opaca casi de inmediato, cuando apenas empieza a crecer: si no, sus
-        // letras se revuelven con lo que hay detras.
         enter: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Movimiento.ms(40) }
+            NumberAnimation { property: "opacity"; to: 1; duration: Movimiento.ms(300); easing.type: Easing.OutQuint }
         }
         exit: Transition {
-            NumberAnimation { property: "opacity"; to: 0; duration: Movimiento.ms(160) }
+            NumberAnimation { property: "opacity"; to: 0; duration: Movimiento.ms(300); easing.type: Easing.OutQuint }
         }
 
         background: Forma {
@@ -301,30 +294,15 @@ Item {
                     id: fila
                     required property var modelData
                     required property int index
-                    // Al abrir, las opciones entran desde la derecha, una tras otra.
-                    readonly property real corrida: llegada.corrida
-                    opacity: llegada.opacidad
-                    Llegada { id: llegada; distancia: 0; escalon: 0; dura: 300 }
-                    // Con fondo de lista solo se deslizan las letras: el renglon completo se saldria por
-                    // la orilla. Sin fondo, cada opcion flota y se mueve entera.
-                    readonly property real corridaLetras: selector.listaSinFondo ? 0 : corrida
-                    Connections {
-                        target: lista
-                        function onAboutToShow() {
-                            if (!selector.conEntrada) return;
-                            const lugar = Math.round((fila.y - vista.contentY) / (fila.height + vista.spacing));
-                            llegada.entrar(lugar);
-                        }
-                    }
                     readonly property bool actual: modelData.valor === selector.valor
                     readonly property bool senalada: index === selector.marcada
                     // Se prende de golpe y se apaga despacio: al recorrer la lista deja estela.
                     property real luz: 0
-                    readonly property real asoma: empuja.valor      // flechita que empuja el texto
-                    Resorte { id: empuja; meta: fila.senalada ? 1 : 0; dura: 400 }
+                    readonly property real asoma: empuja.valor      // la flechita de la izquierda
+                    Resorte { id: empuja; meta: fila.senalada ? 1 : 0; dura: fila.senalada ? 400 : 200 }
                     onSenaladaChanged: { prender.stop(); apagar.stop(); senalada ? prender.start() : apagar.start(); }
-                    NumberAnimation { id: prender; target: fila; property: "luz"; to: 1; duration: Movimiento.ms(60) }
-                    NumberAnimation { id: apagar; target: fila; property: "luz"; to: 0; duration: Movimiento.ms(500); easing.type: Easing.OutCubic }
+                    NumberAnimation { id: prender; target: fila; property: "luz"; to: 1; duration: Movimiento.ms(100); easing.type: Easing.OutQuint }
+                    NumberAnimation { id: apagar; target: fila; property: "luz"; to: 0; duration: Movimiento.ms(600); easing.type: Easing.OutQuint }
 
                     width: vista.width
                     height: selector.listaSinFondo ? 30 : 28
@@ -335,7 +313,7 @@ Item {
                     width: contenidoLista.width - (lista.desborda ? barraLista.reserva : 0)
                     height: parent.height
                     transform: Translate {
-                        x: (fila.corrida - fila.corridaLetras) + lista.recorrido(lista.topPadding + fila.y - vista.contentY + fila.height / 2)
+                        x: lista.recorrido(lista.topPadding + fila.y - vista.contentY + fila.height / 2)
                     }
 
                     Forma {
@@ -361,7 +339,7 @@ Item {
                         opacity: fila.luz
                     }
                     Icono {
-                        x: 2 + 6 * fila.asoma
+                        x: 3 * fila.asoma
                         anchors.verticalCenter: parent.verticalCenter
                         opacity: fila.asoma
                         text: "󰅂"
@@ -371,11 +349,10 @@ Item {
                     Texto {
                         anchors.left: parent.left
                         anchors.right: marca.left
-                        anchors.leftMargin: 14 + 12 * fila.asoma
+                        anchors.leftMargin: 15
                         anchors.verticalCenter: parent.verticalCenter
                         text: fila.modelData.texto
                         font.pixelSize: selector.tarjeta ? Tema.letraOsu(16) : Tema.tipos.control.tam
-                        transform: Translate { x: fila.corridaLetras }
                         tipo: "control"
                         tono: marca.visible && !fila.senalada ? Tema.acento : Tema.texto
                     }

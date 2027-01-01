@@ -145,12 +145,13 @@ PanelWindow {
                 animar: ventana.lista0
                 porMuesca: 210
                 finura: 2
-                respuesta: 0.22
             }
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; onWheel: r => rec.rueda(r) }
 
+            Salientes { id: salientes; lista: ventana.lista }
             Repeater {
-                model: ScriptModel { values: ventana.lista; objectProp: "clave" }
+                id: tarjetas
+                model: ScriptModel { values: salientes.mostradas; objectProp: "clave" }
                 Item {
                     id: fila
                     required property var modelData
@@ -158,21 +159,26 @@ PanelWindow {
                     readonly property bool elegida: modelData.clave === ventana.elegida
                     readonly property var clase: Clases.de(modelData)
                     property bool viva: false
-                    property real lugar: fila.index * carrusel.paso
+                    Traslado { id: viaje; fuera: fila.index >= ventana.lista.length }
+                    readonly property real sitio: lugar + viaje.desde
+                    property real ultimo: 0
+                    onSitioChanged: if (!viaje.fuera) ultimo = sitio
+                    property real lugar: viaje.fuera ? ultimo : fila.index * carrusel.paso
                     Behavior on lugar { enabled: fila.viva && ventana.lista0; NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutExpo } }
                     property real adentro: fila.elegida ? 55 : 155
                     Behavior on adentro { enabled: fila.viva && ventana.lista0; NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
-                    Llegada { id: llegada; distancia: 0; escalon: 0; dura: 400 }
-                    y: lugar - rec.valor
-                    opacity: 1 - llegada.valor
-                    x: adentro + Clases.curva(Math.max(0, Math.min(carrusel.height, y + 36)), carrusel.height)
+                    y: sitio - rec.valor
+                    opacity: viaje.opacidad
+                    enabled: !viaje.fuera
+                    x: adentro + viaje.corrida + Clases.curva(Math.max(0, Math.min(carrusel.height, y + 36)), carrusel.height)
                     width: carrusel.width - x + 12
                     height: 72
                     visible: y + height > 60 && y < carrusel.height - 30
-                    z: elegida ? 1 : 0
+                    z: viaje.fuera ? -1 : elegida ? 1 : 0
                     Component.onCompleted: {
                         viva = true;
-                        llegada.entrar(0);
+                        const arriba = ventana.lista0 ? tarjetas.itemAt(index - 1) : null;
+                        viaje.nacer(arriba ? arriba.sitio - lugar : 0);
                     }
                     // Las 150 tarjetas de golpe tardarian: cada una se hace la primera vez que asoma.
                     property bool hecha: false

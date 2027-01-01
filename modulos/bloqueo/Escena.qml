@@ -36,11 +36,11 @@ FocusScope {
         target: escena.raiz
         function onAbiertoChanged() { if (escena.raiz.abierto) clave.enfocar(); else { clave.limpiar(); escena.forceActiveFocus(); } }
         function onEscritoChanged() { if (clave.texto !== escena.raiz.escrito) clave.texto = escena.raiz.escrito; }
-        function onFallo() { clave.limpiar(); clave.enfocar(); golpe.empujar(1400); }
+        function onFallo() { clave.limpiar(); clave.enfocar(); golpe.sacudir(); }
     }
 
     Resorte { id: abre; meta: escena.raiz.abierto && !escena.raiz.yendose ? 1 : 0; dura: 600 }
-    Resorte { id: golpe; meta: 0; fisico: true; respuesta: 0.16; freno: 0.28 }
+    Sacudida { id: golpe }
     opacity: raiz.yendose ? 0 : 1
     Behavior on opacity { SequentialAnimation { PauseAnimation { duration: Movimiento.ms(420) } NumberAnimation { duration: Movimiento.ms(180) } } }
 

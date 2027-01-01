@@ -14,9 +14,8 @@ Item {
     implicitWidth: tamano
     implicitHeight: tamano
 
-    // Al cambiar el dibujo (sonido / silencio) da un brinquito.
-    onIconoChanged: efecto.brincar()
-    Apriete { id: efecto; objetivo: boton; presionado: area.pressed; minimo: 0.82 }
+    Destello { id: destello; radius: width / 2; z: 1 }
+    Apriete { id: efecto; objetivo: boton; presionado: area.pressed; baja: 4000 }
 
     // El boton va sumado al circulo (#111) de la perilla: por eso se ve #222 y su orilla #333.
     Rectangle {
@@ -39,7 +38,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: boton.pulsado()
+        onClicked: { destello.dar(); boton.pulsado(); }
     }
 
     // Teclado: Tab llega aqui; Enter o Espacio lo pulsa (ver Enfoque).

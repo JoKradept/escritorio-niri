@@ -24,7 +24,7 @@ FocusScope {
         queja = motivo;
         clave.limpiar();
         clave.enfocar();
-        golpe.empujar(1400);
+        golpe.sacudir();
     }
     function abrir(letra) {
         abierto = true;
@@ -45,7 +45,7 @@ FocusScope {
     }
 
     Resorte { id: abre; meta: acceso.abierto ? 1 : 0; dura: 600 }
-    Resorte { id: golpe; meta: 0; fisico: true; respuesta: 0.16; freno: 0.28 }
+    Sacudida { id: golpe }
 
     opacity: yendose ? 0 : 1
     Behavior on opacity { NumberAnimation { duration: Movimiento.ms(260) } }

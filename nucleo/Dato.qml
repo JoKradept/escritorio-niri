@@ -13,7 +13,7 @@ ColumnLayout {
     property real fraccion: -1
 
     readonly property real vista: Math.max(0, llena.valor)
-    Resorte { id: llena; inicio: 0; meta: Math.max(0, Math.min(1, dato.fraccion)); tipo: "largo" }
+    Resorte { id: llena; inicio: 0; meta: Math.max(0, Math.min(1, dato.fraccion)); tipo: "agil" }
 
     spacing: 4
 

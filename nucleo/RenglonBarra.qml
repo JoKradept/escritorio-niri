@@ -59,7 +59,7 @@ Item {
         topLeftRadius: 4
         bottomLeftRadius: 4
         color: barra.apagado ? Tema.rojo : tocar.containsMouse ? Tema.panel.superficie : Tema.panel.fondo
-        Behavior on color { Tinte {} }
+        Behavior on color { Cambio {} }
         Icono { anchors.centerIn: parent; text: barra.icono; tono: barra.apagado ? Tema.panel.fondoAlto : Tema.panel.contenido }
         Suena { target: tocar; prendido: !barra.apagado }
         MouseArea { id: tocar; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: barra.alternado() }
@@ -85,7 +85,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width * 0.5 - 8
         height: 40
-        Resorte { id: sigue; meta: Math.max(0, Math.min(1, barra.valor)); tipo: "seco"; dura: mano.pressed ? 200 : 400 }
+        Resorte { id: sigue; meta: Math.max(0, Math.min(1, barra.valor)); rebote: 1.2; dura: 250 }
         Rectangle { anchors.fill: parent; radius: 5; color: Tema.panel.fondo }
         Rectangle {
             width: riel.x0 + 5
@@ -93,7 +93,7 @@ Item {
             topLeftRadius: 5
             bottomLeftRadius: 5
             color: barra.apagado ? Qt.darker(Tema.panel.orilla, 1.6) : Tema.panel.orilla
-            Behavior on color { Tinte {} }
+            Behavior on color { Cambio {} }
         }
         Rectangle {
             x: riel.x0
@@ -101,7 +101,7 @@ Item {
             height: parent.height
             radius: 5
             color: riel.encima || barra.activeFocus ? Tema.panel.acento : Qt.darker(Tema.panel.acento, 1.1)
-            Behavior on color { Tinte {} }
+            Behavior on color { Cambio {} }
         }
         Rectangle {
             visible: !isNaN(barra.predeterminado)
@@ -112,7 +112,7 @@ Item {
             height: ahi ? 28 : 6
             radius: 2
             color: Tema.alfa(Tema.panel.contenido, ahi ? 0.7 : 0.35)
-            Behavior on height { NumberAnimation { duration: Movimiento.ms(250); easing.type: Easing.OutBack } }
+            Behavior on height { NumberAnimation { duration: Movimiento.ms(250); easing.type: Easing.OutElastic; easing.period: 1.2 } }
         }
         MouseArea {
             id: mano

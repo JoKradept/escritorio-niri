@@ -3,7 +3,7 @@ import qs.nucleo
 
 // Desplazamiento suave de una lista: `meta` es a donde va y `valor` donde va.
 //   Recorrido { id: rec; maximo: tope }     onWheel: r => rec.rueda(r)     contentY: rec.valor
-// Cada muesca suma sobre la velocidad que ya lleva, asi que girar seguido se siente continuo.
+// Con la curva de osu! (ScrollContainer): se acerca 1 % por ms; arrastrando la barra, 2 %.
 Resorte {
     id: recorrido
 
@@ -12,8 +12,7 @@ Resorte {
     property real porMuesca: 70             // px por paso de la rueda
     property real finura: 1                 // multiplicador del touchpad
 
-    fisico: true
-    respuesta: 0.33
+    decae: 0.01
 
     function sujetar(y) { return Math.max(minimo, Math.min(maximo, y)); }
     function mover(d) { meta = sujetar(meta + d); }

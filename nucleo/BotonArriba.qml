@@ -41,7 +41,7 @@ Item {
         radius: 6
         color: Qt.rgba(1, 1, 1, 0.24)
         opacity: area.containsMouse ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Movimiento.ms(area.containsMouse ? 300 : 200); easing.type: area.containsMouse ? Easing.OutQuint : Easing.OutQuad } }
+        Behavior on opacity { Senalado { encima: area.containsMouse } }
     }
     Rectangle {
         anchors.fill: parent

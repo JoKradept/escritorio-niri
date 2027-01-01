@@ -41,23 +41,19 @@ Cajon {
         Rectangle {
             anchors.fill: parent
             radius: 5
-            visible: portada.opacity < 1
+            visible: !portada.lista || portada.avance < 1
             gradient: Gradient {
                 GradientStop { position: 0; color: "#8a3563" }
                 GradientStop { position: 1; color: "#3d2347" }
             }
             Triangulos { anchors.fill: parent; radio: 5; semilla: panel.reproductor?.trackTitle ?? "musica"; cantidad: 12; tono: Qt.rgba(1, 1, 1, 0.09); mover: true }
         }
-        Foto {
+        Portada {
             id: portada
             anchors.fill: parent
-            radio: 5
-            source: panel.reproductor?.trackArtUrl ?? ""
-            sourceSize.width: 800
-            opacity: status === Image.Ready ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 400 } }
-            Rectangle { anchors.fill: parent; radius: 5; color: Qt.rgba(0, 0, 0, 0.42) }
+            fuente: panel.reproductor?.trackArtUrl ?? ""
         }
+        Connections { target: panel; function onReproductorChanged() { portada.sentido = 0; } }
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 55; bottomLeftRadius: 5; bottomRightRadius: 5; color: Qt.rgba(0, 0, 0, 0.5) }
         Item {
             anchors.fill: parent
@@ -111,7 +107,7 @@ Cajon {
                         anchors.verticalCenter: parent.verticalCenter
                         icono: "󰒮"; texto: "Anterior"
                         enabled: panel.reproductor?.canGoPrevious ?? false
-                        onPulsado: panel.reproductor.previous()
+                        onPulsado: { portada.sentido = -1; panel.reproductor.previous(); }
                     }
                     BotonMusica {
                         anchors.verticalCenter: parent.verticalCenter

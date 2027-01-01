@@ -17,7 +17,7 @@ Item {
     implicitHeight: 40
     opacity: habilitado ? 1 : 0.5
 
-    Apriete { objetivo: boton; presionado: area.pressed }
+    Apriete { baja: 4000; objetivo: boton; presionado: area.pressed }
     Rectangle {
         anchors.fill: parent
         radius: boton.radio

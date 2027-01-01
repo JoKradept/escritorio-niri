@@ -36,6 +36,6 @@ Item {
         y: barra.desde + (barra.largo - height) * Math.max(0, Math.min(1, barra.avance))
         x: barra.base + barra.recorrido(y + height / 2) - width / 2
         color: Tema.alfa(Tema.texto, barra.activa ? 0.8 : 0.5)
-        Behavior on color { Tinte {} }
+        Behavior on color { ColorAnimation { duration: Movimiento.ms(100) } }
     }
 }

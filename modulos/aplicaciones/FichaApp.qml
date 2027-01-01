@@ -49,7 +49,7 @@ Item {
             height: parent.height
             opacity: ficha.arribaVe === "app" ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { Fundido {} }
+            Behavior on opacity { NumberAnimation { duration: Movimiento.ms(300); easing.type: Easing.OutQuint } }
             Insignia { x: 12; y: 52; height: 15.5; recta: true; mayusculas: true; tono: ficha.app ? Tema[ficha.app.tono] : Tema.lima; texto: ficha.app ? ficha.app.categoria : "—" }
             LetraSombra { x: 12; y: 71; width: ficha.derecha - 60; text: ficha.app ? ficha.app.nombre : "Nada elegido"; osu: 32; peso: Font.Medium }
             LetraSombra { x: 13; y: 104; width: ficha.derecha - 70; text: ficha.app ? ficha.app.detalle || ficha.app.id : ""; osu: 18; peso: Font.Bold; font.letterSpacing: -0.4 }
@@ -109,7 +109,7 @@ Item {
             width: ficha.derecha - ficha.k * 242 - x - 22
             active: ficha.arribaVe === "equipo" || opacity > 0
             opacity: ficha.arribaVe === "equipo" ? 1 : 0
-            Behavior on opacity { Fundido {} }
+            Behavior on opacity { NumberAnimation { duration: Movimiento.ms(300); easing.type: Easing.OutQuint } }
             sourceComponent: Equipo { monitor: elMonitor }
         }
         Insignia { visible: ficha.arribaVe === "equipo"; x: 12; y: 52; height: 15.5; recta: true; mayusculas: true; tono: Tema.azul; texto: "Equipo" }
@@ -152,7 +152,7 @@ Item {
             spacing: 5
             opacity: ficha.pestana === "procesos" ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { Fundido {} }
+            Behavior on opacity { NumberAnimation { duration: Movimiento.ms(300); easing.type: Easing.OutQuint } }
             Selector {
                 titulo: "Mostrar"
                 implicitHeight: 30

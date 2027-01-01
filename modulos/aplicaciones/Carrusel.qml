@@ -30,12 +30,14 @@ Item {
         porMuesca: 210              // 3 tarjetas por paso
         finura: 2
         // Arrastrando sigue al cursor de cerca; con la rueda se desliza.
-        respuesta: agarre.pressed || derecho.pressed ? 0.14 : 0.22
+        decae: agarre.pressed || derecho.pressed ? 0.02 : 0.01
     }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; onWheel: r => rec.rueda(r) }
 
+    Salientes { id: salientes; lista: carrusel.v.filas }
     Repeater {
-        model: ScriptModel { values: carrusel.v.filas; objectProp: "clave" }
+        id: tarjetas
+        model: ScriptModel { values: salientes.mostradas; objectProp: "clave" }
         Item {
             id: fila
             required property var modelData
@@ -46,29 +48,35 @@ Item {
             readonly property bool abierta: esGrupo && modelData.grupo === carrusel.v.abierto
             readonly property bool elegida: !esGrupo && modelData.clave === carrusel.v.elegida
             // Las curvas de osu!: el lugar se acerca a la mitad cada 50 ms (Carousel), la sangria en 400 ms (Panel).
-            property real lugar: carrusel.v.plano.pos[fila.index] ?? 0
+            Traslado { id: viaje; fuera: fila.index >= carrusel.v.filas.length }
+            readonly property real sitio: lugar + viaje.desde
+            property real ultimo: 0
+            property real ultimoAlto: 0
+            onSitioChanged: if (!viaje.fuera) ultimo = sitio
+            onHeightChanged: if (!viaje.fuera) ultimoAlto = height
+            property real lugar: viaje.fuera ? ultimo : carrusel.v.plano.pos[fila.index] ?? 0
             Behavior on lugar { enabled: fila.viva && carrusel.v.lista; NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutExpo } }
             property real adentro: fila.abierta ? 35 : fila.esGrupo ? 135 : fila.elegida ? 55 : 155
             Behavior on adentro { enabled: fila.viva && carrusel.v.lista; NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
-            Llegada { id: llegada; distancia: 0; escalon: 0; dura: 400 }
             property bool viva: false
 
-            y: lugar - carrusel.corrido
-            opacity: 1 - llegada.valor
-            x: adentro + carrusel.curvaEn(y + 36)
+            y: sitio - carrusel.corrido
+            opacity: viaje.opacidad
+            enabled: !viaje.fuera
+            x: adentro + viaje.corrida + carrusel.curvaEn(y + 36)
             width: carrusel.width - x + 12              // se sale un poco por la orilla
-            height: carrusel.v.plano.alto[index] ?? 0
+            height: viaje.fuera ? ultimoAlto : carrusel.v.plano.alto[index] ?? 0
             visible: y + height > 60 && y < carrusel.height - 30
             // Se arma hasta que se va a ver, y ya no se desarma.
             property bool vista: false
             onVisibleChanged: if (visible) vista = true
-            z: elegida ? 1 : 0
+            z: viaje.fuera ? -1 : elegida ? 1 : 0
 
-            // Aparecen en su lugar, todas juntas.
             Component.onCompleted: {
                 viva = true;
                 if (visible) vista = true;
-                llegada.entrar(0);
+                const arriba = carrusel.v.lista ? tarjetas.itemAt(index - 1) : null;
+                viaje.nacer(arriba ? arriba.sitio - lugar : 0);
             }
 
             Loader {
@@ -183,13 +191,12 @@ Item {
         Rectangle {
             id: tope
             anchors.right: parent.right
-            width: engorda.valor
-            Resorte { id: engorda; meta: agarre.pressed ? 13 : agarre.containsMouse ? 11 : 9; tipo: "vivo" }
+            width: 9
             height: Math.max(29, barra.height * Math.min(0.1, carrusel.height / (carrusel.v.plano.total + carrusel.height) / 4))
             y: barra.libre * Math.max(0, Math.min(1, (carrusel.corrido - carrusel.desde) / (carrusel.hasta - carrusel.desde)))
             radius: width / 2
-            color: agarre.containsMouse || agarre.pressed ? "#ffffff" : "#b8b8bd"
-            Behavior on color { Tinte {} }
+            color: agarre.pressed ? Tema.acento : agarre.containsMouse ? "#ffffff" : "#b8b8bd"
+            Behavior on color { ColorAnimation { duration: Movimiento.ms(100) } }
         }
         MouseArea {
             id: agarre

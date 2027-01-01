@@ -147,7 +147,6 @@ PanelWindow {
                 clip: true
                 Recorrido {
                     id: rec
-                    respuesta: 0.24
                     maximo: Math.max(0, vista.contentHeight - vista.height)
                     onMaximoChanged: if (meta > maximo) meta = maximo
                     onValorChanged: Qt.callLater(lateral.elegir)
@@ -250,7 +249,7 @@ PanelWindow {
                 contentY: recIndice.valor
                 interactive: false
                 clip: true
-                Recorrido { id: recIndice; respuesta: 0.24; maximo: Math.max(0, lista.height - vistaIndice.height); onMaximoChanged: if (meta > maximo) meta = maximo }
+                Recorrido { id: recIndice; maximo: Math.max(0, lista.height - vistaIndice.height); onMaximoChanged: if (meta > maximo) meta = maximo }
                 // La activa siempre a la vista.
                 Connections {
                     target: lateral
@@ -332,7 +331,7 @@ PanelWindow {
                             }
                             Icono { x: 32 - width / 2; anchors.verticalCenter: parent.verticalCenter; text: renglon.modelData.icono; font.pixelSize: Math.round(29 * renglon.k); tono: cuerpoRenglon.color }
                             Letra { x: 50; width: parent.width - x - 2; anchors.verticalCenter: parent.verticalCenter; text: renglon.modelData.titulo; osu: 16 * renglon.k; peso: Font.Medium; elide: Text.ElideRight; tono: cuerpoRenglon.color }
-                            Apriete { objetivo: cuerpoRenglon; presionado: area.pressed }
+                            Apriete { baja: 4000; objetivo: cuerpoRenglon; presionado: area.pressed }
                             Suena { target: area; tipo: "button-sidebar" }
                             MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: renglon.suya ? lateral.ir(renglon.suya) : lateral.pedir(renglon.modelData.nombre) }
                         }
@@ -368,7 +367,7 @@ PanelWindow {
                     Icono { anchors.horizontalCenter: parent.horizontalCenter; text: "󰅁"; font.pixelSize: 62; height: 36; tono: volver.color }
                     Letra { anchors.horizontalCenter: parent.horizontalCenter; text: "atrás"; osu: 16; peso: Font.Medium; tono: volver.color }
                 }
-                Apriete { objetivo: volver; presionado: atras.pressed }
+                Apriete { baja: 4000; objetivo: volver; presionado: atras.pressed }
                 Suena { target: atras }
                 MouseArea { id: atras; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lateral.volver() }
                 activeFocusOnTab: true
