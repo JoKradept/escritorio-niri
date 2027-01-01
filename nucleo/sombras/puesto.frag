@@ -1,7 +1,7 @@
 #version 440
 // Fondo de FilaPuesto.qml en una sola pieza: BeatmapLeaderboardScore de osu!, con sus triangulos (TrianglesV2).
-// Compilar tras cambiarlo:
-//   qsb --qt6 -o fila.frag.qsb fila.frag      (paquete qt6-shadertools)
+// Compilar tras cambiarlo, con otro nombre: Qt guarda el shader por nombre y al recargar en vivo usaria el viejo.
+//   qsb --qt6 -o puesto.frag.qsb puesto.frag      (paquete qt6-shadertools)
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
