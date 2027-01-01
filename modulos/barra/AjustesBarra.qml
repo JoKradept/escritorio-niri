@@ -138,9 +138,9 @@ Scope {
                     }
                 }
                 AjusteInterruptor {
-                    etiqueta: "Número del volumen"
-                    detalle: "Junto al icono de audio"
-                    palabras: "porcentaje sonido volume percentage"
+                    etiqueta: "Nivel del volumen"
+                    detalle: "La barrita junto al icono de audio"
+                    palabras: "porcentaje número barrita sonido volume level"
                     predeterminado: true
                     activo: ajustes.barra.ver("volumen")
                     onCambiado: v => ajustes.poner("barra.volumen", v, true)

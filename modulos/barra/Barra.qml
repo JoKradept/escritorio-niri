@@ -549,9 +549,9 @@ Scope {
                                 visible: barra.ver("audio")
                                 icono: barra.iconoAudio
                                 texto: "audio"
-                                readonly property int nivel: barra.salidaAudio?.audio ? (barra.salidaAudio.audio.muted ? 0 : Math.round(barra.salidaAudio.audio.volume * 100)) : -1
-                                detalle: (nivel >= 0 ? "volumen al " + nivel + " % · " : "") + "la rueda lo cambia"
-                                numero: nivel >= 0 && barra.ver("volumen") ? nivel : ""
+                                readonly property int porciento: barra.salidaAudio?.audio ? (barra.salidaAudio.audio.muted ? 0 : Math.round(barra.salidaAudio.audio.volume * 100)) : -1
+                                detalle: (porciento >= 0 ? "volumen al " + porciento + " % · " : "") + "la rueda lo cambia"
+                                nivel: barra.ver("volumen") ? porciento / 100 : -1
                                 activo: pantalla.abierto === "audio"
                                 onPulsado: pantalla.alternar("audio", bAudio)
                                 WheelHandler {

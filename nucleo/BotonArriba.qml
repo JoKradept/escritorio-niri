@@ -14,14 +14,15 @@ Item {
     property string atajo: ""
     property bool activo: false
     property bool modo: false               // de Modos: el activo no va en carmin (lleva la raya)
-    property string numero: ""              // junto al icono (el volumen, la bateria); mide siempre lo de "100"
+    property string numero: ""              // junto al icono (la bateria); mide siempre lo de "100"
+    property real nivel: -1                 // 0..1: barrita junto al icono, como la del volumen en osu!
     property int cuenta: 0
     property color tono: "#ffffff"          // del icono, activo
     property color tonoReposo: "#ffffff"    // y si no
     readonly property alias encima: area.containsMouse
     signal pulsado
 
-    implicitWidth: numero !== "" ? 46 + cien.advanceWidth : 40
+    implicitWidth: numero !== "" ? 46 + cien.advanceWidth : nivel >= 0 ? 53 : 40
     implicitHeight: 40
     readonly property int pie: modo ? 5 : 3
 
@@ -56,13 +57,30 @@ Item {
 
     Row {
         anchors.centerIn: parent
+        anchors.horizontalCenterOffset: boton.nivel >= 0 ? -1.3 : 0
         anchors.verticalCenterOffset: (3 - boton.pie) / 2 + 1
-        spacing: 5
+        spacing: boton.nivel >= 0 ? 7.5 : 5
         Icono {
             anchors.verticalCenter: parent.verticalCenter
             text: boton.icono
             tam: "grande"
             tono: boton.activo ? boton.tono : boton.tonoReposo
+        }
+        Rectangle {
+            visible: boton.nivel >= 0
+            anchors.verticalCenter: parent.verticalCenter
+            width: 3
+            height: 20
+            radius: 1.5
+            color: Qt.rgba(1, 1, 1, 0.25)
+            Rectangle {
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: parent.height * Math.max(0, Math.min(1, boton.nivel))
+                radius: 1.5
+                color: "#ffffff"
+                Behavior on height { NumberAnimation { duration: Movimiento.ms(200); easing.type: Easing.OutQuint } }
+            }
         }
         Letra {
             visible: boton.numero !== ""
