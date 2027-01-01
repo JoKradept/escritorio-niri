@@ -48,6 +48,9 @@ Lanzador {
             property bool saliendo: false       // lo pone Lanzador al cerrar
             mask: saliendo ? sinRaton : null
             Region { id: sinRaton }
+            // Lo de atras, borroso como el fondo de la seleccion de canciones de osu!. Lo hace niri.
+            BackgroundEffect.blurRegion: saliendo || Preferencias.leer("aplicaciones.difuminado", true) !== true ? null : completa
+            Region { id: completa; width: ventana.width; height: ventana.height }
             // 0 = fuera, 1 = en su lugar. Las tarjetas entran por su cuenta; al cerrar se van juntas.
             Resorte {
                 id: presencia

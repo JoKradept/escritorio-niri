@@ -23,6 +23,9 @@ PanelWindow {
     property bool saliendo: false       // lo pone Lanzador al cerrar
     mask: saliendo ? sinRaton : null
     Region { id: sinRaton }
+    // Lo de atras, borroso como el fondo de la seleccion de canciones de osu!. Lo hace niri.
+    BackgroundEffect.blurRegion: saliendo || Preferencias.leer("portapapeles.difuminado", true) !== true ? null : completa
+    Region { id: completa; width: ventana.width; height: ventana.height }
     Resorte {
         id: presencia
         inicio: 0
@@ -134,14 +137,16 @@ PanelWindow {
             width: ventana.colDer
             height: 810
             transform: Translate { x: ventana.saliendo ? 150 * (1 - presencia.valor) : 0 }
-            readonly property int paso: 75
+            // Como en el menu y en osu!: se enciman 3 px; la elegida deja 6 arriba y abajo.
+            readonly property int paso: 69
+            function lugarDe(i) { const e = ventana.indice; return i * paso + (e > 0 && i >= e ? 9 : 0) + (e >= 0 && i > e ? 9 : 0); }
             // La elegida queda a la misma altura que en el menu.
-            function centrar() { rec.meta = rec.sujetar(ventana.indice * paso + 36 - height * 0.525); }
+            function centrar() { rec.meta = rec.sujetar(lugarDe(ventana.indice) + 36 - height * 0.525); }
             Component.onCompleted: { centrar(); Qt.callLater(() => ventana.lista0 = true); }
             Recorrido {
                 id: rec
                 minimo: -carrusel.height * 0.66
-                maximo: Math.max(minimo + 1, ventana.lista.length * carrusel.paso - carrusel.height * 0.34)
+                maximo: Math.max(minimo + 1, carrusel.lugarDe(ventana.lista.length - 1) + 72 - carrusel.height * 0.34)
                 animar: ventana.lista0
                 porMuesca: 210
                 finura: 2
@@ -163,7 +168,7 @@ PanelWindow {
                     readonly property real sitio: lugar + viaje.desde
                     property real ultimo: 0
                     onSitioChanged: if (!viaje.fuera) ultimo = sitio
-                    property real lugar: viaje.fuera ? ultimo : fila.index * carrusel.paso
+                    property real lugar: viaje.fuera ? ultimo : carrusel.lugarDe(fila.index)
                     Behavior on lugar { enabled: fila.viva && ventana.lista0; NumberAnimation { duration: Movimiento.ms(500); easing.type: Easing.OutExpo } }
                     property real adentro: fila.elegida ? 55 : 155
                     Behavior on adentro { enabled: fila.viva && ventana.lista0; NumberAnimation { duration: Movimiento.ms(400); easing.type: Easing.OutQuint } }
@@ -174,7 +179,7 @@ PanelWindow {
                     width: carrusel.width - x + 12
                     height: 72
                     visible: y + height > 60 && y < carrusel.height - 30
-                    z: viaje.fuera ? -1 : elegida ? 1 : 0
+                    z: viaje.fuera ? -1000 : -Math.abs(carrusel.lugarDe(index) - carrusel.lugarDe(ventana.indice)) / carrusel.height      // la mas cercana a la elegida, al frente
                     Component.onCompleted: {
                         viva = true;
                         const arriba = ventana.lista0 ? tarjetas.itemAt(index - 1) : null;

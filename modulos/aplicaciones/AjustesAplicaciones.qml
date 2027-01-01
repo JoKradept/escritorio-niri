@@ -65,6 +65,13 @@ Scope {
                 }
                 AjusteSombra { clave: "aplicaciones.sombra" }
                 AjusteInterruptor {
+                    etiqueta: "Difuminar lo de atrás"
+                    palabras: "borroso desenfoque fondo ventanas blur"
+                    predeterminado: true
+                    activo: Preferencias.leer("aplicaciones.difuminado", true) === true
+                    onCambiado: v => Preferencias.poner("aplicaciones.difuminado", v ? undefined : false)
+                }
+                AjusteInterruptor {
                     etiqueta: "Mostrar apps ocultas"
                     palabras: "escondidas hidden nodisplay launcher"
                     predeterminado: false

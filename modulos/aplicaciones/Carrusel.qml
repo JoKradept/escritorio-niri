@@ -70,7 +70,8 @@ Item {
             // Se arma hasta que se va a ver, y ya no se desarma.
             property bool vista: false
             onVisibleChanged: if (visible) vista = true
-            z: viaje.fuera ? -1 : elegida ? 1 : 0
+            // Como en osu! (Carousel.cs): los grupos al frente y, entre tarjetas, la mas cercana a la elegida.
+            z: viaje.fuera ? -1000 : (esGrupo ? 2 : 1) - Math.abs((carrusel.v.plano.pos[index] ?? 0) - (carrusel.v.plano.pos[carrusel.v.indice] ?? 0)) / carrusel.height
 
             Component.onCompleted: {
                 viva = true;
@@ -176,7 +177,7 @@ Item {
     // ---- barra de scroll
     Item {
         id: barra
-        z: 2                    // encima de la tarjeta elegida, que lleva z 1
+        z: 3                    // encima de las tarjetas
         readonly property real libre: height - tope.height
         visible: carrusel.v.plano.total > carrusel.height * 0.6
         // Pone la orilla de arriba del tope en `y`.
@@ -216,7 +217,7 @@ Item {
     // manteniendolo se arrastra, como en osu!. Los demas clics pasan a las tarjetas.
     MouseArea {
         id: derecho
-        z: 3
+        z: 4
         anchors.fill: parent
         acceptedButtons: Qt.RightButton
         enabled: barra.visible

@@ -79,6 +79,13 @@ Scope {
                     onCambiado: v => ajustes.poner("alEncender", v, false)
                 }
                 AjusteSombra { clave: "portapapeles.sombra" }
+                AjusteInterruptor {
+                    etiqueta: "Difuminar lo de atrás"
+                    palabras: "borroso desenfoque fondo ventanas blur"
+                    predeterminado: true
+                    activo: Preferencias.leer("portapapeles.difuminado", true) === true
+                    onCambiado: v => Preferencias.poner("portapapeles.difuminado", v ? undefined : false)
+                }
                 AjusteBoton {
                     readonly property int van: ajustes.datos.cosas.filter(c => !ajustes.datos.fijas.includes(c.clave)).length
                     etiqueta: "Vaciar el historial"

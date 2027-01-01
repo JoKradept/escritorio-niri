@@ -43,6 +43,14 @@ modulos/<nombre>/  un módulo; no importa a otros módulos, solo qs.nucleo
        Mod+Space { spawn "qs" "-c" "escritorio" "ipc" "call" "aplicaciones" "alternar"; }
    }
    ```
+5. El menú y el portapapeles difuminan lo de atrás. Para que incluya las ventanas, y no solo el fondo de pantalla, agrega también:
+
+   ```kdl
+   layer-rule {
+       match namespace="^escritorio-(aplicaciones|portapapeles)$"
+       background-effect { xray false; }
+   }
+   ```
 5. Para que los ajustes de ventanas, teclado y aspecto tengan efecto, agrega al final del mismo archivo:
 
    ```kdl
