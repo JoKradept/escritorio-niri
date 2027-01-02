@@ -33,6 +33,7 @@ Scope {
         { clave: "telefono", texto: "Teléfono", palabras: "phone kde connect celular" },
         { clave: "usb", texto: "Memorias USB", palabras: "pendrive drive" },
         { clave: "microfono", texto: "Micrófono", palabras: "silenciar mute mic" },
+        { clave: "uso", texto: "Cámara o micrófono en uso", palabras: "privacidad webcam camera mic privacy cápsula" },
         { clave: "audio", texto: "Audio", palabras: "volumen sonido volume reproductor música canción media player" },
         { clave: "energia", texto: "Energía o brillo", palabras: "batería battery brightness power" },
         { clave: "avisos", texto: "Botón de notificaciones", palabras: "campana bell notifications" }
@@ -238,6 +239,14 @@ Scope {
                     texto: ajustes.act.buscando ? "Buscando…" : "Buscar ahora"
                     habilitado: !ajustes.act.buscando
                     onPulsado: ajustes.act.revisar()
+                }
+                AjusteInterruptor {
+                    etiqueta: "Avisos cortos"
+                    detalle: "Abajo de la pantalla y por dos segundos: mayúsculas, números y el cargador."
+                    palabras: "caps lock num lock mayúsculas teclado cargador osd"
+                    predeterminado: true
+                    activo: Preferencias.leer("notificaciones.cortos", true) !== false
+                    onCambiado: v => ajustes.poner("notificaciones.cortos", v, true)
                 }
                 AjusteInterruptor {
                     etiqueta: "Ocultar en pantalla compartida"

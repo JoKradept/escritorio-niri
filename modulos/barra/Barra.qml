@@ -65,6 +65,7 @@ Scope {
     readonly property alias cesto: canasta      // `canasta: canasta` se leeria a si misma
 
     // Lo que sale en la barra (en los ajustes); de fabrica, todo.
+    readonly property alias enUso: uso
     function ver(que) { return Preferencias.leer("barra." + que, true) !== false; }
     readonly property bool doceHoras: ver("doceHoras")
     readonly property bool conSegundos: ver("segundos")
@@ -117,6 +118,8 @@ Scope {
     property bool hayInternetAbierto: false
     Telefono { id: tel }
     Actualizaciones { id: nuevas }
+    Uso { id: uso }
+    Corto {}
     AjustesTelefono { tel: tel }
 
     // ---- musica: todos los reproductores (playerctld solo copia al ultimo: no se cuenta)
@@ -500,6 +503,35 @@ Scope {
                                 viva: pantalla.mostrar
                                 onPedirMenu: (icono, x) => pantalla.abrirMenu(icono, x)
                             }
+                            // Capsula verde: una app usa la camara o el microfono. El clic dice cual.
+                            Item {
+                                id: bUso
+                                visible: uso.apps.length > 0
+                                implicitWidth: capsula.width + 12
+                                implicitHeight: 40
+                                Rectangle {
+                                    id: capsula
+                                    anchors.centerIn: parent
+                                    width: dibujos.implicitWidth + 18
+                                    height: 24
+                                    radius: 12
+                                    color: toca.containsMouse ? Qt.lighter(Tema.exito, 1.15) : Tema.exito
+                                    Row {
+                                        id: dibujos
+                                        anchors.centerIn: parent
+                                        spacing: 6
+                                        Dibujo { visible: uso.conCamara.length > 0; text: "󰄀"; tono: "#000000" }
+                                        Dibujo { visible: uso.conMicro.length > 0; text: barra.microfono?.audio?.muted ? "󰍭" : "󰍬"; tono: "#000000" }
+                                    }
+                                }
+                                Suena { target: toca }
+                                MouseArea { id: toca; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pantalla.alternar("microfono", bUso) }
+                                RotuloArriba {
+                                    mostrar: toca.containsMouse && pantalla.abierto !== "microfono"
+                                    titulo: uso.conCamara.length === 0 ? "micrófono en uso" : uso.conMicro.length === 0 ? "cámara en uso" : "cámara y micrófono en uso"
+                                    detalle: uso.apps.map(a => a.n).join(", ")
+                                }
+                            }
                             // La canasta, con lo copiado y la captura. Grabando o compartiendo sale en rojo.
                             BotonArriba {
                                 id: bCanasta
@@ -763,7 +795,7 @@ Scope {
             Component { id: cInternet; Internet { con: cnx; wifi: wf; onCerrar: pantalla.esconder() } }
             Component { id: cBluetooth; Dispositivos {} }
             Component { id: cAudio; Reproduciendo { reproductores: barra.reproductores; reproductor: barra.reproductor; onElegir: d => barra.elegido = d } }
-            Component { id: cMicrofono; Microfono {} }
+            Component { id: cMicrofono; Microfono { uso: barra.enUso } }
             Component { id: cTelefono; PanelTelefono { tel: barra.telefono; onCerrar: pantalla.esconder() } }
             Component { id: cEnergia; Energia {} }
             Component { id: cUsb; Memorias { con: cnx } }

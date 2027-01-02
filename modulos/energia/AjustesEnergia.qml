@@ -153,10 +153,19 @@ Scope {
                     palabras: "notificacion low battery warning"
                     maximo: 50
                     paso: 5
-                    predeterminado: 0
+                    predeterminado: 20
                     valor: inactividad.umbral
                     textoValor: valor === 0 ? "Nunca" : Math.round(valor) + " %"
-                    onMovido: v => Preferencias.poner("energia.avisoBateria", Math.round(v) || undefined)
+                    onMovido: v => Preferencias.poner("energia.avisoBateria", Math.round(v) === 20 ? undefined : Math.round(v))
+                }
+                AjusteInterruptor {
+                    property bool disponible: b.pila !== null && inactividad.conBloqueo
+                    etiqueta: "Suspender con 5 % de batería"
+                    detalle: "Avisa 60 segundos antes y se puede cancelar."
+                    palabras: "critica low battery suspend dormir"
+                    predeterminado: true
+                    activo: inactividad.suspendeBaja
+                    onCambiado: v => Preferencias.poner("energia.suspenderBaja", v ? undefined : false)
                 }
                 Ajuste {
                     property bool disponible: b.limite > 0

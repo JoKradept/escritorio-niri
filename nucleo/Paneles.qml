@@ -17,6 +17,8 @@ Singleton {
     // Lo mismo que un atajo de niri, en esta misma instancia: Paneles.llamar("grabar", "alternar")
     function llamar(...que) { Canal.llamar(...que); }
 
+    signal corto(string icono, string texto)        // aviso corto, abajo de la pantalla: lo ensena la barra
+
     // Abrir un programa. La UI reiniciada con otra escala la lleva en su entorno: los demas no deben heredarla.
     function lanzar(orden, carpeta) {
         Quickshell.execDetached({ command: orden, workingDirectory: carpeta ?? "", environment: { QT_SCALE_FACTOR: null, ESCRITORIO_ESCALA: null } });

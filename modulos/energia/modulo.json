@@ -1,6 +1,6 @@
 {
   "nombre": "energia",
-  "descripcion": "Perfil de energía, batería y qué hacer cuando nadie usa el equipo (de fábrica, nada). `noDormir` lo detiene hasta reiniciar.",
+  "descripcion": "Perfil de energía, batería y qué hacer cuando nadie usa el equipo (de fábrica, nada). Avisa con batería baja y suspende al 5 %. `noDormir` lo detiene hasta reiniciar.",
   "requiere": ["bloqueo (opcional: bloquear y suspender)", "power-profiles-daemon (opcional)", "upower (opcional)"],
   "ipc": { "target": "energia", "funciones": ["noDormir"] }
 }

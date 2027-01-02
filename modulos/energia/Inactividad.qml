@@ -89,10 +89,50 @@ Scope {
         }
     }
 
-    // ---- bateria baja: un aviso cada vez que baja de lo elegido
-    readonly property real umbral: Number(Preferencias.leer("energia.avisoBateria", 0)) || 0
-    readonly property bool baja: enPila && umbral > 0 && UPower.displayDevice.ready && UPower.displayDevice.percentage * 100 <= umbral
-    onBajaChanged: if (baja) Quickshell.execDetached(["notify-send", "-a", "Energía", "-u", "critical", "Batería baja", "Queda " + Math.round(UPower.displayDevice.percentage * 100) + " %. Conecta el cargador."])
+    // ---- bateria baja: un aviso cada vez que baja de lo elegido, y al 5 % se suspende antes de que se apague sola
+    readonly property var total: UPower.displayDevice
+    readonly property real umbral: Number(Preferencias.leer("energia.avisoBateria", 20)) || 0
+    readonly property bool suspendeBaja: Preferencias.leer("energia.suspenderBaja", true) !== false
+    readonly property bool gastando: enPila && total.ready
+    readonly property bool baja: gastando && umbral > 0 && total.percentage * 100 <= umbral
+    readonly property bool acaba: gastando && conBloqueo && suspendeBaja && total.percentage * 100 <= 5
+    // Lo ya avisado sobrevive a recargar la UI.
+    PersistentProperties { id: dicho; reloadableId: "energia-bateria"; property bool baja: false; property bool acaba: false }
+    function alcanza(s) { const m = Math.round(s / 60), h = Math.floor(m / 60); return s <= 0 ? "Conecta el cargador." : "Alcanza para unos " + (h > 0 ? h + " h " + m % 60 + " min." : m + " minutos."); }
+    onBajaChanged: {
+        if (baja && !dicho.baja && !acaba) { avisa.cuerpo = alcanza(total.timeToEmpty); avisa.carga = Math.round(total.percentage * 100); avisa.running = true; }
+        else if (!baja) avisa.signal(2);        // notify-send quita su aviso
+        dicho.baja = baja;
+    }
+    onAcabaChanged: {
+        if (acaba && !dicho.acaba) {
+            avisa.signal(2);
+            ultimo.running = true;
+            cuenta.restart();
+            Paneles.corto("󰂃", "Queda 5 % de batería: se suspende en 60 s");      // en «No molestar» el otro no sale
+        } else if (!acaba) { cuenta.stop(); ultimo.signal(2); }
+        dicho.acaba = acaba;
+    }
+    Process {
+        id: avisa
+        property int carga: 0
+        property string cuerpo: ""
+        command: ["setpriv", "--pdeathsig", "INT", "notify-send", "-a", "Energía", "-u", "critical", ...(PowerProfiles.profile === PowerProfile.PowerSaver ? [] : ["-A", "ahorra=Ahorrar energía"]), "-A", "no=Cerrar", "Queda " + carga + " % de batería", cuerpo]
+        stdout: StdioCollector { id: eligio }
+        onExited: if (eligio.text.trim() === "ahorra") PowerProfiles.profile = PowerProfile.PowerSaver
+    }
+    Process {
+        id: ultimo
+        command: ["setpriv", "--pdeathsig", "INT", "notify-send", "-a", "Energía", "-u", "critical", "-A", "ya=Suspender ya", "-A", "no=Cancelar", "Queda 5 %: se suspende en 60 s", "Conecta el cargador o cancela."]
+        stdout: StdioCollector { id: decidio }
+        // Cerrar el aviso es cancelar. Si no se pudo mostrar, la cuenta sigue: perder lo abierto es peor.
+        onExited: codigo => { if (codigo !== 0) return; if (decidio.text.trim() === "ya" && cuenta.running) raiz.hacer("suspender"); cuenta.stop(); }
+    }
+    Timer { id: cuenta; interval: raiz.minuto * 1000; onTriggered: { raiz.hacer("suspender"); ultimo.signal(2); } }
+
+    // Al recargar la UI la bateria tarda en contestar: eso no es conectar el cargador.
+    Timer { id: asentado; property bool ya: false; interval: 3000; running: true; onTriggered: ya = true }
+    onEnPilaChanged: if (asentado.ya && conPila && Preferencias.leer("notificaciones.cortos", true) !== false) Paneles.corto(enPila ? "󰂌" : "󰂄", (enPila ? "Con batería · " : "Cargador conectado · ") + Math.round(total.percentage * 100) + " %")
 
     Mando {
         target: "energia"
