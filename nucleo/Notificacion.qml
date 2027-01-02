@@ -9,7 +9,7 @@ import qs.nucleo
 // Una notificacion, como las de osu!: a la izquierda un cuadro oscuro con el icono de la app; en medio la app y la
 //   hora, el titulo, el texto, la imagen y los botones; a la derecha la franja que la borra. En la esquina de la
 //   pantalla (`flotante`) lleva abajo una linea que es el tiempo que le queda.
-// Clic: va a la app (si no tiene a donde ir, abre Detalles); `alPulsar` lo cambia. Clic derecho o ⋯: Detalles.
+// Clic: va a la app (si no tiene a donde ir, abre Detalles). Clic derecho o ⋯: Detalles.
 // Clic de en medio: borrar. Responder y los botones que mande la app van siempre a la vista; lo demas
 //   (copiar, silenciar esa app, ocultar), en Detalles.
 // Detalles: un panel lateral de alto completo, desde la orilla derecha: la app y el titulo en grande, el texto
@@ -21,8 +21,6 @@ Item {
     readonly property Colores colores: Tema.barra      // ver Tema.coloresDe
     property var aviso: null
     property bool flotante: false       // en la esquina de la pantalla (con sombra)
-    property int cuantas: 1             // las de su app, si va encima de un monton
-    property var alPulsar: null         // en lugar de ir a la app
     signal abrio                        // se fue a la app
     signal cerrar                       // borrar
     signal ocultar                      // se quita de la pantalla, pero queda en el panel
@@ -250,7 +248,6 @@ Item {
             onClicked: e => {
                 if (e.button === Qt.RightButton) tarjeta.detallar();
                 else if (e.button === Qt.MiddleButton) tarjeta.irse("cerrar");
-                else if (tarjeta.alPulsar) tarjeta.alPulsar();
                 else tarjeta.pulsar();
             }
         }
@@ -296,7 +293,7 @@ Item {
             }
             Suena { target: quitar }
             MouseArea { id: quitar; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tarjeta.irse("cerrar") }
-            Globo { visible: quitar.containsMouse; texto: tarjeta.cuantas > 1 ? "Borrar las " + tarjeta.cuantas : "Borrar" }
+            Globo { visible: quitar.containsMouse; texto: "Borrar" }
             activeFocusOnTab: true
             Keys.onPressed: e => Tema.tecla(e, borrar, () => tarjeta.irse("cerrar"))
             Enfoque {}
@@ -325,7 +322,7 @@ Item {
                 spacing: 6
                 Letra {
                     Layout.fillWidth: true
-                    text: tarjeta.app + (tarjeta.cuantas > 1 ? " · " + tarjeta.cuantas + " avisos" : "")
+                    text: tarjeta.app
                     osu: 13
                     peso: Font.Bold
                     tono: tarjeta.tono

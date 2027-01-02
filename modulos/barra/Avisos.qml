@@ -21,6 +21,7 @@ Scope {
     property var llegadas: ({})      // id -> ms en que llego: cada globo se va 6 s despues (urgentes, no)
     property int sinVer: 0           // llegaron desde la ultima vez que se abrio el panel
     readonly property var lista: servidor.trackedNotifications.values
+    onListaChanged: if (sinVer > lista.length) sinVer = lista.length      // se borraron sin cerrar el panel
     readonly property var grupos: {
         const g = {};
         for (const n of lista) {

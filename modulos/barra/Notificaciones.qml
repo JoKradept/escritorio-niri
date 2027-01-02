@@ -4,7 +4,7 @@ import Quickshell
 import qs.nucleo
 
 // Lista de notificaciones, como la de osu!: pegada a la orilla derecha y de alto completo. Arriba, fijo, como
-// avisan; luego los avisos (los de una misma app, apilados). Lo demas se cambia en los ajustes.
+// avisan; luego los avisos (los de una misma app, juntos). Lo demas se cambia en los ajustes.
 Cajon {
     id: panel
     seccion: "notificaciones"
