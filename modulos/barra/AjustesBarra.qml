@@ -9,6 +9,7 @@ Scope {
 
     property var barra
     property var avisos
+    property var act               // Actualizaciones
     property var con                // Conexiones: para saber si hay VPN
     property var acciones
 
@@ -220,6 +221,23 @@ Scope {
                     ]
                     valor: ajustes.avisos.modo
                     onElegido: v => ajustes.avisos.ponerModo(v)
+                }
+                AjusteInterruptor {
+                    etiqueta: "Actualizaciones del sistema"
+                    detalle: "Las busca cada 6 horas, también las del AUR, y salen arriba de tus avisos."
+                    palabras: "updates pacman yay aur paquetes upgrade"
+                    predeterminado: true
+                    activo: ajustes.act.quiere
+                    onCambiado: v => ajustes.poner("notificaciones.actualizaciones", v, true)
+                }
+                AjusteBoton {
+                    visible: ajustes.act.quiere
+                    etiqueta: ajustes.act.lista.length === 0 ? "Todo al día" : ajustes.act.lista.length + " pendientes"
+                    detalle: ajustes.act.fallo ? "No se pudo buscar. Revisa tu conexión." : ajustes.act.cuando > 0 ? "Última búsqueda: " + new Date(ajustes.act.cuando).toLocaleString(Qt.locale("es_MX"), "d MMM, h:mm ap") : ""
+                    palabras: "updates buscar actualizar"
+                    texto: ajustes.act.buscando ? "Buscando…" : "Buscar ahora"
+                    habilitado: !ajustes.act.buscando
+                    onPulsado: ajustes.act.revisar()
                 }
                 AjusteInterruptor {
                     etiqueta: "Ocultar en pantalla compartida"

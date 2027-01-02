@@ -110,12 +110,13 @@ Scope {
     Recursos { id: rec; activo: barra.fijos.includes("graficas") }     // en la barra ya no estan: solo si se fijan
     Avisos { id: avs; compartiendo: wm.compartiendo }
     Acciones { id: acc; barra: barra; con: cnx; wifi: wf; avisos: avs; telefono: tel }
-    AjustesBarra { barra: barra; avisos: avs; con: cnx; acciones: acc }
+    AjustesBarra { act: nuevas; barra: barra; avisos: avs; con: cnx; acciones: acc }
     AjustesRed { barra: barra; con: cnx; wifi: wf }
     Emparejar { pantalla: Quickshell.screens.find(s => s.name === barra.dondeFija) ?? null }
     Wifi { id: wf; nm: cnx.nm; abierta: barra.hayInternetAbierto }
     property bool hayInternetAbierto: false
     Telefono { id: tel }
+    Actualizaciones { id: nuevas }
     AjustesTelefono { tel: tel }
 
     // ---- musica: todos los reproductores (playerctld solo copia al ultimo: no se cuenta)
@@ -657,7 +658,7 @@ Scope {
                                 visible: barra.ver("avisos")
                                 icono: avs.modo === "nomolestar" ? "󰂛" : avs.modo === "discreto" ? "󰂠" : (avs.sinVer > 0 ? "󰂞" : "󰂚")
                                 texto: "notificaciones"
-                                detalle: acc.aviso("avisos") || (avs.sinVer > 0 ? avs.sinVer + " sin ver" : "lo que te han avisado")
+                                detalle: acc.aviso("avisos") || (avs.sinVer > 0 ? avs.sinVer + " sin ver" : nuevas.quiere && nuevas.lista.length > 0 ? nuevas.lista.length + " actualizaciones pendientes" : "lo que te han avisado")
                                 onOtroClic: cual => acc.hacer("avisos", cual, pantalla, bAvisos)
                                 cuenta: avs.sinVer
                                 activo: pantalla.abierto === "avisos"
@@ -766,7 +767,7 @@ Scope {
             Component { id: cTelefono; PanelTelefono { tel: barra.telefono; onCerrar: pantalla.esconder() } }
             Component { id: cEnergia; Energia {} }
             Component { id: cUsb; Memorias { con: cnx } }
-            Component { id: cAvisos; Notificaciones { avisos: avs; compartiendo: wm.compartiendo; onCerrar: { pantalla.ir(""); if (!pantalla.encima) pantalla.llamada = false; } } }
+            Component { id: cAvisos; Notificaciones { avisos: avs; act: nuevas; compartiendo: wm.compartiendo; onCerrar: { pantalla.ir(""); if (!pantalla.encima) pantalla.llamada = false; } } }
 
             LazyLoader {
                 id: normal
