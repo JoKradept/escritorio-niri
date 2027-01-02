@@ -10,7 +10,10 @@ Item {
     property bool doceHoras: true
     property color tono: "#ff99cc"                          // la linea chica
     property bool conRotulo: false                          // la fecha larga sale como los rotulos de la barra
+    property bool activo: false                             // lo suyo esta abierto
+    property string detalle: ""                             // debajo de la fecha larga, en el rotulo
     signal pulsado
+    signal otroClic(string cual)                            // "derecho" | "rueda"
 
     property date ahora: new Date()
     readonly property string hora: {
@@ -39,8 +42,8 @@ Item {
         anchors.fill: parent
         anchors.margins: 3
         radius: 6
-        color: Qt.rgba(1, 1, 1, 0.24)
-        opacity: area.containsMouse ? 1 : 0
+        color: reloj.activo ? "#cd1d47" : Qt.rgba(1, 1, 1, 0.24)
+        opacity: reloj.activo || area.containsMouse ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Movimiento.ms(200) } }
     }
     Item {
@@ -78,8 +81,8 @@ Item {
             tono: reloj.tono
         }
     }
-    MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: reloj.pulsado() }
+    MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton; onClicked: e => { if (e.button === Qt.LeftButton) reloj.pulsado(); else reloj.otroClic(e.button === Qt.RightButton ? "derecho" : "rueda"); } }
     readonly property string larga: ahora.toLocaleDateString(Qt.locale("es_MX"), "dddd d 'de' MMMM 'de' yyyy")
     Globo { visible: area.containsMouse && !reloj.conRotulo; texto: reloj.larga }
-    RotuloArriba { mostrar: area.containsMouse && reloj.conRotulo; titulo: reloj.larga }
+    RotuloArriba { mostrar: area.containsMouse && reloj.conRotulo; titulo: reloj.larga; detalle: reloj.detalle }
 }

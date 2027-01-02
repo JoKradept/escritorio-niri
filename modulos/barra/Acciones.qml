@@ -67,6 +67,12 @@ Scope {
             { v: "video-pantalla", t: "Grabar esta pantalla, o detener", hacer: p => captura(p, ...(Paneles.grabando ? ["detener"] : ["empezar", "pantalla:" + p.nombre])) },
             { v: "portapapeles", t: "Abrir el portapapeles", hacer: p => { p.ir(""); Paneles.llamar("portapapeles", "alternar"); } },
             ajustes("grabar"), nada] },
+        { clave: "reloj", texto: "Hora", derecho: "tiempo", rueda: "copiar", acciones: [
+            { v: "tiempo", t: "Abrir temporizador y alarmas", hacer: () => Paneles.hora?.ir("tiempo") },
+            { v: "hoy", t: "Abrir calendario y clima", hacer: () => Paneles.hora?.ir("hoy") },
+            { v: "cinco", t: "Temporizador de 5 minutos, o pausarlo", hacer: () => { const h = Paneles.hora; if (h?.resta > 0) h.pausar(); else h?.empezar(300); }, dice: () => !Paneles.hora ? "" : Paneles.hora.corre ? "corre el temporizador" : "temporizador en pausa" },
+            { v: "copiar", t: "Copiar la fecha y la hora", hacer: () => Paneles.hora?.copiar(), dice: () => Paneles.hora ? "fecha y hora copiadas" : "" },
+            ajustes("hora"), nada] },
         { clave: "usb", texto: "Memorias USB", derecho: "expulsar", rueda: "abrir", acciones: [
             { v: "expulsar", t: "Expulsar", hacer: (pantalla, boton) => conMemoria(pantalla, boton, m => con.expulsar(m)), dice: () => diceUsb("expulsando…") },
             { v: "abrir", t: "Abrir sus archivos", hacer: (pantalla, boton) => conMemoria(pantalla, boton, abrir), dice: () => diceUsb("abriendo…") },

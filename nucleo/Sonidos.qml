@@ -20,7 +20,8 @@ Singleton {
     readonly property var tipos: [
         { clave: "sonidos.volumen", texto: "Interfaz", palabras: "clics paneles teclas efectos sound effects volume", icono: "󰍽", muestra: "default-select" },
         { clave: "sonidos.avisos", texto: "Notificaciones", palabras: "avisos notification volume", icono: "󰂚", muestra: "notification-default" },
-        { clave: "sonidos.capturas", texto: "Capturas", palabras: "obturador cámara foto shutter volume", icono: "󰄀", muestra: "shutter" }
+        { clave: "sonidos.capturas", texto: "Capturas", palabras: "obturador cámara foto shutter volume", icono: "󰄀", muestra: "shutter" },
+        { clave: "sonidos.alarmas", texto: "Alarmas", palabras: "temporizador despertador alarm timer volume", icono: "󰀠", muestra: "alarma" }
     ]
     readonly property var mudos: Preferencias.leer("sonidos.mudos", [])      // claves silenciadas: conservan su volumen
     function amplitud(clave) { return Preferencias.leer(clave, 40) / 100; }
@@ -48,9 +49,10 @@ Singleton {
     property var ultima: ({})           // cuando sono cada uno: el mismo no se repite antes de `espera` ms
 
     function toca(nombre, tono, espera) {
-        const clave = nombre.startsWith("notification") ? "sonidos.avisos" : nombre === "shutter" ? "sonidos.capturas" : "sonidos.volumen";
+        const clave = nombre.startsWith("notification") ? "sonidos.avisos" : nombre === "shutter" ? "sonidos.capturas" : nombre === "alarma" ? "sonidos.alarmas" : "sonidos.volumen";
         const v = amplitud(clave);
-        if (callado || v <= 0 || mudos.includes(clave)) return;
+        // Una alarma suena aunque los sonidos esten apagados o se este grabando.
+        if ((callado && nombre !== "alarma") || v <= 0 || mudos.includes(clave)) return;
         const ahora = Date.now();
         if (ahora - (ultima[nombre] ?? 0) < (espera ?? 20)) return;
         ultima[nombre] = ahora;
@@ -73,7 +75,7 @@ Singleton {
     // Paneles de pantalla completa: al abrir suena el suyo, y al cerrar el de salida.
     property string antes: ""
     function panel(nombre) {
-        return ["aplicaciones", "portapapeles"].includes(nombre) ? "overlay-big-pop" : nombre === "apagar" ? "dialog-pop" : "overlay-pop";
+        return ["aplicaciones", "portapapeles", "hora"].includes(nombre) ? "overlay-big-pop" : nombre === "apagar" ? "dialog-pop" : "overlay-pop";
     }
     Connections {
         target: Paneles

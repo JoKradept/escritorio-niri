@@ -19,7 +19,8 @@ Item {
     property string atajo: ""
     property bool activo: false
     property bool modo: false               // de Modos: el activo no va en carmin (lleva la raya)
-    property string numero: ""              // junto al icono (la bateria); mide siempre lo de "100"
+    property string numero: ""              // junto al icono (la bateria); mide siempre lo de `molde`
+    property string molde: "100"
     property real nivel: -1                 // 0..1: barrita junto al icono, como la del volumen en osu!
     property int cuenta: 0
     property color tono: "#ffffff"          // del icono, activo
@@ -103,7 +104,7 @@ Item {
             osu: 16
             peso: Font.DemiBold
             tono: boton.activo ? boton.tono : boton.tonoReposo
-            TextMetrics { id: cien; text: "100"; font.family: Tema.fuente; font.pixelSize: Tema.letraOsu(16); font.weight: Font.DemiBold }
+            TextMetrics { id: cien; text: boton.molde; font.family: Tema.fuente; font.pixelSize: Tema.letraOsu(16); font.weight: Font.DemiBold }
         }
     }
 

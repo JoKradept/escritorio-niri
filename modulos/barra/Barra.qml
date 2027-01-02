@@ -512,7 +512,7 @@ Scope {
                                 activo: pantalla.abierto === "canasta"
                                 onPulsado: pantalla.alternar("canasta", bCanasta)
                                 onOtroClic: cual => acc.hacer("canasta", cual, pantalla, bCanasta)
-                                Fijar { clave: "compartiendo"; duena: barra; acceptedButtons: Qt.NoButton }
+                                Fijar { clave: "compartiendo"; duena: barra }
                             }
                             // Solo mientras esta prendido; el clic lo apaga.
                             BotonArriba {
@@ -629,12 +629,27 @@ Scope {
                                     }
                                 }
                             }
+                            BotonArriba {
+                                visible: (Paneles.hora?.enBarra ?? false) && Paneles.hora.resta > 0
+                                icono: "󰔛"
+                                numero: Paneles.hora?.letrero ?? ""
+                                molde: numero.replace(/\d/g, "0")
+                                texto: "temporizador"
+                                detalle: Paneles.hora?.corre ? "el botón derecho lo pausa" : "en pausa; el botón derecho lo sigue"
+                                tonoReposo: Paneles.hora?.corre ? Tema.amarillo : "#ffffff"
+                                onPulsado: Paneles.hora.ir("tiempo")
+                                onOtroClic: cual => { if (cual === "derecho") Paneles.hora.pausar(); }
+                            }
                             Reloj {
                                 visible: barra.ver("reloj")
                                 conFecha: barra.ver("fecha")
                                 doceHoras: barra.doceHoras
                                 segundos: barra.conSegundos
                                 conRotulo: true
+                                detalle: acc.aviso("reloj") || (Paneles.hora ? "calendario, clima, temporizador y alarmas" : "")
+                                activo: Paneles.activo === "hora" && pantalla.conMenu
+                                onPulsado: Paneles.hora?.ir("hoy")
+                                onOtroClic: cual => acc.hacer("reloj", cual, pantalla, null)
                                 Fijar { clave: "reloj"; duena: barra }
                             }
                             BotonArriba {
@@ -647,7 +662,7 @@ Scope {
                                 cuenta: avs.sinVer
                                 activo: pantalla.abierto === "avisos"
                                 onPulsado: pantalla.alternar("avisos", bAvisos)
-                                Fijar { clave: "avisos"; duena: barra; acceptedButtons: Qt.NoButton }
+                                Fijar { clave: "avisos"; duena: barra }
                             }
                         }
                     }

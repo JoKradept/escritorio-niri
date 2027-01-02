@@ -1,0 +1,6 @@
+{
+  "nombre": "hora",
+  "descripcion": "Panel que sube con olas al tocar la hora: calendario y clima, temporizador y alarmas. Ciudad, primer día de la semana y qué se ve, en los ajustes.",
+  "requiere": ["libnotify", "wl-clipboard"],
+  "ipc": { "target": "hora", "funciones": ["alternar", "abrir", "cerrar"] }
+}

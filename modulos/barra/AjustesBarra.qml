@@ -184,7 +184,7 @@ Scope {
                 parte: true
                 titulo: "Siempre a la vista"
                 icono: "󰐃"
-                AjusteNota { text: "Se ven aunque no esté la barra. La hora también se fija con clic derecho." }
+                AjusteNota { text: "Se ven aunque no esté la barra." }
                 Repeater {
                     model: ajustes.piezas
                     AjusteInterruptor {

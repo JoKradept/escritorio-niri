@@ -37,6 +37,9 @@ Singleton {
     // El modulo portapapeles, si esta activo (cosas, copiar, paraLlevar, resumen): la canasta ensena lo ultimo copiado.
     property var portapapeles: null
 
+    // El modulo hora, si esta activo (ir, copiar, resta, letrero, corre, empezar, pausar): lo abre el reloj de la barra.
+    property var hora: null
+
     // El menu de apagar se llevo la galleta: la del menu de aplicaciones no se ve, para que sea la misma.
     property bool galletaFuera: false
 

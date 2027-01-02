@@ -23,6 +23,7 @@ import qs.modulos.ventanas
 import qs.modulos.dispositivos
 import qs.modulos.energia
 import qs.modulos.sistema
+import qs.modulos.hora
 
 // Punto de entrada. Cada modulo se carga solo si esta activo en modulos.json.
 // Los modulos no se importan entre si: solo usan qs.nucleo.
@@ -100,6 +101,10 @@ ShellRoot {
     LazyLoader {
         active: raiz.activos.bloqueo === true
         Bloqueo {}
+    }
+    LazyLoader {
+        active: raiz.activos.hora === true
+        Hora {}
     }
     LazyLoader {
         active: raiz.activos.apagar === true

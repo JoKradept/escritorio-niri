@@ -81,6 +81,7 @@ en el entorno: en reposo baja de unos 220 a unos 160 MB (medido con dos pantalla
 | aplicaciones | menú de aplicaciones como la selección de canciones de osu! (Super+Espacio); cada app puede llevar sus fondos y su canción (opcional) | — |
 | portapapeles | historial de lo que copias (Super+Alt+V) | wl-clipboard, jq |
 | bloqueo | pantalla de bloqueo; corre aparte de la UI | PAM |
+| hora | panel que sube con olas al tocar la hora: calendario, clima, temporizador y alarmas | wl-clipboard; el clima, de [Open-Meteo](https://open-meteo.com) |
 | apagar | menú de apagar, suspender y cerrar sesión | systemd |
 | aspecto, ventanas, dispositivos, energia, sistema | secciones de ajustes: tamaño, letra, cursor, ventanas de niri, teclado, ratón, energía, hora, respaldo | — |
 | animaciones | muestras de animación para comparar | — |

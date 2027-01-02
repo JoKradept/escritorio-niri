@@ -16,5 +16,6 @@
   "ventanas": true,
   "dispositivos": true,
   "energia": true,
-  "sistema": true
+  "sistema": true,
+  "hora": true
 }

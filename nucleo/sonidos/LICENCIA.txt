@@ -5,3 +5,5 @@ https://creativecommons.org/licenses/by-nc/4.0/legalcode
 Se pueden compartir dando credito y sin fines comerciales.
 Cambio: convertidos de WAV y MP3 a PCM sin cabecera (s16, 44100 Hz, estereo), con el mismo nombre:
   ffmpeg -i nombre.wav -f s16le -ar 44100 -ac 2 nombre.raw
+
+alarma.raw no es de osu!: se hizo para este proyecto y va con la licencia del codigo.
