@@ -65,7 +65,21 @@ Cajon {
     Aparece { mostrar: panel.tel.falta === "aceptar"; NotaCajon { text: "Acepta la depuración en la pantalla del teléfono y vuelve a intentarlo."; tono: "#ffcc22" } }
     Aparece {
         mostrar: panel.tel.falta === "conectar"
-        NotaCajon { text: "Para ver su pantalla, prende «Opciones de desarrollador» en el teléfono. Luego conéctalo con el cable y prende «Depuración por USB». Sin cable: abre «Depuración inalámbrica», toca «Vincular con código» y escribe aquí el código." }
+        NotaCajon { text: "En el teléfono abre Ajustes > Opciones de desarrollador > Depuración inalámbrica > «Vincular dispositivo con código QR», y escanéalo desde ahí." }
+        Image {
+            visible: panel.tel.qr !== ""
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: 200
+            Layout.preferredHeight: 200
+            opacity: panel.tel.uniendo ? 0.3 : 1
+            source: panel.tel.qr
+            fillMode: Image.PreserveAspectFit
+            smooth: false
+            cache: false
+        }
+        BotonCajon { visible: panel.tel.qr === ""; Layout.fillWidth: true; texto: "Hacer otro QR"; onPulsado: panel.tel.hacerQr() }
+        NotaCajon { horizontalAlignment: Text.AlignHCenter; text: panel.tel.uniendo ? "Vinculando…" : panel.tel.qr !== "" ? "Dura dos minutos. La cámara normal no lo lee." : "El QR venció." }
+        NotaCajon { text: "O toca «Vincular con código de vinculación» y escríbelo aquí. Con el cable y «Depuración por USB» también funciona." }
         RowLayout {
             Layout.fillWidth: true
             spacing: 6

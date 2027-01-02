@@ -75,10 +75,25 @@ Scope {
         onExited: codigo => {
             telefono.falta = codigo === 3 ? "conectar" : codigo === 4 ? "aceptar" : "";
             if (codigo === 5) telefono.error = porque.text.trim();
+            if (codigo === 3) telefono.hacerQr();
             if (codigo === 3 || codigo === 4 || codigo === 5) telefono.pideAyuda();
         }
     }
-    function emparejarPantalla(codigo) { error = ""; empareja.command = [guion, "emparejar", codigo]; empareja.running = true; }
+    // El QR de «Vincular con código QR»: sigue esperando aunque se cierre la ventanita (hay que ir por el telefono).
+    property string qr: ""                  // imagen, o "" si no hay
+    property bool uniendo: false
+    function hacerQr() { if (!lector.running) { error = ""; lector.running = true; } }
+    Process {
+        id: lector
+        command: [telefono.guion, "qr"]
+        stdout: SplitParser { onRead: l => { if (l.startsWith("qr ")) telefono.qr = "file://" + l.slice(3) + "?" + Date.now(); else if (l === "uniendo") telefono.uniendo = true; } }
+        stderr: StdioCollector { id: sinQr }
+        onExited: codigo => {
+            telefono.qr = ""; telefono.uniendo = false;
+            if (codigo === 0) telefono.verPantalla(); else if (sinQr.text.trim() !== "") telefono.error = sinQr.text.trim();
+        }
+    }
+    function emparejarPantalla(codigo) { lector.running = false; error = ""; empareja.command = [guion, "emparejar", codigo]; empareja.running = true; }
     Process {
         id: empareja
         stderr: StdioCollector { id: malo }

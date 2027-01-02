@@ -77,7 +77,7 @@ en el entorno: en reposo baja de unos 220 a unos 160 MB (medido con dos pantalla
 | permisos | contraseñas (administrador, rbw, llavero), qué pantalla compartir y elegir archivos (con yazi) | servicios D-Bus y portal, abajo |
 | entrada | pantalla de inicio de sesión; se instala aparte: `sudo modulos/entrada/sistema/instalar.sh` (y `quitar`) | greetd |
 | grabar | video (Super+S; otra vez detiene) o foto (Super+Shift+S) de una pantalla, ventana o sección | gpu-screen-recorder, ffmpeg, slurp, jq |
-| barra | barra de tareas: espacios, ventanas, bandeja, canasta (capturar, grabar, lo último copiado y lo que arrastres o pegues, para llevarlo a otra app o al teléfono), red, Bluetooth, teléfono (enviarle archivos, ver los suyos y su pantalla), USB, micrófono, audio (abre el reproductor), energía y notificaciones | PipeWire, BlueZ (y `mpris-proxy`, de bluez-utils, para la música del teléfono), udisks2; para el teléfono, kdeconnect, sshfs y scrcpy |
+| barra | barra de tareas: espacios, ventanas, bandeja, canasta (capturar, grabar, lo último copiado y lo que arrastres o pegues, para llevarlo a otra app o al teléfono), red, Bluetooth, teléfono (enviarle archivos, ver los suyos y su pantalla), USB, micrófono, audio (abre el reproductor), energía y notificaciones | PipeWire, BlueZ (y `mpris-proxy`, de bluez-utils, para la música del teléfono), udisks2; para el teléfono, kdeconnect, sshfs, scrcpy y qrencode |
 | aplicaciones | menú de aplicaciones como la selección de canciones de osu! (Super+Espacio); cada app puede llevar sus fondos y su canción (opcional) | — |
 | portapapeles | historial de lo que copias (Super+Alt+V) | wl-clipboard, jq |
 | bloqueo | pantalla de bloqueo; corre aparte de la UI | PAM |
