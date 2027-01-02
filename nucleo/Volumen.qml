@@ -16,6 +16,7 @@ Singleton {
     readonly property int maximo: Preferencias.leer("volumenes.maximo", 60)     // en % de PipeWire
     readonly property real piso: -34
     readonly property real techo: 60 * Math.log10(maximo / 100)
+    property var otras: []                  // las que suenan a la vez (las pone el modulo audio): las teclas las mueven igual
     readonly property var salida: Pipewire.defaultAudioSink
     readonly property real crudo: salida?.ready && salida.audio ? salida.audio.volume : 0
 
@@ -32,14 +33,14 @@ Singleton {
     // Las teclas y la rueda. Subir tambien quita el silencio.
     function mover(d) {
         if (!salida?.ready || !salida.audio) return;
-        poner(salida, Math.round((leer(salida) + d) * 100) / 100);
+        for (const n of [salida, ...otras]) if (n.ready) poner(n, Math.round((leer(n) + d) * 100) / 100);
         if (d > 0 && salida.audio.muted) salida.audio.muted = false;
     }
     // Para pw-cat y pw-play, que piden la amplitud.
     function amplitud(p) { return p <= 0 ? 0 : Math.pow(10, dB(p, 0) / 20); }
     function deAmplitud(a) { return a <= 0 ? 0 : parte(20 * Math.log10(a), 0); }
 
-    function cuidar() { if (crudo > maximo / 100 + 0.003) poner(salida, 1); }
+    function cuidar() { for (const n of [salida, ...otras]) if (n?.ready && n.audio && n.audio.volume > maximo / 100 + 0.003) poner(n, 1); }
     onCrudoChanged: Qt.callLater(cuidar)     // al momento se repetiria a si mismo
     onMaximoChanged: Qt.callLater(cuidar)
     PwObjectTracker { objects: volumen.salida ? [volumen.salida] : [] }

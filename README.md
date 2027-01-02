@@ -72,7 +72,7 @@ en el entorno: en reposo baja de unos 220 a unos 160 MB (medido con dos pantalla
 |---|---|---|
 | ajustes | barra lateral con buscador y las secciones de los demás módulos (Super+O) | — |
 | pantallas | sección de ajustes para acomodar monitores (Super+P) | su servicio, abajo; wl-mirror para duplicar |
-| audio | perillas de volumen, micrófono, brillo y batería (Super+A); el engrane abre su sección en los ajustes; las mismas perillas salen al llevar el ratón a la orilla y al cambiar volumen, micrófono o brillo con las teclas, y se pueden mover (`qs -c escritorio ipc call brillo subir\|bajar` y `volumen subir\|bajar`) | PipeWire |
+| audio | perillas de volumen, micrófono, brillo y batería (Super+A); el engrane abre su sección en los ajustes, con ecualizador de 10 bandas y varias salidas a la vez; las mismas perillas salen al llevar el ratón a la orilla y al cambiar volumen, micrófono o brillo con las teclas, y se pueden mover (`qs -c escritorio ipc call brillo subir\|bajar` y `volumen subir\|bajar`) | PipeWire |
 | fondo | fondo de triángulos en cada pantalla | — |
 | permisos | contraseñas (administrador, rbw, llavero), qué pantalla compartir y elegir archivos (con yazi) | servicios D-Bus y portal, abajo |
 | entrada | pantalla de inicio de sesión; se instala aparte: `sudo modulos/entrada/sistema/instalar.sh` (y `quitar`) | greetd |

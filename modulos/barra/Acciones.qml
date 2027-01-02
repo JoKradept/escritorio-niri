@@ -105,7 +105,7 @@ Scope {
 
     // ---- audio
     function callar(n) { if (n?.audio) n.audio.muted = !n.audio.muted; }
-    function aparatos(salida) { return Pipewire.nodes.values.filter(n => n.audio !== null && !n.isStream && n.isSink === salida).sort((a, b) => a.id - b.id); }
+    function aparatos(salida) { return Pipewire.nodes.values.filter(n => n.audio !== null && !n.isStream && n.isSink === salida && !/^escritorio-/.test(n.name)).sort((a, b) => a.id - b.id); }
     function nombre(n) { return n?.description || n?.nickname || n?.name || "ningún aparato"; }
 
     function diceTel(haciendo) { return !telefono.conectado ? "no está conectado" : telefono.error || haciendo; }

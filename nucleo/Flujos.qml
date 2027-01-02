@@ -10,7 +10,7 @@ Scope {
 
     property var apps: []
     property bool lista: false
-    readonly property var nodos: Pipewire.nodes.values.filter(n => n.audio !== null && n.isSink && n.isStream && n.name !== "escritorio-sonidos")
+    readonly property var nodos: Pipewire.nodes.values.filter(n => n.audio !== null && n.isSink && n.isStream && !/^escritorio-/.test(n.name))
     // Solo los de esas apps a un aparato. Los de los sonidos de la interfaz, y los de una app que captura a las
     // demas, duran un instante: pedir uno que ya se fue es un error de PipeWire, y Quickshell responde
     // reiniciando toda la conexion (parpadeaban los aparatos y volumenes).

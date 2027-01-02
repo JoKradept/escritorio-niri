@@ -4,9 +4,11 @@ import Quickshell
 import Quickshell.Services.Pipewire
 import qs.nucleo
 import "util.js" as Util
+import "eq.js" as Eq
 
 // Lo que el modulo de audio pone en los ajustes: volumen, salida, entrada, aplicaciones y los sonidos del escritorio.
 Scope {
+    Mezcla { id: mezcla }
     Component.onCompleted: Secciones.registrar("audio", 10, bloque, "dispositivos", "Audio", "󰕾")
     Component.onDestruction: Secciones.quitar("audio")
 
@@ -17,7 +19,7 @@ Scope {
             // Si todo cabe, la rueda cambia el volumen; si no, desplaza el menu.
             readonly property bool fija: lateral !== null && !lateral.desborda
 
-            readonly property var aparatos: Pipewire.nodes.values.filter(n => n.audio !== null && !n.isStream)
+            readonly property var aparatos: Pipewire.nodes.values.filter(n => n.audio !== null && !n.isStream && !/^escritorio-/.test(n.name))
             readonly property var salidas: aparatos.filter(n => n.isSink)
             readonly property var entradas: aparatos.filter(n => Util.esEntrada(n))
             readonly property var salida: Pipewire.defaultAudioSink
@@ -45,17 +47,58 @@ Scope {
             }
             Apartado {
                 parte: true
-                titulo: "Salida"
+                titulo: "Suena por"
                 icono: "󰓃"
                 Selector {
                     Layout.fillWidth: true
                     Layout.bottomMargin: empuje
                     listaRecta: true
-                    etiqueta: "Dispositivo"
+                    etiqueta: "Principal"
+                    palabras: "salida dispositivo bocinas audífonos output"
                     opciones: JSON.parse(menu.textoSalidas)
                     valor: (menu.salidaPedida ?? menu.salida)?.id
                     onElegido: v => { menu.salidaPedida = menu.salidas.find(n => n.id === v); Pipewire.preferredDefaultAudioSink = menu.salidaPedida; }
                 }
+                Repeater {
+                    model: ScriptModel { values: menu.salidas.filter(n => n !== menu.salida) }
+                    AjusteInterruptor {
+                        required property var modelData
+                        etiqueta: "También " + Util.nombre(modelData)
+                        detalle: "Suena a la vez, con su propio volumen. Las teclas mueven los dos."
+                        palabras: "salida varias a la vez multiple outputs"
+                        predeterminado: false
+                        activo: mezcla.pedidas.includes(modelData.name)
+                        onCambiado: v => mezcla.tambien(modelData, v)
+                    }
+                }
+                AjusteNota { visible: mezcla.otras.length > 0; text: "Suenan a la vez. Por Bluetooth puede llegar un poco después." }
+            }
+            Apartado {
+                parte: true
+                titulo: "Ecualizador"
+                icono: "󰺢"
+                AjusteInterruptor {
+                    etiqueta: "Ecualizador"
+                    detalle: "Cambia el tono de todo lo que suena. Agrega un poco de retraso: apágalo para jugar."
+                    palabras: "equalizer eq graves agudos bajos bass treble tono"
+                    predeterminado: false
+                    activo: mezcla.ecualiza
+                    onCambiado: v => Preferencias.poner("audio.ecualizador", v || undefined)
+                }
+                Selector {
+                    property bool disponible: mezcla.ecualiza
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: empuje
+                    listaRecta: true
+                    etiqueta: "Curva"
+                    palabras: "ecualizador equalizer preset graves voz rock agudos"
+                    opciones: [{ valor: "plano", texto: "Plano" }, { valor: "graves", texto: "Graves" }, { valor: "voz", texto: "Voz" }, { valor: "rock", texto: "Rock" }, { valor: "agudos", texto: "Agudos" }]
+                        .concat(mezcla.nombreCurva === "propia" ? [{ valor: "propia", texto: "Propia" }] : [])
+                    valor: mezcla.nombreCurva
+                    onElegido: v => { if (Eq.CURVAS[v]) mezcla.ponerCurva(Eq.CURVAS[v]); }
+                }
+                Bandas { disponible: mezcla.ecualiza; curva: mezcla.curva; onMovida: l => mezcla.ponerCurva(l) }
+                AjusteNota { visible: mezcla.ecualiza; text: mezcla.bajado > -0.05 ? "Nada suena más fuerte que sin ecualizador." : "Todo baja " + (-mezcla.bajado).toFixed(1).replace(".", ",") + " dB para que nada suene más fuerte que sin ecualizador." }
             }
 
             Apartado {

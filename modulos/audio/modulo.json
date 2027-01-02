@@ -1,7 +1,7 @@
 {
   "nombre": "audio",
-  "descripcion": "Perillas de volumen, micrófono, brillo y batería y, con el engrane, los ajustes: salida, entrada y volumen de cada aplicación.",
-  "requiere": ["PipeWire", "WirePlumber", "UPower (batería)", "ddcutil y brightnessctl (brillo)"],
+  "descripcion": "Perillas de volumen, micrófono, brillo y batería y, con el engrane, los ajustes: salidas (una o varias a la vez), ecualizador, entrada y volumen de cada aplicación.",
+  "requiere": ["PipeWire", "WirePlumber 0.5 (ecualizador)", "UPower (batería)", "ddcutil y brightnessctl (brillo)"],
   "ipc": { "target": "audio", "funciones": ["alternar", "abrir", "cerrar"] },
   "atajo_sugerido": "Mod+A { spawn \"qs\" \"-c\" \"escritorio\" \"ipc\" \"call\" \"audio\" \"alternar\"; }"
 }
